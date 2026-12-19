@@ -1,33 +1,26 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { useContext, useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-import { OrchisStatusFlipContext } from '@/lib/orchis-status-context'
 import { Card, CardContent } from '@/components/ui/card'
-import { CHART_INITIAL_DIMENSION } from '@/components/ui/chart'
+import { CHART_INITIAL_DIMENSION } from '@/components/chart-initial-dimension'
 import { cn } from '@/lib/utils'
 import type { TimeSeriesData } from './types'
 
-/** Shared by the classic status card and the status area inside the Orchis hero. */
+/** Use hourly samples regardless of the dashboard chart range. */
 export function OnlineStatusFlipCard({
   onlineData,
   children,
   className,
-  retainAcrossLayouts = false,
 }: {
   onlineData: readonly TimeSeriesData[]
   children: ReactNode
   className?: string
-  retainAcrossLayouts?: boolean
 }) {
   const { i18n, t } = useTranslation()
   const prefersReducedMotion = useReducedMotion()
-  const session = useContext(OrchisStatusFlipContext)
-  const [localFlipped, setLocalFlipped] = useState(false)
-  const shared = retainAcrossLayouts ? session : null
-  const isFlipped = shared?.flipped ?? localFlipped
-  const setIsFlipped = shared?.setFlipped ?? setLocalFlipped
+  const [isFlipped, setIsFlipped] = useState(false)
   const [isFlipping, setIsFlipping] = useState(false)
   // 状态轮询不改变在线曲线的数据引用，避免重新启动图表动画。
   const recentOnlineData = useMemo(() => onlineData.slice(-24), [onlineData])
@@ -106,7 +99,11 @@ export function OnlineStatusFlipCard({
                 aria-label={t('home.botStatus.recentOnlineChart')}
                 className="mt-1 min-h-0 flex-1"
               >
-                <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL_DIMENSION}>
+                <ResponsiveContainer
+                  width="100%"
+                  height="100%"
+                  initialDimension={CHART_INITIAL_DIMENSION}
+                >
                   <BarChart
                     data={recentOnlineData}
                     margin={{ top: 5, right: 0, bottom: 0, left: 0 }}

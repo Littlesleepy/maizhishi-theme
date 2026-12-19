@@ -13,15 +13,8 @@ import {
 import { type CSSProperties, memo, useRef, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
-import { WorkbenchButton as Button } from '@/components/orchis/workbench/WorkbenchControls'
-import {
-  useWorkbench,
-  WorkbenchCard as Card,
-  WorkbenchCardContent as CardContent,
-  WorkbenchCardDescription as CardDescription,
-  WorkbenchCardHeader as CardHeader,
-  WorkbenchCardTitle as CardTitle,
-} from '@/components/orchis/workbench/Workbench'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import type { PluginStatsStatus } from '@/lib/plugin-stats'
 
@@ -56,7 +49,7 @@ interface PluginCardProps {
 }
 
 function getRecentPluginActivities(
-  plugin: PluginInfo,
+  plugin: PluginInfo
 ): Array<{ timeLabel: string; action: '发布' | '更新' }> {
   const parseTime = (value?: string) => (value ? Date.parse(value) : NaN)
   const releaseTimes = (plugin.releases?.versions ?? [])
@@ -74,23 +67,16 @@ function getRecentPluginActivities(
   // 即使摘要仅返回最新版本、缺少首次发布时间，仍可展示该版本的更新活动。
   const updateTimes = [updatedTime, ...releaseTimes].filter(
     (time) =>
-      Number.isFinite(time) &&
-      (!Number.isFinite(firstPublishedTime) || time > firstPublishedTime),
+      Number.isFinite(time) && (!Number.isFinite(firstPublishedTime) || time > firstPublishedTime)
   )
-  const latestUpdateTime =
-    updateTimes.length > 0 ? Math.max(...updateTimes) : NaN
+  const latestUpdateTime = updateTimes.length > 0 ? Math.max(...updateTimes) : NaN
 
   return [
     { time: firstPublishedTime, action: '发布' as const },
     { time: latestUpdateTime, action: '更新' as const },
   ].flatMap(({ time, action }) => {
     const ageMinutes = (Date.now() - time) / 60_000
-    if (
-      !Number.isFinite(ageMinutes) ||
-      ageMinutes < 0 ||
-      ageMinutes >= 7 * 24 * 60
-    )
-      return []
+    if (!Number.isFinite(ageMinutes) || ageMinutes < 0 || ageMinutes >= 7 * 24 * 60) return []
     const timeLabel =
       ageMinutes >= 24 * 60
         ? `${Math.floor(ageMinutes / (24 * 60))}天前`
@@ -103,23 +89,13 @@ function getRecentPluginActivities(
 
 function getPluginGrowthRank(
   rank7d?: number | null,
-  rank30d?: number | null,
+  rank30d?: number | null
 ): { rank: number; days: number } | null {
   // 仅展示前八名；同一指标优先展示短期飙升，避免四套位次挤占卡片标题。
-  if (
-    rank7d != null &&
-    Number.isInteger(rank7d) &&
-    rank7d >= 1 &&
-    rank7d <= 8
-  ) {
+  if (rank7d != null && Number.isInteger(rank7d) && rank7d >= 1 && rank7d <= 8) {
     return { rank: rank7d, days: 7 }
   }
-  if (
-    rank30d != null &&
-    Number.isInteger(rank30d) &&
-    rank30d >= 1 &&
-    rank30d <= 8
-  ) {
+  if (rank30d != null && Number.isInteger(rank30d) && rank30d >= 1 && rank30d <= 8) {
     return { rank: rank30d, days: 30 }
   }
   return null
@@ -145,7 +121,6 @@ export const PluginCard = memo(
     getStatusBadge,
     getIncompatibleReason,
   }: PluginCardProps) {
-    const workbench = useWorkbench()
     const pluginName = plugin.manifest?.name || plugin.id
     const titleViewportRef = useRef<HTMLSpanElement>(null)
     const titleTextRef = useRef<HTMLSpanElement>(null)
@@ -164,9 +139,7 @@ export const PluginCard = memo(
     const ratingValue = stats?.rating
     const reviewCount = stats?.comment_count
     const hasStats =
-      downloadCount !== undefined &&
-      ratingValue !== undefined &&
-      reviewCount !== undefined
+      downloadCount !== undefined && ratingValue !== undefined && reviewCount !== undefined
     const isLiked = stats?.liked === true
     const isInstalling =
       loadProgress?.operation === 'install' &&
@@ -174,42 +147,32 @@ export const PluginCard = memo(
       loadProgress?.plugin_id === plugin.id
     const isPluginOperating =
       loadProgress?.stage === 'loading' && loadProgress.operation !== 'fetch'
-    const progressDetail = loadProgress
-      ? getPluginProgressDetail(loadProgress)
-      : null
+    const progressDetail = loadProgress ? getPluginProgressDetail(loadProgress) : null
     const recentActivities = getRecentPluginActivities(plugin)
     const downloadGrowth = getPluginGrowthRank(
       stats?.downloads_growth_rank_7d,
-      stats?.downloads_growth_rank_30d,
+      stats?.downloads_growth_rank_30d
     )
     const likeGrowth = getPluginGrowthRank(
       stats?.likes_growth_rank_7d,
-      stats?.likes_growth_rank_30d,
+      stats?.likes_growth_rank_30d
     )
     // 下载与点赞只保留名次更靠前的一项；同名次优先短期榜，再优先下载榜。
     const showDownloadGrowth =
       downloadGrowth !== null &&
       (likeGrowth === null ||
         downloadGrowth.rank < likeGrowth.rank ||
-        (downloadGrowth.rank === likeGrowth.rank &&
-          downloadGrowth.days <= likeGrowth.days))
+        (downloadGrowth.rank === likeGrowth.rank && downloadGrowth.days <= likeGrowth.days))
 
     return (
       <Card
         key={plugin.id}
-        data-plugin-market-card={workbench ? undefined : 'true'}
-        data-market-card=""
+        data-plugin-market-card="true"
         data-plugin-installed={plugin.installed ? 'true' : undefined}
         data-plugin-recent-activity={
-          recentActivities.length > 0 || downloadGrowth || likeGrowth
-            ? 'true'
-            : undefined
+          recentActivities.length > 0 || downloadGrowth || likeGrowth ? 'true' : undefined
         }
-        className={
-          workbench
-            ? 'mzs-market-card'
-            : 'relative isolate grid h-full min-w-0 cursor-pointer grid-cols-1 grid-rows-[auto_1fr] gap-y-0'
-        }
+        className="relative isolate grid h-full min-w-0 cursor-pointer grid-cols-1 grid-rows-[auto_1fr] gap-y-0"
         onPointerEnter={measureTitleOverflow}
         onFocusCapture={measureTitleOverflow}
         onClick={(event) => {
@@ -223,78 +186,46 @@ export const PluginCard = memo(
           onDetail(plugin)
         }}
       >
-        {workbench && (
-          <div className="mzs-market-status">
-            {plugin.installed && (
-              <span className="mzs-market-badge">已安装</span>
-            )}
-            {getStatusBadge(plugin)}
-            {(showDownloadGrowth ? downloadGrowth : likeGrowth) && (
-              <span className="mzs-market-badge" data-kind="growth">
-                <TrendingUp aria-hidden="true" />
-                {(showDownloadGrowth ? downloadGrowth : likeGrowth)!.days}日
-                {showDownloadGrowth ? '下载' : '点赞'} #
-                {(showDownloadGrowth ? downloadGrowth : likeGrowth)!.rank}
-              </span>
-            )}
+        {/* 榜单标签跨在卡片右上边框，不挤占标题区域。 */}
+        {showDownloadGrowth && downloadGrowth && (
+          <div
+            data-plugin-growth-badge="downloads"
+            className="absolute top-0 right-4 z-10 flex -translate-y-1/2 items-center gap-1 rounded-sm bg-orange-700 px-1.5 py-1 text-xs font-semibold text-white shadow-sm dark:bg-orange-400 dark:text-orange-950"
+            title={`${downloadGrowth.days} 天下载飙升榜第 ${downloadGrowth.rank} 名，按本期比上期的增加量排序`}
+          >
+            <TrendingUp className="h-3 w-3 shrink-0" />
+            <span className="whitespace-nowrap">
+              {downloadGrowth.days}日下载 #{downloadGrowth.rank}
+            </span>
           </div>
         )}
-        {!workbench && (
-          <>
-            {/* 原主题保留原卡片状态布局。 */}
-            {showDownloadGrowth && downloadGrowth && (
-              <div
-                data-plugin-growth-badge="downloads"
-                className="absolute right-4 top-0 z-10 -translate-y-1/2 flex items-center gap-1 rounded-sm bg-orange-700 px-1.5 py-1 text-[11px] font-semibold text-white shadow-sm dark:bg-orange-400 dark:text-orange-950"
-                title={`${downloadGrowth.days} 天下载飙升榜第 ${downloadGrowth.rank} 名，按本期比上期的增加量排序`}
-              >
-                <TrendingUp className="h-3 w-3 shrink-0" />
-                <span className="whitespace-nowrap">
-                  {downloadGrowth.days}日下载 #{downloadGrowth.rank}
-                </span>
-              </div>
-            )}
-            {!showDownloadGrowth && likeGrowth && (
-              <div
-                data-plugin-growth-badge="likes"
-                className="absolute right-4 top-0 z-10 -translate-y-1/2 flex items-center gap-1 rounded-sm bg-orange-700 px-1.5 py-1 text-[11px] font-semibold text-white shadow-sm dark:bg-orange-400 dark:text-orange-950"
-                title={`${likeGrowth.days} 天点赞飙升榜第 ${likeGrowth.rank} 名，按本期比上期的增加量排序，仅统计当前有效的赞`}
-              >
-                <TrendingUp className="h-3 w-3 shrink-0" />
-                <span className="whitespace-nowrap">
-                  {likeGrowth.days}日点赞 #{likeGrowth.rank}
-                </span>
-              </div>
-            )}
-            {/* 安装状态与兼容性提示放在左上角，卡片边框保持统一。 */}
-            <div className="absolute left-4 top-0 z-10 flex -translate-y-1/2 items-center gap-2">
-              {plugin.installed && (
-                <span
-                  data-plugin-installed-badge="true"
-                  className="inline-flex items-center whitespace-nowrap rounded-sm bg-orange-700 px-2 py-1 text-[11px] font-semibold text-white shadow-sm dark:bg-orange-400 dark:text-orange-950"
-                >
-                  已安装
-                </span>
-              )}
-              {getStatusBadge(plugin)}
-            </div>
-          </>
-        )}
-        <CardHeader
-          className={
-            workbench
-              ? 'mzs-market-card-header'
-              : 'min-w-0 space-y-4 p-5 sm:p-5'
-          }
-        >
+        {!showDownloadGrowth && likeGrowth && (
           <div
-            data-plugin-card-identity="true"
-            className="flex min-w-0 items-center gap-4"
+            data-plugin-growth-badge="likes"
+            className="absolute top-0 right-4 z-10 flex -translate-y-1/2 items-center gap-1 rounded-sm bg-orange-700 px-1.5 py-1 text-xs font-semibold text-white shadow-sm dark:bg-orange-400 dark:text-orange-950"
+            title={`${likeGrowth.days} 天点赞飙升榜第 ${likeGrowth.rank} 名，按本期比上期的增加量排序，仅统计当前有效的赞`}
           >
-            <div
-              data-plugin-card-icon="true"
-              className={`${workbench ? 'mzs-market-icon ' : ''}relative h-16 w-16 shrink-0`}
+            <TrendingUp className="h-3 w-3 shrink-0" />
+            <span className="whitespace-nowrap">
+              {likeGrowth.days}日点赞 #{likeGrowth.rank}
+            </span>
+          </div>
+        )}
+        {/* 安装状态与兼容性提示放在左上角，卡片边框保持统一。 */}
+        <div className="absolute top-0 left-4 z-10 flex -translate-y-1/2 items-center gap-2">
+          {plugin.installed && (
+            <span
+              data-plugin-installed-badge="true"
+              className="inline-flex items-center rounded-sm bg-orange-700 px-2 py-1 text-xs font-semibold whitespace-nowrap text-white shadow-sm dark:bg-orange-400 dark:text-orange-950"
             >
+              已安装
+            </span>
+          )}
+          {getStatusBadge(plugin)}
+        </div>
+        <CardHeader className="min-w-0 space-y-4 p-5 sm:p-5">
+          <div data-plugin-card-identity="true" className="flex min-w-0 items-center gap-4">
+            <div data-plugin-card-icon="true" className="relative h-16 w-16 shrink-0">
               <PluginIcon
                 pluginId={plugin.id}
                 manifest={plugin.manifest}
@@ -307,7 +238,7 @@ export const PluginCard = memo(
               {needsUpdate(plugin) && (
                 <span
                   data-plugin-update-ribbon="true"
-                  className="absolute inset-x-0 bottom-0 bg-orange-600 px-0.5 py-1 text-center text-[10px] font-semibold leading-none text-white"
+                  className="absolute inset-x-0 bottom-0 bg-orange-600 px-0.5 py-1 text-center text-xs leading-none font-semibold text-white"
                 >
                   可更新
                 </span>
@@ -315,18 +246,16 @@ export const PluginCard = memo(
             </div>
             <div className="flex min-h-16 min-w-0 flex-1 flex-col justify-center gap-2">
               {/* 标题只占一行，超长时在整卡悬停或键盘聚焦期间滚动显示。 */}
-              <CardTitle className="h-[1lh] min-w-0 text-[19px] font-normal leading-[1.2] text-foreground">
+              <CardTitle className="text-foreground h-[1lh] min-w-0 text-[19px] leading-[1.2] font-normal">
                 <button
                   type="button"
-                  className="block w-full cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  className="focus-visible:ring-ring block w-full cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
                   aria-label={`查看 ${plugin.manifest?.name || plugin.id} 详情`}
                   onClick={() => onDetail(plugin)}
                 >
                   <span
                     ref={titleViewportRef}
-                    data-plugin-title-overflow={
-                      titleOverflow > 1 ? 'true' : undefined
-                    }
+                    data-plugin-title-overflow={titleOverflow > 1 ? 'true' : undefined}
                     className="block w-full min-w-0 overflow-hidden"
                     style={
                       {
@@ -338,11 +267,7 @@ export const PluginCard = memo(
                     <span
                       ref={titleTextRef}
                       data-plugin-title-text="true"
-                      className={
-                        workbench
-                          ? 'mzs-market-title-text'
-                          : 'block max-w-full truncate'
-                      }
+                      className="block max-w-full truncate"
                     >
                       {pluginName}
                     </span>
@@ -352,7 +277,7 @@ export const PluginCard = memo(
               <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <div
                   data-plugin-card-author="true"
-                  className="min-w-0 truncate text-xs text-muted-foreground"
+                  className="text-muted-foreground min-w-0 truncate text-xs"
                   title={plugin.manifest?.author?.name || 'Unknown'}
                 >
                   {plugin.manifest?.author?.name || 'Unknown'}
@@ -360,14 +285,12 @@ export const PluginCard = memo(
                 {recentActivities.map((recentActivity) => (
                   <div
                     key={recentActivity.action}
-                    data-plugin-activity={
-                      recentActivity.action === '发布' ? 'publish' : 'update'
-                    }
-                    className="relative shrink-0 pl-3 text-[11px] leading-tight text-muted-foreground"
+                    data-plugin-activity={recentActivity.action === '发布' ? 'publish' : 'update'}
+                    className="text-muted-foreground relative shrink-0 pl-3 text-xs leading-tight"
                     title={`${recentActivity.timeLabel}${recentActivity.action}`}
                   >
                     <span
-                      className={`absolute left-0 top-1/2 h-1.5 w-1.5 -translate-y-1/2 ${recentActivity.action === '发布' ? 'bg-emerald-500' : 'bg-orange-500'}`}
+                      className={`absolute top-1/2 left-0 h-1.5 w-1.5 -translate-y-1/2 ${recentActivity.action === '发布' ? 'bg-emerald-500' : 'bg-orange-500'}`}
                       aria-hidden="true"
                     />
                     <span className="whitespace-nowrap">
@@ -381,46 +304,35 @@ export const PluginCard = memo(
           </div>
           <CardDescription
             data-plugin-card-description="true"
-            className="line-clamp-2 min-h-[2lh] min-w-0 break-words text-sm leading-[22px]"
+            className="line-clamp-2 min-h-[2lh] min-w-0 text-sm leading-[22px] break-words"
           >
             {plugin.manifest?.description || '无描述'}
           </CardDescription>
         </CardHeader>
         <CardContent
-          data-plugin-card-body={workbench ? undefined : 'true'}
-          className={
-            workbench
-              ? 'mzs-market-card-footer'
-              : 'flex min-w-0 flex-col justify-center px-5 py-4 sm:px-5 sm:py-4'
-          }
+          data-plugin-card-body="true"
+          className="flex min-w-0 flex-col justify-center px-5 py-4 sm:px-5 sm:py-4"
         >
           <div className="min-w-0 space-y-2">
             <div
               data-plugin-card-toolbar="true"
-              className={
-                workbench
-                  ? 'mzs-market-card-actions-row'
-                  : 'flex min-w-0 items-center justify-between gap-2'
-              }
+              className="flex min-w-0 items-center justify-between gap-2"
             >
               {/* 按实际内容宽度排列，三组读数等距，数字紧跟图标并在显示框内垂直居中。 */}
               {statsStatus === 'ready' && hasStats ? (
                 <div
                   data-plugin-card-stats="true"
-                  className="grid min-w-max flex-1 grid-cols-[max-content_max-content_max-content] content-center items-center gap-x-3 font-mono text-xs leading-none tabular-nums text-muted-foreground"
+                  className="text-muted-foreground grid min-w-max flex-1 grid-cols-[max-content_max-content_max-content] content-center items-center gap-x-3 text-xs leading-none tabular-nums"
                 >
                   <div
                     className="flex items-center gap-1"
                     title={`下载量：${downloadCount.toLocaleString()}`}
                   >
-                    <Download
-                      className="h-3.5 w-3.5 shrink-0"
-                      aria-hidden="true"
-                    />
+                    <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="sr-only">下载</span>
                     <span
                       data-plugin-stat-value="downloads"
-                      className={`flex h-3.5 items-center whitespace-nowrap text-left ${downloadCount !== 0 ? 'text-primary' : ''}`}
+                      className={`flex h-3.5 items-center text-left whitespace-nowrap ${downloadCount !== 0 ? 'text-primary' : ''}`}
                     >
                       {downloadCount >= 10_000
                         ? `${(downloadCount / 10_000).toFixed(1)}w`
@@ -432,7 +344,7 @@ export const PluginCard = memo(
                     <span className="sr-only">评分</span>
                     <span
                       data-plugin-stat-value="rating"
-                      className={`flex h-3.5 items-center whitespace-nowrap text-left ${ratingValue !== 0 ? 'text-primary' : ''}`}
+                      className={`flex h-3.5 items-center text-left whitespace-nowrap ${ratingValue !== 0 ? 'text-primary' : ''}`}
                     >
                       {ratingValue.toFixed(1)}
                     </span>
@@ -441,14 +353,11 @@ export const PluginCard = memo(
                     className="flex items-center gap-1"
                     title={`评论数：${reviewCount.toLocaleString()}`}
                   >
-                    <MessageSquare
-                      className="h-3.5 w-3.5 shrink-0"
-                      aria-hidden="true"
-                    />
+                    <MessageSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="sr-only">评论</span>
                     <span
                       data-plugin-stat-value="reviews"
-                      className={`flex h-3.5 items-center whitespace-nowrap text-left ${reviewCount !== 0 ? 'text-primary' : ''}`}
+                      className={`flex h-3.5 items-center text-left whitespace-nowrap ${reviewCount !== 0 ? 'text-primary' : ''}`}
                     >
                       {reviewCount >= 1_000
                         ? `${(reviewCount / 1_000).toFixed(1)}k`
@@ -459,12 +368,10 @@ export const PluginCard = memo(
               ) : (
                 <div
                   data-plugin-card-stats="true"
-                  className="flex flex-1 items-center gap-1 text-xs text-muted-foreground"
+                  className="text-muted-foreground flex flex-1 items-center gap-1 text-xs"
                   aria-live="polite"
                 >
-                  {statsStatus === 'loading' && (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  )}
+                  {statsStatus === 'loading' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   {statsStatus === 'loading'
                     ? '统计加载中'
                     : statsStatus === 'error'
@@ -494,7 +401,7 @@ export const PluginCard = memo(
                   ) : (
                     <ThumbsUp className="h-4 w-4" />
                   )}
-                  <span className="min-w-[3ch] text-right font-mono tabular-nums">
+                  <span className="min-w-[3ch] text-right tabular-nums">
                     {likeCount === undefined
                       ? '—'
                       : likeCount >= 1_000
@@ -510,18 +417,15 @@ export const PluginCard = memo(
                       disabled={
                         !gitStatus?.installed ||
                         isPluginOperating ||
-                        (maimaiVersion !== null &&
-                          !checkPluginCompatibility(plugin))
+                        (maimaiVersion !== null && !checkPluginCompatibility(plugin))
                       }
                       title={
                         !gitStatus?.installed
                           ? 'Git 未安装'
                           : isPluginOperating
                             ? '插件操作进行中'
-                            : maimaiVersion !== null &&
-                                !checkPluginCompatibility(plugin)
-                              ? (getIncompatibleReason(plugin) ??
-                                '插件与当前麦麦版本不兼容')
+                            : maimaiVersion !== null && !checkPluginCompatibility(plugin)
+                              ? (getIncompatibleReason(plugin) ?? '插件与当前麦麦版本不兼容')
                               : '更新'
                       }
                       aria-label={isPluginOperating ? '更新中' : '更新'}
@@ -559,16 +463,13 @@ export const PluginCard = memo(
                     disabled={
                       !gitStatus?.installed ||
                       isAnyPluginInstalling ||
-                      (maimaiVersion !== null &&
-                        !checkPluginCompatibility(plugin))
+                      (maimaiVersion !== null && !checkPluginCompatibility(plugin))
                     }
                     title={
                       !gitStatus?.installed
                         ? 'Git 未安装'
-                        : maimaiVersion !== null &&
-                            !checkPluginCompatibility(plugin)
-                          ? (getIncompatibleReason(plugin) ??
-                            '插件与当前麦麦版本不兼容')
+                        : maimaiVersion !== null && !checkPluginCompatibility(plugin)
+                          ? (getIncompatibleReason(plugin) ?? '插件与当前麦麦版本不兼容')
                           : undefined
                     }
                     aria-label={isInstalling ? '正在安装' : '安装'}
@@ -584,30 +485,29 @@ export const PluginCard = memo(
               </div>
             </div>
             {/* 标签 */}
-            {plugin.manifest?.keywords &&
-              plugin.manifest.keywords.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {plugin.manifest.keywords.slice(0, 3).map((keyword) => (
-                    <Badge
-                      key={keyword}
-                      variant="outline"
-                      data-plugin-keyword="true"
-                      className="min-w-0 max-w-full px-1.5 py-0 text-[11px]"
-                    >
-                      <span className="truncate">{keyword}</span>
-                    </Badge>
-                  ))}
-                  {plugin.manifest.keywords.length > 3 && (
-                    <Badge
-                      variant="outline"
-                      data-plugin-keyword="true"
-                      className="px-1.5 py-0 text-[11px]"
-                    >
-                      +{plugin.manifest.keywords.length - 3}
-                    </Badge>
-                  )}
-                </div>
-              )}
+            {plugin.manifest?.keywords && plugin.manifest.keywords.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {plugin.manifest.keywords.slice(0, 3).map((keyword) => (
+                  <Badge
+                    key={keyword}
+                    variant="outline"
+                    data-plugin-keyword="true"
+                    className="max-w-full min-w-0 px-1.5 py-0 text-xs"
+                  >
+                    <span className="truncate">{keyword}</span>
+                  </Badge>
+                ))}
+                {plugin.manifest.keywords.length > 3 && (
+                  <Badge
+                    variant="outline"
+                    data-plugin-keyword="true"
+                    className="px-1.5 py-0 text-xs"
+                  >
+                    +{plugin.manifest.keywords.length - 3}
+                  </Badge>
+                )}
+              </div>
+            )}
 
             {/* 安装/卸载/更新进度与操作区共用内边距，窄屏下也保持对齐。 */}
             {loadProgress &&
@@ -620,9 +520,9 @@ export const PluginCard = memo(
                   data-plugin-card-progress={loadProgress.stage}
                   className={`space-y-2 rounded-lg border p-2.5 ${
                     loadProgress.stage === 'success'
-                      ? 'bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-900'
+                      ? 'border-green-200 bg-green-50 dark:border-green-900 dark:bg-green-950/20'
                       : loadProgress.stage === 'error'
-                        ? 'bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-900'
+                        ? 'border-red-200 bg-red-50 dark:border-red-900 dark:bg-red-950/20'
                         : 'bg-muted/50'
                   }`}
                 >
@@ -647,22 +547,19 @@ export const PluginCard = memo(
                         {loadProgress.stage === 'loading' ? (
                           <>
                             {loadProgress.operation === 'install' && '正在安装'}
-                            {loadProgress.operation === 'uninstall' &&
-                              '正在卸载'}
+                            {loadProgress.operation === 'uninstall' && '正在卸载'}
                             {loadProgress.operation === 'update' && '正在更新'}
                           </>
                         ) : loadProgress.stage === 'success' ? (
                           <>
                             {loadProgress.operation === 'install' && '安装完成'}
-                            {loadProgress.operation === 'uninstall' &&
-                              '卸载完成'}
+                            {loadProgress.operation === 'uninstall' && '卸载完成'}
                             {loadProgress.operation === 'update' && '更新完成'}
                           </>
                         ) : (
                           <>
                             {loadProgress.operation === 'install' && '安装失败'}
-                            {loadProgress.operation === 'uninstall' &&
-                              '卸载失败'}
+                            {loadProgress.operation === 'uninstall' && '卸载失败'}
                             {loadProgress.operation === 'update' && '更新失败'}
                           </>
                         )}
@@ -689,7 +586,7 @@ export const PluginCard = memo(
                   <div
                     className={`text-xs ${
                       loadProgress.stage === 'success'
-                        ? 'text-green-600 dark:text-green-400 truncate'
+                        ? 'truncate text-green-600 dark:text-green-400'
                         : loadProgress.stage === 'error'
                           ? 'text-red-600 dark:text-red-400'
                           : 'text-muted-foreground truncate'
@@ -700,9 +597,7 @@ export const PluginCard = memo(
                       : loadProgress.message}
                   </div>
                   {progressDetail && (
-                    <div className="truncate text-xs text-muted-foreground">
-                      {progressDetail}
-                    </div>
+                    <div className="text-muted-foreground truncate text-xs">{progressDetail}</div>
                   )}
                 </div>
               )}
@@ -721,16 +616,12 @@ export const PluginCard = memo(
         if (key !== 'stats') return Object.is(previous[key], next[key])
         if (previous.stats === next.stats) return true
         if (!previous.stats || !next.stats) return false
-        const statsKeys = Object.keys(
-          previous.stats,
-        ) as (keyof PluginStatsData)[]
+        const statsKeys = Object.keys(previous.stats) as (keyof PluginStatsData)[]
         return (
           statsKeys.length === Object.keys(next.stats).length &&
-          statsKeys.every((field) =>
-            Object.is(previous.stats![field], next.stats![field]),
-          )
+          statsKeys.every((field) => Object.is(previous.stats![field], next.stats![field]))
         )
       })
     )
-  },
+  }
 )

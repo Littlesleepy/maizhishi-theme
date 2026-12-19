@@ -283,14 +283,9 @@ function RecordButton({
             ) : null}
             {/* 只展示可读来源（聊天流名称 / 人物姓名 / 导入来源），不暴露内部来源标记 */}
             {record.source_label ? (
-              <>
-                {knowledgeTypeLabel || record.status !== 'active' ? (
-                  <span aria-hidden="true">·</span>
-                ) : null}
-                <span className="max-w-full truncate" title={record.source_label}>
-                  来自 {record.source_label}
-                </span>
-              </>
+              <span className="max-w-full truncate" title={record.source_label}>
+                来自 {record.source_label}
+              </span>
             ) : null}
           </span>
         ) : null}
@@ -323,7 +318,11 @@ function RelatedRecordsList({
   )
 }
 
-export function MemoryRecordsTab({ onAction, onCorrectionPlan, searchModeTabs }: MemoryRecordsTabProps) {
+export function MemoryRecordsTab({
+  onAction,
+  onCorrectionPlan,
+  searchModeTabs,
+}: MemoryRecordsTabProps) {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const [draftQuery, setDraftQuery] = useState('')
@@ -577,7 +576,7 @@ export function MemoryRecordsTab({ onAction, onCorrectionPlan, searchModeTabs }:
     >
       {/* 搜索栏不套卡片外框，直接贴在结果卡片上方 */}
       <form
-        data-orchis-memory-search=""
+        data-orchis-memory-search="true"
         className="flex min-w-0 shrink-0 flex-wrap items-center gap-3"
         onSubmit={(event) => {
           event.preventDefault()
@@ -807,7 +806,7 @@ export function MemoryRecordsTab({ onAction, onCorrectionPlan, searchModeTabs }:
           }
         }}
       >
-        <DialogContent data-orchis-workspace-dialog="resource"
+        <DialogContent
           side="right"
           hideOverlay
           className="[--dialog-width:36rem]"
@@ -901,7 +900,7 @@ export function MemoryRecordsTab({ onAction, onCorrectionPlan, searchModeTabs }:
                       来源：{detail.record.source_label || detail.record.source}
                       {detail.record.source_label &&
                       detail.record.source_label !== detail.record.source ? (
-                        <code className="ml-1 text-[11px]">{detail.record.source}</code>
+                        <code className="ml-1 text-xs">{detail.record.source}</code>
                       ) : null}
                     </div>
                   ) : null}
@@ -1130,7 +1129,7 @@ export function MemoryRecordsTab({ onAction, onCorrectionPlan, searchModeTabs }:
           if (!previewBatchMutation.isPending) setBatchEditorOpen(open)
         }}
       >
-        <DialogContent data-orchis-workspace-dialog="resource">
+        <DialogContent>
           <DialogHeader>
             <DialogTitle>修正所选记忆</DialogTitle>
             <DialogDescription>

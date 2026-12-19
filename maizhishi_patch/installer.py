@@ -9,7 +9,9 @@ import tempfile
 
 from .locking import exclusive_file_lock
 
-DASHBOARD_VERSION = '1.10.3'
+TARGET = json.loads(Path(__file__).with_name('target.json').read_text('utf-8'))
+DASHBOARD_VERSION = TARGET['dashboard']
+
 
 class PatchError(RuntimeError):
     pass
@@ -42,7 +44,8 @@ def confined(root, value):
 
 
 class PatchInstaller:
-    def __init__(self, static_root, data_dir, payload_dir):
+    def __init__(self, static_root, data_dir, payload_dir, *, baseline_sha256=None):
+        self.baseline_sha256 = baseline_sha256
         self.static = Path(static_root).resolve()
         self.data = Path(data_dir).resolve()
         self.payload = Path(payload_dir).resolve()
@@ -117,6 +120,10 @@ class PatchInstaller:
                 relative_path(name)
                 if not isinstance(expected, str) or not re.fullmatch('[a-f0-9]{64}', expected):
                     raise PatchError('Invalid file fingerprint')
+        if self.baseline_sha256:
+            encoded = json.dumps(manifest['baseline'], sort_keys=True, separators=(',', ':')).encode()
+            if digest(encoded) != self.baseline_sha256:
+                raise PatchError('Unexpected baseline for this release')
         for name, expected in manifest['files'].items():
             file = confined(self.payload, name)
             if not file.is_file() or digest(file.read_bytes()) != expected:
@@ -156,6 +163,8 @@ class PatchInstaller:
                 if target.exists():
                     target.unlink()
             else:
+                if target.is_file() and digest(target.read_bytes()) == change['before']:
+                    continue
                 self.atomic_write(target, confined(self.data / 'originals', change['path']).read_bytes())
                 target.chmod(change['mode'])
 
@@ -201,7 +210,12 @@ class PatchInstaller:
             if state and state['phase'] == 'active':
                 self._verify_owned(state)
                 if state['payload_id'] != payload_id:
-                    raise PatchError('Prototype requires restoring before changing payload versions')
+                    raise PatchError('Restore the previous theme before installing another release')
+                expected_files = {**manifest['baseline'], **manifest['files']}
+                for name, expected in expected_files.items():
+                    path = confined(self.static, name)
+                    if not path.is_file() or digest(path.read_bytes()) != expected:
+                        raise PatchError('Installed dashboard fingerprint changed: ' + name)
                 self._claim_owner()
                 return 'already-installed'
             if state and state['phase'] in {'installing', 'restoring'}:
@@ -229,8 +243,18 @@ class PatchInstaller:
                     before, mode = None, 0o644
                 changes.append({'path': name, 'before': before, 'after': expected, 'mode': mode})
             state = {'phase': 'installing', 'target': str(self.static), 'payload_id': payload_id, 'changes': changes}
-            self._claim_owner()
+            # Reject a read-only path before publishing anything. The later write
+            # can still fail (ACL, full disk), in which case use the receipt.
+            for change in changes:
+                path = confined(self.static, change['path'])
+                while not path.exists():
+                    path = path.parent
+                if not path.stat().st_mode & stat.S_IWUSR:
+                    raise PatchError('Read-only dashboard path: ' + change['path'])
+            # Both locks are held. A failed receipt write must never leave an
+            # orphan owner that prevents a different Bot from using the target.
             self._write_state(state)
+            self._claim_owner()
             try:
                 for change in sorted(changes, key=lambda row: row['path'] == 'index.html'):
                     target = confined(self.static, change['path'])

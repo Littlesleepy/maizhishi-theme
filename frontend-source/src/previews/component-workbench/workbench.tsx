@@ -307,6 +307,7 @@ function App() {
                   <h2>{group}</h2>
                   {items.map(item => <a
                     key={item.id}
+                    data-preview-states={item.states.map(entry => entry.id).join(',')}
                     href={viewLink(item, params)}
                     aria-current={item.id === example.id ? 'page' : undefined}
                     onClick={event => {

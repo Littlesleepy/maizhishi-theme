@@ -98,15 +98,28 @@ const ORCHIS_HOME_LAYOUT: HomeLayout = {
 export function isOrchisDefaultGrid(slots: readonly HomeCardSlot[]): boolean {
   const count = ORCHIS_HOME_LAYOUT.stats.length
   const extra = slots[count]
-  if (slots.length !== count && !(slots.length === count + 1 && extra?.id === 'pet' && extra.span === 6)) return false
-  return ORCHIS_HOME_LAYOUT.stats.every(({ id, span }, index) =>
-    slots[index]?.id === id && slots[index].span === span
+  if (
+    slots.length !== count &&
+    !(slots.length === count + 1 && extra?.id === 'pet' && extra.span === 6)
+  )
+    return false
+  return ORCHIS_HOME_LAYOUT.stats.every(
+    ({ id, span }, index) => slots[index]?.id === id && slots[index].span === span
   )
 }
 
 // Match the reading and keyboard order to the wide arrangement without rewriting saved slots.
 const ORCHIS_WIDE_CARD_ORDER: readonly HomeCardId[] = [
-  'keys', 'disk', 'usage', 'cache', 'models', 'quote', 'requests', 'tokens', 'news', 'pet',
+  'keys',
+  'disk',
+  'usage',
+  'cache',
+  'models',
+  'quote',
+  'requests',
+  'tokens',
+  'news',
+  'pet',
 ]
 
 export function orchisWideStatsSlots(slots: readonly HomeCardSlot[]): HomeCardSlot[] {
@@ -153,9 +166,16 @@ export function loadHomeLayout(scope: HomeLayoutScope = 'builtin'): HomeLayout {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS[scope])
     if (!raw) return defaultLayout(scope)
-    const parsed = JSON.parse(raw) as Partial<Record<HomeZone, unknown>> & { petDismissed?: unknown; heroHidden?: unknown }
+    const parsed = JSON.parse(raw) as Partial<Record<HomeZone, unknown>> & {
+      petDismissed?: unknown
+      heroHidden?: unknown
+    }
     // 旧版首次启用桌宠会保存默认排布。只有这份已知的自动排布跟随新版默认。
-    if (scope === 'orchis' && parsed.petDismissed !== true && matchesLegacyPetDefault(parsed.top, parsed.stats)) {
+    if (
+      scope === 'orchis' &&
+      parsed.petDismissed !== true &&
+      matchesLegacyPetDefault(parsed.top, parsed.stats)
+    ) {
       return insertDesktopPetCard(defaultLayout(scope), scope)
     }
     const seen = new Set<HomeCardId>()
@@ -221,7 +241,10 @@ export function missingHomeCards(
  * 开启桌宠后第一次进首页，把桌宠卡片放进图表行：两张趋势图还是默认的各占一半时，
  * 三张卡片各占三分之一；用户改过排法时追加在统计段末尾。已经放过或用户移除过就不动。
  */
-export function insertDesktopPetCard(layout: HomeLayout, scope: HomeLayoutScope = 'builtin'): HomeLayout {
+export function insertDesktopPetCard(
+  layout: HomeLayout,
+  scope: HomeLayoutScope = 'builtin'
+): HomeLayout {
   if (layout.petDismissed || layout.stats.some((slot) => slot.id === 'pet')) return layout
   const stats = layout.stats.map((slot) => ({ ...slot }))
   const requests = stats.findIndex((slot) => slot.id === 'requests')
@@ -252,8 +275,9 @@ export function visibleStatsSlots(layout: HomeLayout, petEnabled: boolean): Home
   if (petEnabled || !pet) return layout.stats
   const autoThirds =
     pet.span === 4 &&
-    layout.stats.filter((slot) => (slot.id === 'requests' || slot.id === 'tokens') && slot.span === 4)
-      .length === 2
+    layout.stats.filter(
+      (slot) => (slot.id === 'requests' || slot.id === 'tokens') && slot.span === 4
+    ).length === 2
   return layout.stats
     .filter((slot) => slot.id !== 'pet')
     .map((slot) =>

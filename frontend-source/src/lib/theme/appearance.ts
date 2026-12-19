@@ -1,14 +1,22 @@
 import { buildFutureRetroTexture } from './future-retro'
-import { applyMillenniumFonts, type MillenniumFont, type MillenniumCjkFont } from './millennium-font'
+import {
+  applyMillenniumFonts,
+  type MillenniumFont,
+  type MillenniumCjkFont,
+} from './millennium-font'
 import { applyThemePipeline } from './pipeline'
-import { DEFAULT_DASHBOARD_STYLE, DEFAULT_FUTURE_RETRO_STYLE_CONFIG, usesModernLayout, type UserThemeConfig } from './tokens'
+import {
+  DEFAULT_DASHBOARD_STYLE,
+  DEFAULT_FUTURE_RETRO_STYLE_CONFIG,
+  type UserThemeConfig,
+} from './tokens'
 
 /** Apply the same root attributes and tokens to the Dashboard or an isolated preview document. */
 export function applyDashboardAppearance(
   themeConfig: UserThemeConfig,
   resolvedTheme: 'light' | 'dark',
   font: MillenniumFont,
-  cjkFont: MillenniumCjkFont,
+  cjkFont: MillenniumCjkFont
 ) {
   const root = document.documentElement
   root.classList.remove('light', 'dark')
@@ -21,9 +29,10 @@ export function applyDashboardAppearance(
     ...themeConfig.styleConfig?.futureRetro,
   }
 
-  root.dataset.dashboardStyle = usesModernLayout(dashboardStyle) ? 'modern' : dashboardStyle
+  root.dataset.dashboardStyle = dashboardStyle
   if (dashboardStyle === 'orchis') root.dataset.maizhishi = 'true'
   else delete root.dataset.maizhishi
+  root.dataset.colorfulIcons = String(themeConfig.styleConfig?.millennium?.colorfulIcons === true)
   applyMillenniumFonts(font, cjkFont)
   root.dataset.retroTextureStyle = futureRetroConfig.textureStyle
   root.style.setProperty('--retro-paper-warmth', `${futureRetroConfig.paperWarmth}%`)

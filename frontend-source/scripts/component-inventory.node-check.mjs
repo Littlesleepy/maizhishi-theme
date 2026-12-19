@@ -7,6 +7,17 @@ test('discovers lazy routes, shared page variants, shell and inline controls', (
   const pages = new Map(inventory.pages.map((page) => [page.id, page]))
   const sources = new Map(inventory.sources.map((entry) => [entry.source, entry]))
 
+  assert.ok(!pages.has('classic-shell'))
+  const unregistered = inventory.sources
+    .filter((source) => source.kind === 'public' && source.review !== 'public-example')
+    .map((source) => source.source)
+  assert.deepEqual(unregistered, [], 'public controls missing from gallery')
+  assert.ok(inventory.previewFingerprint)
+  assert.ok(pages.get('componentLibraryRoute').routes.includes('/settings/components'))
+  assert.deepEqual(pages.get('personManagementRoute').routes, ['/chat-management', '/resource/person'])
+  for (const name of ['action-bar', 'multi-select-chips', 'pill-nav', 'scrubber-input', 'sortable-card-grid', 'stateful-button', 'virtual-list', 'relationship-graph']) {
+    assert.ok(sources.has('src/components/ui/' + name + '.tsx'), name)
+  }
   assert.ok(pages.get('indexRoute').sources.includes('src/routes/observation/ObservationHome.tsx'))
   assert.ok(pages.get('indexRoute').sources.includes('src/routes/home/OnlineStatusFlipCard.tsx'))
   assert.ok(pages.get('pluginsRoute').sources.includes('src/routes/plugins/PluginCard.tsx'))

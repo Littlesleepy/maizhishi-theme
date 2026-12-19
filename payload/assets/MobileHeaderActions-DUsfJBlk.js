@@ -1,0 +1,1 @@
+import{a as o}from"./index-CIsOP-nR.js";import{b as t}from"./mobile-nav-context-C4SuEIoN.js";function i({children:r}){const{headerActionsElement:e}=t();return e?o.createPortal(r,e):null}export{i as M};

@@ -1,21 +1,38 @@
 # WebUI 主题组件工作台
 
-双击仓库根目录的「打开组件工作台.cmd」，浏览器会打开 `http://127.0.0.1:18106/`。需要本机 Node.js 和 WebUI 前端依赖，首次使用时在 `frontend-source` 执行 `npm ci`。关闭启动窗口即可停止。工作台使用本地示例数据，可以在 MaiBot 未启动时操作。
+## 打开与对照
 
-也可在 `frontend-source` 中执行 `npm run workbench`。发布静态预览时运行 `npm run workbench:build`，随后用 `npm run workbench:preview` 打开 `/component-workbench.html`。产物位于 `frontend-source/dist-component-workbench`。
+双击仓库根目录的「打开组件工作台.cmd」，或访问已启动的 [本地工作台](http://127.0.0.1:18116/component-workbench.html)。它使用本地样例，无需启动 MaiBot。脚本优先使用 Bun，已安装依赖时也可用 Node.js 执行 Vite。若启动的是新开发服务，关闭其终端即可停止。
+
+本版对照 MaiBot 1.4.11 与 Dashboard 1.10.11。140 个独立样例共 212 种状态，包括设置页登记的 85 个公共组件。正式页面和工作台共用组件、主题入口和样式。批量添加模型、Agent 授权、提示词目录和 500 行虚拟列表均可用本地数据操作，语音模板只展示配置，不发送试听请求。真实服务的持久化、在线数据和插件内部页面需另行验证。
+
+首次使用请在 `frontend-source` 下安装锁定的依赖。正式 WebUI 与工作台分别构建，后者仅用于本地开发。
+
+```powershell
+bun install --frozen-lockfile
+bun run workbench
+# 或构建后本地预览
+bun run workbench:build
+bun run workbench:preview
+```
+
+静态工作台输出到 `frontend-source/dist-component-workbench`，入口是 `/component-workbench.html`。也可单独打开 [模型批量添加](http://127.0.0.1:18116/component-preview.html?item=model-batch&state=ready&style=orchis&mode=dark) 或 [Agent 权限卡](http://127.0.0.1:18116/component-preview.html?item=agent-permission&state=outside&style=orchis&mode=light)。
 
 左侧可用代码名、中文说明或页面路径搜索。选择样例的状态、风格、明暗及真实视口宽度，然后用缩放调节画布。对照支持两个互相独立的主题窗口。地址栏可以保存当前组合，预览右上角按钮可在新窗口单独打开组件。新窗口的宽度由浏览器决定。互动状态可用「重置样例」恢复。
 
 「页面覆盖」列出了从源码扫描出的页面、外壳和模块。组件能在工作台中打开时会链接到对应样例。「待补独立样例」和内联候选用于记录还需核对的范围，尤其是依赖实时数据或页面上下文的控件。第三方插件自带的网页由各插件维护，WebUI 提供的渲染组件按 WebUI 源码盘点。预览页里的「已检查」按 Dashboard 版本、样例、状态、主题和视口记录在工作台的浏览器存储中。重新生成清单后，变更的源码样例或样式会重新标为待检查。
 
-更新 Dashboard 后，在 `frontend-source` 下执行：
+## 升级与检查
+
+更新 Dashboard 后，在 `frontend-source` 下执行以下命令。
 
 ```powershell
 # 与工作台清单的基准版本对比，输出变化
-npm run workbench:inventory -- --diff src/previews/component-workbench/inventory.generated.json
+node scripts/component-inventory.mjs --diff src/previews/component-workbench/inventory.generated.json
 # 更新已核对的源码索引，再验证它与当前源码一致
-npm run workbench:inventory
-npm run workbench:inventory -- --check
+bun run workbench:inventory
+node scripts/component-inventory.mjs --check
+node --test scripts/component-inventory.node-check.mjs
 ```
 
 可把 `inventory.generated.json` 复制到基准目录，便于跨版本比较。新增预览时，在 `src/previews/component-workbench` 里引用生产组件并为交互提供示例数据。公共组件示例和正式设置页共用登记表。

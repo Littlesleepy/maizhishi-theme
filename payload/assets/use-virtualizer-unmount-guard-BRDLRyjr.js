@@ -1,0 +1,1 @@
+import{av as t,r as a}from"./index-CIsOP-nR.js";const o=[["rect",{x:"14",y:"3",width:"5",height:"18",rx:"1",key:"kaeet6"}],["rect",{x:"5",y:"3",width:"5",height:"18",rx:"1",key:"1wsw3u"}]],c=t("pause",o),r={requestAnimationFrame:()=>0};function n(e){a.useEffect(()=>()=>{e.targetWindow=r},[e])}export{c as P,n as u};

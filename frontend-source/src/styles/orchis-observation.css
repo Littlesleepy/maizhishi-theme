@@ -1,81 +1,4 @@
-:root[data-maizhishi='true'] [data-observation-shell] {
-  --orchis-obs-line: #ab9460;
-  --orchis-obs-heading: #e1ce9d;
-  --orchis-obs-bg: #102636;
-  --orchis-hero-ground: #102a3a;
-  --orchis-hero-ink: #f1e9d7;
-  --orchis-hero-muted: #b7c8cb;
-  --orchis-hero-focus: 14%;
-  --orchis-obs-panel: #142f40;
-  --orchis-obs-input: #1b3a4d;
-  --orchis-obs-hover: #22475b;
-  --orchis-obs-active: #23546d;
-  --orchis-obs-accent: #99dcf7;
-  --orchis-obs-wash: rgb(10 31 49 / 86%);
-  --obs-side-bg: linear-gradient(180deg, #142d3f, #0e2332);
-  --obs-side-border: 1px solid var(--orchis-obs-line);
-  --obs-key-bg: var(--orchis-obs-input);
-  --obs-key-ink: hsl(var(--foreground));
-  --obs-key-border: 1px solid color-mix(in srgb, var(--orchis-obs-line) 54%, transparent);
-  --obs-key-hover: var(--orchis-obs-hover);
-  --obs-key-on-bg: var(--orchis-obs-active);
-  --obs-key-on-ink: var(--orchis-obs-accent);
-  --obs-key-on-border: 1px solid var(--orchis-obs-accent);
-  --obs-radius: 0.25rem;
-  --obs-input-bg: var(--orchis-obs-input);
-  --obs-input-border: var(--obs-key-border);
-  --obs-label-ink: hsl(var(--muted-foreground));
-  --obs-plate-font: var(--orchis-font-title);
-  background-color: var(--orchis-obs-bg);
-
-  [data-observation-key] > svg,
-  [data-observation-icon-key] > svg {
-    flex: none;
-    width: 1rem;
-    height: 1rem;
-    stroke-width: 1.65;
-  }
-
-  [data-observation-sidebar] [data-conversation-item][data-selected='true'] {
-    background: var(--orchis-obs-active);
-    color: var(--orchis-obs-accent);
-    box-shadow: inset 2px 0 var(--orchis-obs-line);
-  }
-}
-
-:root.light[data-maizhishi='true'] [data-observation-shell] {
-  --orchis-obs-line: #a08b56;
-  --orchis-obs-heading: #685323;
-  --orchis-obs-bg: #e0eef0;
-  --orchis-hero-ground: #e5eeed;
-  --orchis-hero-ink: #254a58;
-  --orchis-hero-muted: #536d71;
-  --orchis-hero-focus: 16%;
-  --orchis-obs-panel: #f1f6f5;
-  --orchis-obs-input: #e2eef0;
-  --orchis-obs-hover: #d6e7eb;
-  --orchis-obs-active: #cce6ee;
-  --orchis-obs-accent: #135a76;
-  --orchis-obs-wash: rgb(219 237 242 / 84%);
-  --obs-side-bg: linear-gradient(180deg, #f4f9f8, #e4eff1);
-}
-
 :root[data-maizhishi='true'] [data-observation-home] {
-  --orchis-obs-gap: 1.25rem;
-  --board-gap: clamp(0.75rem, 1.2cqi, 1.5rem);
-  --board-module-bg: var(--orchis-obs-panel);
-  --board-module-border: 1px solid transparent;
-  --board-module-radius: 0;
-  --board-rule: 1px solid color-mix(in srgb, var(--orchis-obs-line) 42%, transparent);
-  --board-accent: var(--orchis-obs-accent);
-  --board-chart-1: var(--orchis-obs-accent);
-  --board-chart-2: #927bb6;
-  --obs-edit: var(--orchis-obs-accent);
-  background:
-    linear-gradient(var(--orchis-obs-wash), var(--orchis-obs-wash)),
-    url('/themes/orchis/native/assets/wb/bg-home-scene.png') center top / cover;
-  background-attachment: local;
-
   [data-observation-home-head] {
     min-height: 3.25rem;
     flex-wrap: wrap;
@@ -183,7 +106,7 @@
 
 }
 
-:root[data-maizhishi='true'] :is([data-observation-home], [data-orchis-status-scope], [data-orchis-compact-observation]) {
+:root[data-maizhishi='true'] [data-observation-home] {
   .orchis-observation-hero {
     --hero-inset: clamp(22px, 3.4cqi, 64px);
     position: relative;
@@ -384,11 +307,15 @@
   }
 
   .orchis-observation-dots .lloyd-dots {
+    position: relative;
+    flex: none;
     width: 34px;
     height: 56px;
   }
 
   .orchis-observation-dots .dot-thread {
+    position:absolute;
+    transform:translateX(-50%);
     top: 0;
     width: 1px;
     height: 100%;
@@ -396,6 +323,9 @@
   }
 
   .orchis-observation-dots .lloyd-dots .dot {
+    position:absolute;
+    transform:translate(-50%,-50%);
+    border-radius:50%;
     box-sizing: border-box;
     border: 1px solid var(--orchis-mask-rim);
     background: var(--orchis-mask-fill);
@@ -473,7 +403,7 @@
 
 }
 
-:root[data-maizhishi='true'] :is([data-observation-home], [data-orchis-compact-observation]) {
+:root[data-maizhishi='true'] [data-observation-home] {
   @container observation-home (max-width: 69rem) {
     .orchis-observation-art {
       --orchis-art-mask: linear-gradient(90deg, transparent 8%, #000 52%);
@@ -543,27 +473,8 @@
   }
 }
 
+
 :root[data-maizhishi='true'] {
-  .orchis-evolution-toggle,
-  .orchis-ui button.orchis-evolution-toggle {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: url('/themes/orchis/native/assets/evolution/evolution-button.png') center / contain no-repeat;
-    color: #fff7df;
-    font: 500 13px/1 var(--orchis-font-title);
-    text-shadow: 0 1px 2px #684016, 1px 0 #8e5f25, -1px 0 #8e5f25;
-    cursor: pointer;
-  }
-
-  .orchis-evolution-toggle:disabled { cursor: wait; }
-  .orchis-evolution-toggle:is(:hover, :focus-visible) { filter: brightness(1.15); }
-
   .evolution-layer {
     position: fixed;
     inset: 0;

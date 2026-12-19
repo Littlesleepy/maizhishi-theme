@@ -236,9 +236,7 @@ describe('useLocalCacheMetrics', () => {
     const stats = createLocalCacheStats({ directories: [] })
     // The API client declares the response type, but the server may omit fields at runtime.
     const incompleteResponse = { directories: stats.directories } as LocalCacheStats
-    getLocalCacheStatsMock
-      .mockResolvedValueOnce(incompleteResponse)
-      .mockResolvedValueOnce(stats)
+    getLocalCacheStatsMock.mockResolvedValueOnce(incompleteResponse).mockResolvedValueOnce(stats)
     const useLocalCacheMetrics = await loadUseLocalCacheMetrics()
     const { result } = renderHook(() => useLocalCacheMetrics())
 

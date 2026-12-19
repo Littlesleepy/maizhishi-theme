@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * AppearanceTab 特征化测试
  *
@@ -203,23 +204,20 @@ afterEach(() => {
 })
 
 describe('AppearanceTab 主题模式与界面风格', () => {
-  it('保留三个内置风格并提供麦之诗选项', () => {
-    render(<AppearanceTab />)
-    for (const name of [/原版 Dashboard/, /未来复古/, /千禧/]) {
-      expect(screen.getByRole('button', { name })).toBeInTheDocument()
-    }
-    fireEvent.click(screen.getByRole('button', { name: /麦之诗/ }))
-    expect(themeState.updateThemeConfig).toHaveBeenCalledWith({ dashboardStyle: 'orchis' })
-  })
-
   it('渲染三种主题模式并高亮当前选项，点击其他模式调用 setTheme', async () => {
     const user = userEvent.setup()
     render(<AppearanceTab />)
 
-    expect(screen.getByRole('tab', { name: /systemDesc/ })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: /darkDesc/ })).toHaveAttribute('aria-selected', 'false')
+    expect(screen.getByRole('radio', { name: 'settings.appearance.system' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    )
+    expect(screen.getByRole('radio', { name: 'settings.appearance.dark' })).toHaveAttribute(
+      'aria-checked',
+      'false'
+    )
 
-    await user.click(screen.getByRole('tab', { name: /darkDesc/ }))
+    await user.click(screen.getByRole('radio', { name: 'settings.appearance.dark' }))
     expect(themeState.setTheme).toHaveBeenCalledWith('dark')
   })
 
@@ -227,12 +225,15 @@ describe('AppearanceTab 主题模式与界面风格', () => {
     const user = userEvent.setup()
     render(<AppearanceTab />)
 
-    expect(screen.getByRole('button', { name: /原版 Dashboard/ })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    )
+    expect(
+      screen.getByRole('button', { name: /settings\.appearance\.dashboardStyles\.modern\.label/ })
+    ).toHaveAttribute('aria-pressed', 'true')
 
-    await user.click(screen.getByRole('button', { name: /未来复古/ }))
+    await user.click(
+      screen.getByRole('button', {
+        name: /settings\.appearance\.dashboardStyles\.future-retro\.label/,
+      })
+    )
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({ dashboardStyle: 'future-retro' })
   })
 
@@ -271,11 +272,9 @@ describe('AppearanceTab 主题模式与界面风格', () => {
     expect(screen.queryByText('settings.appearance.importExportTheme')).not.toBeInTheDocument()
 
     expect(
-      screen.getByRole('button', { name: 'settings.appearance.retroTextureFine' })
+      screen.getByRole('button', { name: 'settings.appearance.retroTextureCoarse' })
     ).toHaveAttribute('aria-pressed', 'true')
-    await user.click(
-      screen.getByRole('button', { name: 'settings.appearance.retroTextureDots' })
-    )
+    await user.click(screen.getByRole('button', { name: 'settings.appearance.retroTextureDots' }))
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
       styleConfig: {
         futureRetro: {
@@ -288,6 +287,25 @@ describe('AppearanceTab 主题模式与界面风格', () => {
 })
 
 describe('AppearanceTab 主题色', () => {
+  it('麦之诗单独保存主色，保留内置风格的颜色和纹理', async () => {
+    themeState = makeThemeState({ dashboardStyle: 'orchis', accentColor: hexToHSL('#AA5500') })
+    const { container } = render(<AppearanceTab />)
+    const input = container.querySelector<HTMLInputElement>('input[type="color"]')!
+    expect(input.value).not.toBe('#aa5500')
+    fireEvent.change(input, { target: { value: '#00aaff' } })
+    await waitFor(() =>
+      expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
+        styleConfig: {
+          futureRetro: themeState.themeConfig.styleConfig.futureRetro,
+          orchisAccentColor: hexToHSL('#00aaff'),
+        },
+      })
+    )
+    expect(vi.mocked(applyThemePipeline).mock.calls.at(-1)?.[0].accentColor).toBe(
+      hexToHSL('#AA5500')
+    )
+  })
+
   it('输入合法 hex 会转大写、立即更新预览并防抖持久化 accentColor', async () => {
     const user = userEvent.setup()
     render(<AppearanceTab />)
@@ -713,7 +731,9 @@ describe('AppearanceTab 样式微调 token 写入', () => {
     expect(comboboxes[0]).toHaveTextContent('settings.appearance.fontFamilySans')
 
     await user.click(comboboxes[0])
-    await user.click(await screen.findByRole('option', { name: 'settings.appearance.fontFamilySerif' }))
+    await user.click(
+      await screen.findByRole('option', { name: 'settings.appearance.fontFamilySerif' })
+    )
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
       styleTokenOverrides: {
         modern: {
@@ -725,7 +745,9 @@ describe('AppearanceTab 样式微调 token 写入', () => {
     })
 
     await user.click(comboboxes[0])
-    await user.click(await screen.findByRole('option', { name: 'settings.appearance.fontFamilyMono' }))
+    await user.click(
+      await screen.findByRole('option', { name: 'settings.appearance.fontFamilyMono' })
+    )
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
       styleTokenOverrides: {
         modern: {
@@ -891,9 +913,7 @@ describe('AppearanceTab 样式微调 token 写入', () => {
     })
     const { rerender } = render(<AppearanceTab />)
     const region = await openStyleGroup(user, 'settings.appearance.visualGroup')
-    expect(within(region).getByRole('combobox')).toHaveTextContent(
-      'settings.appearance.shadowNone'
-    )
+    expect(within(region).getByRole('combobox')).toHaveTextContent('settings.appearance.shadowNone')
     const blurSwitch = within(region).getByRole('switch', {
       name: 'settings.appearance.blurLabel',
     })
@@ -979,7 +999,9 @@ describe('AppearanceTab 样式微调 token 写入', () => {
 
     const typography = await openStyleGroup(user, 'settings.appearance.typographyGroup')
     await user.click(within(typography).getAllByRole('combobox')[0])
-    await user.click(await screen.findByRole('option', { name: 'settings.appearance.fontFamilySans' }))
+    await user.click(
+      await screen.findByRole('option', { name: 'settings.appearance.fontFamilySans' })
+    )
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
       styleTokenOverrides: {
         modern: {
@@ -1061,7 +1083,9 @@ describe('AppearanceTab 样式微调 token 写入', () => {
     expect(speedSelect).toHaveTextContent('settings.appearance.animationNormal')
 
     await user.click(speedSelect)
-    await user.click(await screen.findByRole('option', { name: 'settings.appearance.animationOff' }))
+    await user.click(
+      await screen.findByRole('option', { name: 'settings.appearance.animationOff' })
+    )
     expect(animationState.setEnableAnimations).toHaveBeenCalledWith(false)
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
       styleTokenOverrides: {
@@ -1070,7 +1094,9 @@ describe('AppearanceTab 样式微调 token 写入', () => {
     })
 
     await user.click(speedSelect)
-    await user.click(await screen.findByRole('option', { name: 'settings.appearance.animationFast' }))
+    await user.click(
+      await screen.findByRole('option', { name: 'settings.appearance.animationFast' })
+    )
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
       styleTokenOverrides: {
         modern: { animation: { 'anim-duration-normal': '100ms' } },
@@ -1078,7 +1104,9 @@ describe('AppearanceTab 样式微调 token 写入', () => {
     })
 
     await user.click(speedSelect)
-    await user.click(await screen.findByRole('option', { name: 'settings.appearance.animationSlow' }))
+    await user.click(
+      await screen.findByRole('option', { name: 'settings.appearance.animationSlow' })
+    )
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
       styleTokenOverrides: {
         modern: { animation: { 'anim-duration-normal': '500ms' } },
@@ -1103,7 +1131,9 @@ describe('AppearanceTab 样式微调 token 写入', () => {
     )
 
     await user.click(within(region).getByRole('combobox'))
-    await user.click(await screen.findByRole('option', { name: 'settings.appearance.animationFast' }))
+    await user.click(
+      await screen.findByRole('option', { name: 'settings.appearance.animationFast' })
+    )
     expect(animationState.setEnableAnimations).toHaveBeenCalledWith(true)
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
       styleTokenOverrides: {
@@ -1135,7 +1165,9 @@ describe('AppearanceTab 样式微调 token 写入', () => {
       'settings.appearance.animationSlow'
     )
 
-    await user.click(within(screen.getByRole('region')).getByRole('button', { name: /resetDefault/ }))
+    await user.click(
+      within(screen.getByRole('region')).getByRole('button', { name: /resetDefault/ })
+    )
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
       styleTokenOverrides: { modern: {} },
     })
@@ -1168,7 +1200,10 @@ describe('AppearanceTab 未来复古 token 与滑块', () => {
     })
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
       styleConfig: {
-        futureRetro: { ...DEFAULT_FUTURE_RETRO_STYLE_CONFIG, paperWarmth: 99 },
+        futureRetro: {
+          ...DEFAULT_FUTURE_RETRO_STYLE_CONFIG,
+          paperWarmth: DEFAULT_FUTURE_RETRO_STYLE_CONFIG.paperWarmth - 1,
+        },
       },
     })
 
@@ -1177,14 +1212,20 @@ describe('AppearanceTab 未来复古 token 与滑块', () => {
     })
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
       styleConfig: {
-        futureRetro: { ...DEFAULT_FUTURE_RETRO_STYLE_CONFIG, textureIntensity: 56 },
+        futureRetro: {
+          ...DEFAULT_FUTURE_RETRO_STYLE_CONFIG,
+          textureIntensity: DEFAULT_FUTURE_RETRO_STYLE_CONFIG.textureIntensity + 1,
+        },
       },
     })
 
     fireEvent.keyDown(getLabeledSlider('settings.appearance.retroPanelDepth'), { key: 'ArrowLeft' })
     expect(themeState.updateThemeConfig).toHaveBeenCalledWith({
       styleConfig: {
-        futureRetro: { ...DEFAULT_FUTURE_RETRO_STYLE_CONFIG, panelDepth: 99 },
+        futureRetro: {
+          ...DEFAULT_FUTURE_RETRO_STYLE_CONFIG,
+          panelDepth: DEFAULT_FUTURE_RETRO_STYLE_CONFIG.panelDepth - 1,
+        },
       },
     })
   })
@@ -1194,7 +1235,9 @@ describe('AppearanceTab 未来复古 token 与滑块', () => {
     themeState = makeThemeState({
       dashboardStyle: 'future-retro',
       styleTokenOverrides: {
-        'future-retro': { typography: { 'font-size-base': '1.125rem' } as ThemeTokens['typography'] },
+        'future-retro': {
+          typography: { 'font-size-base': '1.125rem' } as ThemeTokens['typography'],
+        },
       },
       styleConfig: {
         futureRetro: { ...DEFAULT_FUTURE_RETRO_STYLE_CONFIG, textureStyle: 'none' },

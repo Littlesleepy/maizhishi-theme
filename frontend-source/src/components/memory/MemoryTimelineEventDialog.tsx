@@ -63,7 +63,7 @@ export function MemoryTimelineEventDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent data-orchis-workspace-dialog="resource" className="max-h-[85vh] [--dialog-width:56rem]">
+      <DialogContent className="max-h-[85vh] [--dialog-width:56rem]">
         <DialogHeader>
           <DialogTitle>{event?.title.replace(/\bEpisode\b/g, '记忆片')}详情</DialogTitle>
           <DialogDescription className="sr-only">

@@ -72,7 +72,6 @@ export function AdaptersReview() {
   return (
     <main className="management-review-screen">
       <AdapterManagementView
-        onAddConnection={() => setNotice('预览：正式页面将打开适配器安装窗口。')}
         onInstalled={() => {}}
         groups={groups.filter((group) => group.plugins.length > 0)}
         defaults={

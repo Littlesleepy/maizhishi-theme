@@ -41,7 +41,7 @@ class InstallerTests(unittest.TestCase):
         }
         for name, content in self.replacement.items():
             (self.payload / name).write_bytes(content)
-        self.manifest = {'dashboard_version': '1.10.3', 'baseline': {p: sha(b) for p, b in self.original.items()}, 'files': {p: sha(b) for p, b in self.replacement.items()}}
+        self.manifest = {'dashboard_version': '1.10.11', 'baseline': {p: sha(b) for p, b in self.original.items()}, 'files': {p: sha(b) for p, b in self.replacement.items()}}
         self.save_manifest()
         self.installer = PatchInstaller(self.static, self.data, self.payload)
 
@@ -103,6 +103,50 @@ class InstallerTests(unittest.TestCase):
         with self.assertRaises(PatchError):
             self.installer.install()
         self.assertEqual(tree(self.static), self.original)
+
+    def test_read_only_entry_refuses_without_claiming_or_copying_assets(self):
+        entry = self.static / 'index.html'
+        mode = entry.stat().st_mode
+        self.addCleanup(entry.chmod, mode)
+        entry.chmod(0o444)
+        with self.assertRaises(PatchError):
+            self.installer.install()
+        self.assertEqual(tree(self.static), self.original)
+        self.assertFalse(self.installer.owner_path.exists())
+
+    def test_receipt_access_denied_does_not_lock_other_bots_out(self):
+        with patch.object(self.installer, '_write_state', side_effect=PermissionError):
+            with self.assertRaises(PatchError):
+                self.installer.install()
+        self.assertEqual(tree(self.static), self.original)
+        other = PatchInstaller(self.static, self.root / 'other-bot', self.payload)
+        self.assertEqual(other.install(), 'installed')
+        other.uninstall()
+
+    def test_changed_untouched_baseline_blocks_repeat_install(self):
+        self.installer.install()
+        (self.static / 'assets/original.js').write_bytes(b'foreign')
+        before = tree(self.static)
+        with self.assertRaises(PatchError):
+            self.installer.install()
+        self.assertEqual(tree(self.static), before)
+
+    def test_changed_baseline_asset_blocks_install_before_writes(self):
+        (self.static / 'assets/original.js').write_bytes(b'foreign')
+        before = tree(self.static)
+        with self.assertRaises(PatchError):
+            self.installer.install()
+        self.assertEqual(tree(self.static), before)
+
+    def test_read_only_asset_directory_aborts_before_entry_switch(self):
+        assets = self.static / 'assets'
+        mode = assets.stat().st_mode
+        self.addCleanup(assets.chmod, mode)
+        assets.chmod(0o555)
+        with self.assertRaises(PatchError):
+            self.installer.install()
+        self.assertEqual(tree(self.static), self.original)
+        self.assertFalse(self.installer.owner_path.exists())
 
     def test_state_cannot_be_stored_in_public_static_directory(self):
         with self.assertRaises(PatchError):

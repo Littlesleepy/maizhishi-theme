@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { chatWsClient } from '@/lib/chat-ws-client'
 import { OrchisQuickChat } from './OrchisQuickChat'
 import { useRef, useState } from 'react'
-import { NativeHomeContext, type NativeHomeBusiness } from './OrchisNativeCards'
+import { ChatDraftContext, type ChatDraft } from './chat-draft'
 
 const listeners = vi.hoisted(() => ({
   message: null as null | ((data: Record<string, unknown>) => void),
@@ -43,7 +43,9 @@ afterEach(cleanup)
 describe('Orchis compact private chat', () => {
   it('waits for the private session to reopen before enabling send after reconnect', async () => {
     render(<OrchisQuickChat />)
-    fireEvent.change(screen.getByRole('textbox', { name: '输入消息' }), { target: { value: '尚未发送' } })
+    fireEvent.change(screen.getByRole('textbox', { name: '输入消息' }), {
+      target: { value: '尚未发送' },
+    })
     const send = screen.getByRole('button', { name: '发送消息' })
     await waitFor(() => expect(send).toBeEnabled())
     act(() => listeners.connection?.(false))
@@ -66,7 +68,7 @@ describe('Orchis compact private chat', () => {
         [pending, setPending] = useState(false),
         revision = useRef(0)
       return (
-        <NativeHomeContext.Provider
+        <ChatDraftContext.Provider
           value={
             {
               chatDraft: draft,
@@ -74,12 +76,12 @@ describe('Orchis compact private chat', () => {
               chatDraftRevision: revision,
               chatPending: pending,
               setChatPending: setPending,
-            } as unknown as NativeHomeBusiness
+            } as unknown as ChatDraft
           }
         >
           <button onClick={() => setKey(key + 1)}>移动区域</button>
           <OrchisQuickChat key={key} />
-        </NativeHomeContext.Provider>
+        </ChatDraftContext.Provider>
       )
     }
     render(<MovingChat />)

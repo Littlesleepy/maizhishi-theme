@@ -1,3 +1,16 @@
+import { PeriodSwitch } from './PeriodSwitch'
+import { ObservationCacheBody, ObservationModelsBody } from './ObservationDataCards'
+import { cn } from '@/lib/utils'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { OrchisStatusFace } from '@/components/orchis/OrchisStatusFace'
+import { orchisRuntimeState } from '@/components/orchis/runtime-state'
+import { OrchisObservationHero } from '@/components/orchis/OrchisObservationHero'
+import { OrchisObservationMetrics } from '@/components/orchis/OrchisObservationMetrics'
+import { ChatDraftContext } from '@/components/orchis/chat-draft'
+import { OnlineStatusFlipCard } from '@/routes/home/OnlineStatusFlipCard'
+import { QuickShortcutsDialog } from '@/routes/home/QuickShortcutsDialog'
+import { OrchisGameIcon } from '@/components/orchis/OrchisGameIcon'
+import { useTheme } from '@/components/use-theme'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
@@ -7,6 +20,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
   Send,
   Sparkles,
   X,
@@ -15,7 +29,6 @@ import {
   lazy,
   Suspense,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -24,36 +37,27 @@ import {
   type ReactNode,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-
 import { RestartOverlay } from '@/components/restart-overlay'
-import { OrchisStatusFace, orchisRuntimeState } from '@/components/orchis/OrchisStatusFace'
-import { OrchisGameIcon } from '@/components/orchis/OrchisGameIcon'
-import { ObservationCacheBody, ObservationModelsBody } from './ObservationDataCards'
-import { OrchisObservationHero } from '@/components/orchis/OrchisObservationHero'
-import { OrchisObservationMetrics } from '@/components/orchis/OrchisObservationMetrics'
 import { SearchSuggestions } from '@/components/search-suggestions'
+import { ActionBar } from '@/components/ui/action-bar'
 import { Board, BoardGrid, BoardModule, BoardRule, BoardScreen } from '@/components/ui/board'
 import { Button } from '@/components/ui/button'
-import { CHART_INITIAL_DIMENSION } from '@/components/ui/chart'
+import { CHART_INITIAL_DIMENSION } from '@/components/chart-initial-dimension'
 import { ConversationAvatar } from '@/components/ui/conversation'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { SegmentedMeter } from '@/components/ui/segmented-meter'
+import { UndoButton } from '@/components/ui/stateful-button'
 import { StatusLight } from '@/components/ui/status-light'
 import { Tooltip as UiTooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { matchSearchItems, useSearchIndex } from '@/hooks/use-search-index'
 import type { NewsItem } from '@/lib/news-api'
+import { useHostRuntime } from '@/host/state'
+import { backendApi } from '@/lib/http'
 import { stashQuickChatMessage } from '@/lib/quick-chat'
-import { ThemeProviderContext } from '@/lib/theme-context'
 import { RestartProvider, useRestart } from '@/lib/restart-context'
 import { openUpdateNotice } from '@/lib/update-notice-events'
-import { cn } from '@/lib/utils'
 import { APP_VERSION } from '@/lib/version'
 import { HitokotoEditorDialog } from '@/routes/home/HitokotoEditorDialog'
-import { NewsDialog } from '@/routes/home/NewsCard'
 import { NewsStrip } from '@/routes/home/NewsStrip'
-import { QuickShortcutsDialog } from '@/routes/home/QuickShortcutsDialog'
-import { OnlineStatusFlipCard } from '@/routes/home/OnlineStatusFlipCard'
 import { useBotStatus } from '@/routes/home/hooks/useBotStatus'
 import { useDashboardData } from '@/routes/home/hooks/useDashboardData'
 import { useFeatureStatus } from '@/routes/home/hooks/useFeatureStatus'
@@ -63,7 +67,7 @@ import { useNews } from '@/routes/home/hooks/useNews'
 import { useNewsReadState } from '@/routes/home/hooks/useNewsReadState'
 import { useQuickShortcuts } from '@/routes/home/hooks/useQuickShortcuts'
 import { useReviewStats } from '@/routes/home/hooks/useReviewStats'
-import { formatNumber } from '@/routes/home/StatisticsCards'
+import { formatNumber } from '@/routes/home/statistics-format'
 import {
   formatChartTimeAxis,
   formatTokenAxis,
@@ -72,14 +76,14 @@ import {
 import type { TimeSeriesData } from '@/routes/home/types'
 import {
   HOME_CARD_SPANS,
-  ORCHIS_CARD_SPANS,
   homeCardZone,
+  isOrchisDefaultGrid,
+  orchisWideStatsSlots,
+  ORCHIS_CARD_SPANS,
   homeGridRows,
   insertDesktopPetCard,
-  isOrchisDefaultGrid,
   loadHomeLayout,
   missingHomeCards,
-  orchisWideStatsSlots,
   resetHomeLayout,
   saveHomeLayout,
   type HomeCardId,
@@ -89,9 +93,8 @@ import {
   type HomeZone,
   visibleStatsSlots,
 } from './home-layout'
-import { PeriodSwitch } from './PeriodSwitch'
 import { DesktopPetCardActions, DesktopPetCardBody } from './DesktopPetCard'
-import { getDesktopPetStatus } from '@/lib/desktop-pet-api'
+import { desktopPetStatusQueryOptions } from '@/lib/desktop-pet-api'
 import { useQuery } from '@tanstack/react-query'
 
 const ExpressionReviewer = lazy(() =>
@@ -99,8 +102,35 @@ const ExpressionReviewer = lazy(() =>
     default: module.ExpressionReviewer,
   }))
 )
+
+const NewsDialog = lazy(() =>
+  import('@/routes/home/NewsCard').then((module) => ({
+    default: module.NewsDialog,
+  }))
+)
+
+type RechartsModule = typeof import('recharts')
+
+interface ObservationBarChartProps {
+  data: TimeSeriesData[]
+  keys: Array<{ key: keyof TimeSeriesData; label: string; color: string }>
+  timeRange: number
+  locale: string
+  tokenAxis?: boolean
+}
+
+const ObservationBarChart = lazy(() =>
+  import('recharts').then((recharts) => ({
+    default: function ObservationBarChart(props: ObservationBarChartProps) {
+      return <ObservationBarChartView recharts={recharts} {...props} />
+    },
+  }))
+)
+
 const OrchisQuickChat = lazy(() =>
-  import('@/components/orchis/OrchisQuickChat').then((module) => ({ default: module.OrchisQuickChat }))
+  import('@/components/orchis/OrchisQuickChat').then((module) => ({
+    default: module.OrchisQuickChat,
+  }))
 )
 
 const SPAN_LABELS: Record<HomeCardSpan, string> = { 3: 'S', 4: '⅓', 6: 'M', 8: '⅔', 12: 'L' }
@@ -138,77 +168,84 @@ function formatBytes(bytes: number): string {
 
 /** 麦麦观察首页：一块 12 列面板收纳运行状态与用量，底部是直达本地聊天室的输入条。 */
 export function ObservationHome() {
+  const { selected_bot_id } = useHostRuntime()
+  const orchis = useTheme().themeConfig.dashboardStyle === 'orchis'
+  const scope = selected_bot_id ?? ''
+
   return (
     <RestartProvider>
-      <ObservationHomeContent />
+      <ObservationHomeContent key={JSON.stringify([scope, orchis])} scope={scope} orchis={orchis} />
     </RestartProvider>
   )
 }
 
-function ObservationHomeContent() {
-  const { themeConfig, resolvedTheme } = useContext(ThemeProviderContext)
-  const isOrchis = themeConfig.dashboardStyle === 'orchis'
+function ObservationHomeContent({ scope, orchis }: { scope: string; orchis: boolean }) {
+  const { resolvedTheme } = useTheme()
+  const [chatDraft, setChatDraft] = useState('')
+  const [chatPending, setChatPending] = useState(false)
+  const chatDraftRevision = useRef(0)
   const { t, i18n } = useTranslation()
   const locale = i18n.resolvedLanguage ?? i18n.language
-  const navigate = useNavigate()
   const { triggerRestart, isRestarting } = useRestart()
   const {
     botStatus,
+    fetchBotStatus,
     isBotStatusLoading,
     botStatusUpdatedAt,
     botStatusRequestFailed,
-    fetchBotStatus,
-  } = useBotStatus()
-  const { dashboardData, timeRange, setTimeRange, fetchDashboardData } = useDashboardData()
+  } = useBotStatus(scope)
+  const {
+    dashboardData,
+    timeRange,
+    setTimeRange,
+    fetchDashboardData,
+    error: statsError,
+  } = useDashboardData(scope)
   const { featureStatus, fetchFeatureStatus } = useFeatureStatus()
-  const { localCacheStats, isLocalCacheStatsLoading, fetchLocalCacheStats } = useLocalCacheMetrics()
+  const { localCacheStats, isLocalCacheStatsLoading, fetchLocalCacheStats } =
+    useLocalCacheMetrics(scope)
   const { uncheckedCount, fetchReviewStats } = useReviewStats()
-  const { hitokoto, hitokotoLoading, hitokotoSettings, fetchHitokoto, saveHitokotoSettings } = useMaibotVersion()
+  const { hitokoto, hitokotoLoading, hitokotoSettings, fetchHitokoto, saveHitokotoSettings } =
+    useMaibotVersion()
   const newsState = useNews()
   const newsReadState = useNewsReadState()
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null)
   const [isReviewerOpen, setIsReviewerOpen] = useState(false)
   const [hitokotoEditorOpen, setHitokotoEditorOpen] = useState(false)
-  const [draft, setDraft] = useState('')
-  const [composerMode, setComposerMode] = useState<ComposerMode>(loadComposerMode)
-  const helpQuery = composerMode === 'ask' ? draft.trim().toLowerCase() : ''
-  const { searchItems, configSearchItems } = useSearchIndex(Boolean(helpQuery))
-  const helpMatches = helpQuery
-    ? matchSearchItems([...searchItems, ...configSearchItems], helpQuery, 6)
-    : []
-  const layoutScope = isOrchis ? 'orchis' : 'builtin'
-  const [builtinLayout, setBuiltinLayout] = useState(() => loadHomeLayout())
-  const [orchisLayout, setOrchisLayout] = useState(() => loadHomeLayout('orchis'))
-  const layout = isOrchis ? orchisLayout : builtinLayout
-  const setLayout = isOrchis ? setOrchisLayout : setBuiltinLayout
+  const layoutScope = orchis ? 'orchis' : 'builtin'
+  const [layout, setLayout] = useState<HomeLayout>(() => loadHomeLayout(layoutScope))
   const heroRef = useRef<HTMLElement>(null)
   const boardRowRef = useRef<HTMLDivElement>(null)
   const libraryTriggerRef = useRef<HTMLButtonElement>(null)
-  const [editing, setEditing] = useState(false)
-  const [libraryOpen, setLibraryOpen] = useState(true)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [libraryInDrawer, setLibraryInDrawer] = useState(true)
   const [wideOrchisBoard, setWideOrchisBoard] = useState(false)
-  const [dragId, setDragId] = useState<HomeCardId | null>(null)
   const [refreshing, setRefreshing] = useState(false)
-  // 桌宠状态：开启时 3 秒刷新一次；没开时放慢，只用来发现用户刚刚开启
-  const petStatusQuery = useQuery({
-    queryKey: ['desktop-pet-status'],
-    queryFn: ({ signal }) => getDesktopPetStatus(signal),
-    refetchInterval: (query) => (query.state.data?.enabled ? 3_000 : 30_000),
-    retry: false,
+
+  const [pendingPetLayout, setPendingPetLayout] = useState<HomeLayout | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(true)
+  const [dragId, setDragId] = useState<HomeCardId | null>(null)
+  const resetSnapshotRef = useRef<HomeLayout | null>(null)
+  const { selected_bot_id } = useHostRuntime()
+  const { data: chatInfo } = useQuery({
+    queryKey: ['local-chat-info', selected_bot_id],
+    queryFn: () =>
+      backendApi.get<{ bot_name?: string | null; bot_qq: string | null }>('/api/chat/info'),
+    staleTime: 30_000,
   })
+  const botName = chatInfo?.bot_name?.trim() || t('chat.botNameFallback')
+  const petStatusQuery = useQuery(desktopPetStatusQueryOptions)
   const petStatus = petStatusQuery.data
   const petEnabled = Boolean(petStatus?.enabled)
-  const topSlots = isOrchis ? layout.top.filter((slot) => slot.id !== 'status') : layout.top
-  const showOrchisStatus = isOrchis && layout.top.some((slot) => slot.id === 'status')
+  const showOrchisStatus = orchis && layout.top.some((slot) => slot.id === 'status')
   const statsSlots = visibleStatsSlots(layout, petEnabled)
-  const defaultOrchisGrid = isOrchis && isOrchisDefaultGrid(statsSlots)
+  const defaultOrchisGrid = orchis && isOrchisDefaultGrid(statsSlots)
   const composeWideOrchis = defaultOrchisGrid && wideOrchisBoard && !editing && !layout.heroHidden
 
   useEffect(() => {
     const row = boardRowRef.current
-    if (!isOrchis || !row) return
+    if (!orchis || !row) return
     const measure = () => {
       const width = row.getBoundingClientRect().width
       const compact = width < INLINE_LIBRARY_MIN_WIDTH
@@ -220,34 +257,32 @@ function ObservationHomeContent() {
     const observer = new ResizeObserver(measure)
     observer.observe(row)
     return () => observer.disconnect()
-  }, [isOrchis])
+  }, [orchis])
 
   const handleRestart = useCallback(async () => {
     await triggerRestart()
   }, [triggerRestart])
   const quickShortcuts = useQuickShortcuts({
-    orchis: isOrchis,
+    orchis,
     isRestarting,
     handleRestart,
     uncheckedCount,
     onOpenReviewer: () => setIsReviewerOpen(true),
   })
-  const { selectedQuickShortcuts, setQuickShortcutDialogOpen } = quickShortcuts
 
+  const { selectedQuickShortcuts, setQuickShortcutDialogOpen } = quickShortcuts
   useEffect(() => {
     void fetchBotStatus()
     fetchFeatureStatus()
     fetchLocalCacheStats()
     fetchReviewStats()
     fetchHitokoto()
-  }, [
-    fetchBotStatus,
-    fetchFeatureStatus,
-    fetchHitokoto,
-    fetchLocalCacheStats,
-    fetchReviewStats,
-  ])
-  useEffect(() => { void fetchDashboardData() }, [fetchDashboardData])
+  }, [fetchBotStatus, fetchFeatureStatus, fetchHitokoto, fetchLocalCacheStats, fetchReviewStats])
+
+  // 时间范围只重拉仪表盘统计；状态、缓存、审核和一言不跟着刷新。
+  useEffect(() => {
+    void fetchDashboardData()
+  }, [fetchDashboardData, timeRange])
 
   const openNews = (item: NewsItem) => {
     newsReadState.markRead(item)
@@ -261,39 +296,17 @@ function ObservationHomeContent() {
     [dashboardData, timeRange]
   )
   const models = useMemo(() => {
-    const stats = [...(dashboardData?.model_stats ?? [])].sort(
-      (a, b) => b.request_count - a.request_count
-    )
-    const total = stats.reduce((sum, item) => sum + item.request_count, 0)
+    const stats = [...(dashboardData?.model_stats ?? [])]
+      .filter((item) => item.total_cost > 0)
+      .sort((a, b) => b.total_cost - a.total_cost)
+    const total = stats.reduce((sum, item) => sum + item.total_cost, 0)
     const top = stats.slice(0, 3)
-    const rest = stats.slice(3).reduce((sum, item) => sum + item.request_count, 0)
-    const rows = top.map((item) => ({ name: item.model_name, value: item.request_count }))
+    const rest = stats.slice(3).reduce((sum, item) => sum + item.total_cost, 0)
+    const rows = top.map((item) => ({ name: item.model_name, value: item.total_cost }))
     if (rest > 0) rows.push({ name: t('observation.otherModels'), value: rest })
     return { rows, total }
   }, [dashboardData?.model_stats, t])
   const runtimeState = botStatus ? (botStatus.running ? 'running' : 'stopped') : 'unknown'
-  const uptimeLabel = botStatus && t('home.time.hoursMinutes', {
-    hours: Math.floor(botStatus.uptime / 3600),
-    minutes: Math.floor((botStatus.uptime % 3600) / 60),
-  })
-  const statusFeatures = (
-    <>
-      <span className="inline-flex items-center gap-2">
-        <StatusLight status={featureStatus.visualEnabled ? 'on' : 'off'} decorative />
-        {t('home.botStatus.visualEnabled')}
-      </span>
-      <span className="inline-flex items-center gap-2">
-        <StatusLight status={featureStatus.memoryEnabled ? 'on' : 'off'} decorative />
-        {t('home.botStatus.memoryEnabled')}
-      </span>
-      {petEnabled && (
-        <span className="inline-flex items-center gap-2">
-          <StatusLight status={petStatus?.ready ? 'on' : 'mixed'} decorative />
-          {t('observation.pet.enabledLamp')}
-        </span>
-      )}
-    </>
-  )
   const directories = localCacheStats?.directories ?? []
   const diskRows = [
     {
@@ -314,29 +327,54 @@ function ObservationHomeContent() {
     {
       key: 'database',
       label: t('home.storage.database'),
-      size: localCacheStats?.database?.total_size ?? 0,
+      size: localCacheStats?.database.total_size ?? 0,
     },
   ]
   const diskTotal =
     directories.reduce((sum, item) => sum + item.total_size, 0) +
-    (localCacheStats?.database?.total_size ?? 0)
+    (localCacheStats?.database.total_size ?? 0)
   const news = (newsState.news ?? []).slice(0, 3)
   const unreadCount = (newsState.news ?? []).filter((item) => newsReadState.isUnread(item)).length
   const rangeLabel = t(
     `home.timeRange.${timeRange === 24 ? '24h' : timeRange === 168 ? '7d' : '30d'}`
   )
 
-  const updateLayout = useCallback((next: HomeLayout) => {
+  const updateLayout = (next: HomeLayout) => {
     setLayout(next)
     saveHomeLayout(next, layoutScope)
-  }, [layoutScope, setLayout])
+  }
 
-  // 开启桌宠后把桌宠卡片放进图表行；用户移除过就不再自动放回
-  useEffect(() => {
-    if (!petEnabled) return
+  const handleResetLayout = useCallback(() => {
+    resetSnapshotRef.current = {
+      ...layout,
+      top: layout.top.map((slot) => ({ ...slot })),
+      stats: layout.stats.map((slot) => ({ ...slot })),
+      ...(layout.petDismissed ? { petDismissed: true } : {}),
+    }
+    setLayout(resetHomeLayout(layoutScope))
+  }, [layout, layoutScope])
+
+  const handleUndoResetLayout = useCallback(() => {
+    const snapshot = resetSnapshotRef.current
+    if (!snapshot) return
+    setLayout(snapshot)
+    saveHomeLayout(snapshot, layoutScope)
+    resetSnapshotRef.current = null
+  }, [layoutScope])
+
+  // 开启桌宠后把桌宠卡片放进图表行；用户移除过就不再自动放回。
+  // 排法在渲染时定下来，写存储留到提交之后，避免未提交的渲染把排法写进本地。
+  if (petEnabled) {
     const next = insertDesktopPetCard(layout, layoutScope)
-    if (next !== layout) updateLayout(next)
-  }, [layout, layoutScope, petEnabled, updateLayout])
+    if (next !== layout) {
+      setPendingPetLayout(next)
+      setLayout(next)
+    }
+  }
+  useEffect(() => {
+    if (pendingPetLayout === null || pendingPetLayout !== layout) return
+    saveHomeLayout(pendingPetLayout, layoutScope)
+  }, [layout, pendingPetLayout, layoutScope])
   const updateZone = (zone: HomeZone, slots: HomeCardSlot[]) =>
     updateLayout({ ...layout, [zone]: slots })
   const resizeCard = (zone: HomeZone, id: HomeCardId, span: HomeCardSpan) =>
@@ -353,10 +391,16 @@ function ObservationHomeContent() {
     })
   const addCard = (id: HomeCardId) => {
     const zone = homeCardZone(id, layoutScope)
-    const span: HomeCardSpan = isOrchis && id === 'quote' ? 12
-      : isOrchis && id === 'usage' ? 8
-      : isOrchis && id === 'keys' ? 4
-      : id === 'quick-chat' || (zone === 'stats' && id !== 'pet') ? 6 : 3
+    const span: HomeCardSpan =
+      orchis && id === 'quote'
+        ? 12
+        : orchis && id === 'usage'
+          ? 8
+          : orchis && id === 'keys'
+            ? 4
+            : id === 'quick-chat' || (zone === 'stats' && id !== 'pet')
+              ? 6
+              : 3
     updateLayout({
       ...layout,
       [zone]: [...layout[zone], { id, span }],
@@ -381,32 +425,13 @@ function ObservationHomeContent() {
     moveCard(zone, dragId, target + (after ? 1 : 0))
   }
 
-  const changeComposerMode = (next: string) => {
-    const mode: ComposerMode = next === 'ask' ? 'ask' : 'chat'
-    setComposerMode(mode)
-    try {
-      localStorage.setItem(COMPOSER_MODE_STORAGE_KEY, mode)
-    } catch {
-      // 存储不可用时只影响下次打开时的默认模式
-    }
-  }
-
-  const submitDraft = (event: FormEvent) => {
-    event.preventDefault()
-    // 答疑交给独立帮助页，聊天带着草稿进入本地聊天室。
-    if (composerMode === 'ask') {
-      const question = draft.trim()
-      if (!question) return
-      void navigate({ to: '/help-history', state: { helpDraft: { id: Date.now(), question } } })
-      setDraft('')
-      return
-    }
-    if (draft.trim()) stashQuickChatMessage(draft)
-    void navigate({ to: '/chat', search: {} })
-  }
-
   const orchisPeriod = (
-    <PeriodSwitch value={timeRange} label={t('home.stats.timeRange')} onChange={setTimeRange} themed />
+    <PeriodSwitch
+      value={timeRange}
+      label={t('home.stats.timeRange')}
+      onChange={setTimeRange}
+      themed
+    />
   )
   const detailedStats = (
     <Link to="/statistics" data-board-link="true">
@@ -420,19 +445,37 @@ function ObservationHomeContent() {
       tone: 0,
       body: (
         <BoardScreen className="flex flex-col justify-between gap-3">
-          <div className="flex items-end justify-between gap-3" data-observation-status-main>
-            <strong data-observation-hero={runtimeState}>{t(`home.botStatus.${runtimeState}`)}</strong>
+          <div className="flex items-end justify-between gap-3">
+            <strong data-observation-hero={runtimeState}>
+              {t(`home.botStatus.${runtimeState}`)}
+            </strong>
             {botStatus && (
               <span className="flex flex-col items-end gap-0.5">
                 <span data-board-label="true">{t('observation.uptime')}</span>
                 <span data-board-number="true" className="text-lg">
-                  {uptimeLabel}
+                  {t('home.time.hoursMinutes', {
+                    hours: Math.floor(botStatus.uptime / 3600),
+                    minutes: Math.floor((botStatus.uptime % 3600) / 60),
+                  })}
                 </span>
               </span>
             )}
           </div>
-          <div data-board-divider="true" data-observation-status-features className="flex gap-6 pt-3 text-sm">
-            {statusFeatures}
+          <div data-board-divider="true" className="flex gap-6 pt-3 text-sm">
+            <span className="inline-flex items-center gap-2">
+              <StatusLight status={featureStatus.visualEnabled ? 'on' : 'off'} decorative />
+              {t('home.botStatus.visualEnabled')}
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <StatusLight status={featureStatus.memoryEnabled ? 'on' : 'off'} decorative />
+              {t('home.botStatus.memoryEnabled')}
+            </span>
+            {petEnabled && (
+              <span className="inline-flex items-center gap-2">
+                <StatusLight status={petStatus?.ready ? 'on' : 'mixed'} decorative />
+                {t('observation.pet.enabledLamp')}
+              </span>
+            )}
           </div>
         </BoardScreen>
       ),
@@ -450,7 +493,7 @@ function ObservationHomeContent() {
             title={t('observation.refreshQuote')}
             onClick={() => void fetchHitokoto()}
           >
-            {isOrchis ? <OrchisGameIcon name="refresh" /> : <RefreshCw aria-hidden="true" />}
+            <RefreshCw aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -459,17 +502,22 @@ function ObservationHomeContent() {
             title={t('home.hitokoto.edit')}
             onClick={() => setHitokotoEditorOpen(true)}
           >
-            {isOrchis ? <OrchisGameIcon name="/config/prompts" /> : <Pencil aria-hidden="true" />}
+            <Pencil aria-hidden="true" />
           </button>
         </>
       ),
       body: (
-        <BoardScreen className={isOrchis ? 'orchis-quote-line' : 'flex flex-col justify-between gap-2'}>
-          {isOrchis && <img src="/themes/orchis/native/assets/wb/utx_cmn_subtitle_icon01.png" alt="" />}
-          <p data-observation-quote-text="true" title={isOrchis ? hitokoto?.hitokoto : undefined}>
-            {hitokoto?.hitokoto ?? (isOrchis && !hitokotoLoading
-              ? t('observation.quoteEmpty', '暂无一言')
-              : t('observation.loading'))}
+        <BoardScreen
+          className={orchis ? 'orchis-quote-line' : 'flex flex-col justify-between gap-2'}
+        >
+          {orchis && (
+            <img src="/themes/orchis/native/assets/wb/utx_cmn_subtitle_icon01.png" alt="" />
+          )}
+          <p data-observation-quote-text="true" title={orchis ? hitokoto?.hitokoto : undefined}>
+            {hitokoto?.hitokoto ??
+              (orchis && !hitokotoLoading
+                ? t('observation.quoteEmpty', '暂无一言')
+                : t('observation.loading'))}
           </p>
           {hitokoto?.from && <span data-observation-quote-from="true">—— {hitokoto.from}</span>}
         </BoardScreen>
@@ -479,80 +527,114 @@ function ObservationHomeContent() {
       code: 'KEYS',
       title: t('home.quickActions.title'),
       tone: 2,
-      actions: isOrchis && (
-        <button type="button" data-board-link="true" onClick={() => setQuickShortcutDialogOpen(true)}>
+      actions: orchis && (
+        <button
+          type="button"
+          data-board-link="true"
+          onClick={() => setQuickShortcutDialogOpen(true)}
+        >
           {t('observation.customizeShort', '自定义')} <ArrowRight aria-hidden="true" />
         </button>
       ),
       body: (
-        <BoardScreen flush className={isOrchis ? 'orchis-observation-shortcuts' : 'grid grid-cols-2 grid-rows-3 gap-2'}>
-          {(isOrchis ? selectedQuickShortcuts : selectedQuickShortcuts.slice(0, 6)).map((shortcut) => {
-            const Icon = shortcut.icon
-            const iconClass = shortcut.id === 'action:restart' && isRestarting ? 'animate-spin' : undefined
-            const content = (
-              <>
-                {isOrchis
-                  ? <OrchisGameIcon name={shortcut.id} href={shortcut.href} fallback={Icon} className={iconClass} />
-                  : <Icon className={iconClass} />}
-                <span className={isOrchis ? 'min-w-0 text-center' : 'min-w-0 flex-1 truncate text-left'}>{shortcut.label}</span>
-                {shortcut.badge && <span data-observation-key-badge="true">{shortcut.badge}</span>}
-                {shortcut.external && (
-                  <ExternalLink aria-hidden="true" data-orchis-shortcut-external={isOrchis || undefined} className="h-3.5 w-3.5 shrink-0" />
-                )}
-              </>
-            )
-            if (shortcut.href && !shortcut.external) {
-              const url = new URL(shortcut.href, window.location.origin)
+        <BoardScreen
+          flush
+          className={orchis ? 'orchis-observation-shortcuts' : 'grid grid-cols-2 grid-rows-3 gap-2'}
+        >
+          {(orchis ? selectedQuickShortcuts : selectedQuickShortcuts.slice(0, 6)).map(
+            (shortcut) => {
+              const Icon = shortcut.icon
+              const content = (
+                <>
+                  {orchis ? (
+                    <OrchisGameIcon
+                      name={shortcut.id}
+                      href={shortcut.href}
+                      fallback={Icon}
+                      className={
+                        shortcut.id === 'action:restart' && isRestarting
+                          ? 'animate-spin'
+                          : undefined
+                      }
+                    />
+                  ) : (
+                    <Icon
+                      className={
+                        shortcut.id === 'action:restart' && isRestarting
+                          ? 'animate-spin'
+                          : undefined
+                      }
+                    />
+                  )}
+                  <span
+                    className={orchis ? 'min-w-0 text-center' : 'min-w-0 flex-1 truncate text-left'}
+                  >
+                    {shortcut.label}
+                  </span>
+                  {shortcut.badge && (
+                    <span data-observation-key-badge="true">{shortcut.badge}</span>
+                  )}
+                  {shortcut.external && (
+                    <ExternalLink
+                      data-orchis-shortcut-external={orchis || undefined}
+                      className="h-3.5 w-3.5 shrink-0"
+                    />
+                  )}
+                </>
+              )
+              if (shortcut.href && !shortcut.external) {
+                const url = new URL(shortcut.href, window.location.origin)
+                return (
+                  <Button
+                    key={shortcut.id}
+                    variant="outline"
+                    asChild
+                    data-observation-shortcut="true"
+                  >
+                    <Link
+                      to={url.pathname}
+                      search={Object.fromEntries(url.searchParams)}
+                      hash={url.hash.slice(1)}
+                      title={shortcut.label}
+                    >
+                      {content}
+                    </Link>
+                  </Button>
+                )
+              }
+              if (shortcut.href) {
+                return (
+                  <Button
+                    key={shortcut.id}
+                    variant="outline"
+                    asChild
+                    data-observation-shortcut="true"
+                  >
+                    <a
+                      href={shortcut.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={shortcut.label}
+                    >
+                      {content}
+                    </a>
+                  </Button>
+                )
+              }
               return (
                 <Button
                   key={shortcut.id}
                   variant="outline"
-                  asChild
                   data-observation-shortcut="true"
+                  onClick={shortcut.action}
+                  disabled={shortcut.disabled}
+                  title={shortcut.label}
                 >
-                  <Link
-                    to={url.pathname}
-                    search={Object.fromEntries(url.searchParams)}
-                    hash={url.hash.slice(1)}
-                    title={shortcut.label}
-                  >
-                    {content}
-                  </Link>
+                  {content}
                 </Button>
               )
             }
-            if (shortcut.href) {
-              return (
-                <Button
-                  key={shortcut.id}
-                  variant="outline"
-                  asChild
-                  data-observation-shortcut="true"
-                >
-                  <a
-                    href={shortcut.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={shortcut.label}
-                  >
-                    {content}
-                  </a>
-                </Button>
-              )
-            }
-            return (
-              <Button
-                key={shortcut.id}
-                variant="outline"
-                data-observation-shortcut="true"
-                onClick={shortcut.action}
-                disabled={shortcut.disabled}
-                title={shortcut.label}
-              >
-                {content}
-              </Button>
-            )
-          })}
+          )}
         </BoardScreen>
       ),
     },
@@ -644,8 +726,8 @@ function ObservationHomeContent() {
       code: 'USAGE',
       title: t('home.stats.overviewTitle'),
       tone: 2,
-      actions: isOrchis ? orchisPeriod : detailedStats,
-      body: isOrchis ? (
+      actions: orchis ? orchisPeriod : detailedStats,
+      body: orchis ? (
         <OrchisObservationMetrics summary={summary} pending={pending} footer={detailedStats} />
       ) : (
         <BoardScreen
@@ -696,34 +778,38 @@ function ObservationHomeContent() {
       code: 'CACHE',
       title: t('home.cache.title'),
       tone: 0,
-      body: <ObservationCacheBody summary={summary} pending={pending} />,
+      body: (
+        <ObservationCacheBody summary={summary} pending={pending} />
+      ),
     },
     models: {
       code: 'MODELS',
       title: t('home.charts.modelDistribution'),
       tone: 1,
-      body: <ObservationModelsBody models={models} pending={pending} />,
+      body: (
+        <ObservationModelsBody models={models} pending={pending} />
+      ),
     },
     requests: {
       code: 'REQUESTS',
       title: t('home.charts.requestTrend'),
       tone: 2,
-      actions: isOrchis ? <span data-board-label="true">{rangeLabel}</span> : undefined,
       body: (
         <BoardScreen flush className="min-h-0">
-          <ObservationBarChart
-            data={series}
-            keys={[
-              {
-                key: 'requests',
-                label: t('home.stats.totalRequests'),
-                color: 'var(--board-chart-1)',
-              },
-            ]}
-            timeRange={timeRange}
-            locale={locale}
-            themed={isOrchis}
-          />
+          <Suspense fallback={null}>
+            <ObservationBarChart
+              data={series}
+              keys={[
+                {
+                  key: 'requests',
+                  label: t('home.stats.totalRequests'),
+                  color: 'var(--board-chart-1)',
+                },
+              ]}
+              timeRange={timeRange}
+              locale={locale}
+            />
+          </Suspense>
         </BoardScreen>
       ),
     },
@@ -731,33 +817,28 @@ function ObservationHomeContent() {
       code: 'TOKENS',
       title: t('home.charts.tokenUsage'),
       tone: 0,
-      actions: isOrchis ? (
-        <span className="orchis-observation-chart-legend" data-board-label="true">
-          <span><i />{t('home.stats.inputTokens')}</span>
-          <span><i />{t('home.stats.outputTokens')}</span>
-        </span>
-      ) : undefined,
       body: (
         <BoardScreen flush className="min-h-0">
-          <ObservationBarChart
-            data={series}
-            keys={[
-              {
-                key: 'input_tokens',
-                label: t('home.stats.inputTokens'),
-                color: 'var(--board-chart-1)',
-              },
-              {
-                key: 'output_tokens',
-                label: t('home.stats.outputTokens'),
-                color: 'var(--board-chart-2)',
-              },
-            ]}
-            timeRange={timeRange}
-            locale={locale}
-            themed={isOrchis}
-            tokenAxis
-          />
+          <Suspense fallback={null}>
+            <ObservationBarChart
+              data={series}
+              keys={[
+                {
+                  key: 'input_tokens',
+                  label: t('home.stats.inputTokens'),
+                  color: 'var(--board-chart-1)',
+                },
+                {
+                  key: 'output_tokens',
+                  label: t('home.stats.outputTokens'),
+                  color: 'var(--board-chart-2)',
+                },
+              ]}
+              timeRange={timeRange}
+              locale={locale}
+              tokenAxis
+            />
+          </Suspense>
         </BoardScreen>
       ),
     },
@@ -769,18 +850,28 @@ function ObservationHomeContent() {
       body: petStatus ? (
         <DesktopPetCardBody status={petStatus} onChanged={() => void petStatusQuery.refetch()} />
       ) : (
-        <BoardScreen className="flex items-center justify-center text-sm">{t('observation.loading')}</BoardScreen>
+        <BoardScreen className="flex items-center justify-center text-sm">
+          {t('observation.loading')}
+        </BoardScreen>
       ),
     },
     'quick-chat': {
       code: 'CHAT',
-      title: '即时对话',
+      title: t('observation.quickChat'),
       tone: 1,
-      actions: <Link to="/chat" className="orchis-observation-chat-link">完整聊天 <ArrowRight aria-hidden="true" /></Link>,
-      body: isOrchis && (
+      actions: (
+        <Link to="/chat" className="orchis-observation-chat-link">
+          {t('observation.fullChat')} <ArrowRight aria-hidden="true" />
+        </Link>
+      ),
+      body: orchis && (
         <div className="orchis-ui orchis-observation-chat" data-theme={resolvedTheme}>
-          <Suspense fallback={<p role="status">正在加载对话…</p>}>
-            <OrchisQuickChat embedded />
+          <Suspense fallback={<p role="status">{t('observation.chatLoading')}</p>}>
+            <ChatDraftContext.Provider
+              value={{ chatDraft, setChatDraft, chatPending, setChatPending, chatDraftRevision }}
+            >
+              <OrchisQuickChat embedded />
+            </ChatDraftContext.Provider>
           </Suspense>
         </div>
       ),
@@ -794,21 +885,25 @@ function ObservationHomeContent() {
         def={cards[slot.id]}
         slot={slot}
         editing={editing}
-        orchis={isOrchis}
+        orchis={orchis}
         dragging={dragId === slot.id}
         onResize={(span) => resizeCard(zone, slot.id, span)}
         onRemove={() => removeCard(zone, slot.id)}
         onMove={(offset) => {
           const target = slots[index + offset]
-          if (target) moveCard(zone, slot.id, layout[zone].findIndex((item) => item.id === target.id))
+          if (target)
+            moveCard(
+              zone,
+              slot.id,
+              layout[zone].findIndex((item) => item.id === target.id)
+            )
         }}
         onDragStart={() => setDragId(slot.id)}
         onDragOver={(after) => dragOverCard(zone, slot.id, after)}
         onDragEnd={() => setDragId(null)}
       />
     ))
-
-  const compactLibrary = isOrchis && libraryInDrawer
+  const compactLibrary = orchis && libraryInDrawer
   const libraryVisible = compactLibrary ? drawerOpen : libraryOpen
   const setLibraryVisible = compactLibrary ? setDrawerOpen : setLibraryOpen
   const cardLibrary = (
@@ -826,28 +921,6 @@ function ObservationHomeContent() {
     setDrawerOpen(false)
     setEditing(true)
   }
-  const editTools = (
-    <div data-observation-edit-tools="true">
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        ref={libraryTriggerRef}
-        aria-pressed={libraryVisible}
-        aria-haspopup={compactLibrary ? 'dialog' : undefined}
-        onClick={() => setLibraryVisible((open) => !open)}
-      >
-        <Plus aria-hidden="true" />
-        {t('observation.cardLibrary')}
-      </Button>
-      <Button type="button" variant="outline" size="sm" onClick={() => setLayout(resetHomeLayout(layoutScope))}>
-        {t('observation.resetLayout')}
-      </Button>
-      <Button type="button" size="sm" onClick={() => { setEditing(false); setDrawerOpen(false) }}>
-        {t('observation.doneEditing')}
-      </Button>
-    </div>
-  )
   const refreshOrchisHome = async () => {
     setRefreshing(true)
     try {
@@ -855,121 +928,104 @@ function ObservationHomeContent() {
         fetchBotStatus(true),
         fetchDashboardData(true),
         fetchFeatureStatus(),
-        fetchLocalCacheStats(),
+        fetchLocalCacheStats(true),
+        fetchReviewStats(),
+        fetchHitokoto(),
       ])
     } finally {
       setRefreshing(false)
     }
   }
-
-  const composer = (
-    <form
-      data-observation-composer="true"
-      data-mode={composerMode}
-      onSubmit={submitDraft}
-      aria-label={t(composerMode === 'ask' ? 'observation.askTitle' : 'observation.quickChat')}
-    >
-      <SearchSuggestions items={helpMatches} />
-      {isOrchis && (
-        <div className="orchis-observation-composer-modes" role="group" aria-label={t('observation.composerMode', '输入模式')}>
-          {COMPOSER_MODES.map((mode) => (
-            <button key={mode} type="button" aria-pressed={composerMode === mode} onClick={() => changeComposerMode(mode)}>
-              {mode === 'chat' ? t('observation.composerChat', '聊天') : t('observation.composerAsk', '答疑')}
-            </button>
-          ))}
-        </div>
-      )}
-      {composerMode === 'ask' ? (
-        <Button asChild variant="outline" size="sm" className="shrink-0 whitespace-nowrap">
-          <Link to="/help-history">{t('observation.helpHistory')}</Link>
-        </Button>
-      ) : !isOrchis && (
-        <ConversationAvatar name={t('chat.botNameFallback')} bot />
-      )}
-      <label data-observation-composer-input="true">
-        <span className="sr-only">
-          {composerMode === 'ask' ? t('observation.askTitle') : t('observation.quickChat')}
-        </span>
-        {/* 占位文字自己画：原生 placeholder 换文案时没法过渡 */}
-        <ModeStack
-          mode={composerMode}
-          hidden={draft.length > 0}
-          data-observation-composer-placeholder="true"
-          chat={t('observation.quickChatPlaceholder')}
-          ask={t('observation.askPlaceholder')}
-        />
-        <input
-          value={draft}
-          maxLength={composerMode === 'ask' ? 500 : undefined}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-      </label>
-      {/* 当前档：发送键左边一行小字，亮灯表示正在用的模式 */}
-      {!isOrchis && <span data-observation-mode-label="true">
-        <span data-observation-mode-lamp="true" aria-hidden="true" />
-        <ModeStack
-          mode={composerMode}
-          chat={t('observation.modeChatLabel')}
-          ask={t('observation.modeAskLabel')}
-        />
-      </span>}
-      {/* 发送键右侧接一截换档尾段：按主键发送，按尾段在聊天 / 答疑之间切换 */}
-      <span data-observation-send-group="true">
-        <Button type="submit" data-observation-send="true">
-          <ModeStack
-            mode={composerMode}
-            layerClassName="gap-2"
-            chat={
-              <>
-                {!isOrchis && <Send aria-hidden="true" />}
-                {t('observation.send')}
-                {isOrchis && <ArrowRight aria-hidden="true" />}
-              </>
-            }
-            ask={
-              <>
-                {!isOrchis && <Sparkles aria-hidden="true" />}
-                {t('observation.ask')}
-                {isOrchis && <ArrowRight aria-hidden="true" />}
-              </>
-            }
-          />
-        </Button>
-        {!isOrchis && <UiTooltip>
-          <TooltipTrigger asChild>
+  const orchisHero = orchis && (
+    <OrchisObservationHero
+      key="orchis-hero"
+      portraitHidden={layout.heroHidden}
+      theme={resolvedTheme}
+      heroRef={heroRef}
+      status={
+        showOrchisStatus && (
+          <OnlineStatusFlipCard
+            className="orchis-observation-status-flip"
+            onlineData={dashboardData?.hourly_data ?? []}
+          >
+            <OrchisStatusFace
+              state={orchisRuntimeState(
+                botStatus?.running,
+                isBotStatusLoading,
+                botStatusRequestFailed
+              )}
+              evolved={resolvedTheme === 'dark'}
+              uptime={botStatus?.uptime ?? null}
+              updatedAt={botStatusUpdatedAt}
+              visual={featureStatus.visualEnabled}
+              memory={featureStatus.memoryEnabled}
+              pet={petEnabled ? (petStatus?.ready ? 'on' : 'mixed') : undefined}
+            />
+          </OnlineStatusFlipCard>
+        )
+      }
+      actions={
+        <>
+          {!editing && (
+            <Button type="button" size="sm" variant="ghost" onClick={beginEditing}>
+              <OrchisGameIcon name="/config/prompts" />
+              {t('observation.editCards')}
+            </Button>
+          )}
+          {editing && (
             <Button
               type="button"
-              data-observation-mode-tail="true"
-              aria-label={t('observation.switchMode', {
-                mode:
-                  composerMode === 'ask'
-                    ? t('observation.modeChatLabel')
-                    : t('observation.modeAskLabel'),
-              })}
-              onClick={() => changeComposerMode(composerMode === 'ask' ? 'chat' : 'ask')}
+              size="sm"
+              variant="ghost"
+              onClick={() => updateLayout({ ...layout, heroHidden: !layout.heroHidden })}
             >
-              <ArrowUpDown aria-hidden="true" />
+              {layout.heroHidden ? t('observation.showArt') : t('observation.hideArt')}
             </Button>
-          </TooltipTrigger>
-          <TooltipContent side="top">
-            {t('observation.switchMode', {
-              mode:
-                composerMode === 'ask'
-                  ? t('observation.modeChatLabel')
-                  : t('observation.modeAskLabel'),
-            })}
-          </TooltipContent>
-        </UiTooltip>}
-      </span>
-    </form>
+          )}
+          {editing && showOrchisStatus && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => removeCard('top', 'status')}
+            >
+              <X aria-hidden="true" />
+              {t('observation.removeCard', { name: cards.status.title })}
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={refreshing}
+            onClick={() => void refreshOrchisHome()}
+          >
+            <OrchisGameIcon name="refresh" className={refreshing ? 'animate-spin' : undefined} />
+            {t('observation.refreshData', '刷新数据')}
+          </Button>
+          {statsError && <span role="status">{t('observation.refreshFailed')}</span>}
+          {botStatusUpdatedAt != null && (
+            <time dateTime={new Date(botStatusUpdatedAt).toISOString()}>
+              {t('observation.statusUpdatedAt', '状态更新于 {{time}}', {
+                time: new Intl.DateTimeFormat(locale, {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }).format(botStatusUpdatedAt),
+              })}
+            </time>
+          )}
+        </>
+      }
+    />
   )
 
-  const homeHeader = (
+  const page = (
+    <div data-observation-home="true" data-editing={editing ? 'true' : 'false'}>
       <header data-observation-home-head="true">
         <div data-observation-news-strip="true">
           <NewsStrip news={newsState.news} readState={newsReadState} onOpen={openNews} />
         </div>
-        {!isOrchis && <span data-observation-head-spacer="true" />}
+        {!orchis && <span data-observation-head-spacer="true" />}
         <div data-observation-versions="true">
           <button type="button" onClick={() => openUpdateNotice('maibot')}>
             <span>MaiBot</span>
@@ -982,114 +1038,60 @@ function ObservationHomeContent() {
             <span data-observation-version-value="true">V{APP_VERSION}</span>
           </button>
         </div>
-        {!isOrchis && (editing ? editTools : (
+        {!orchis && (
           <UiTooltip>
             <TooltipTrigger asChild>
               <Button
                 type="button"
-                variant="outline"
+                variant={editing ? 'secondary' : 'outline'}
                 size="icon"
                 data-observation-edit-button="true"
+                aria-pressed={editing}
                 aria-label={t('observation.editCards')}
-                onClick={beginEditing}
+                onClick={() => {
+                  if (editing) {
+                    setEditing(false)
+                  } else {
+                    setLibraryOpen(true)
+                    setEditing(true)
+                  }
+                }}
               >
                 <Pencil aria-hidden="true" />
               </Button>
             </TooltipTrigger>
             <TooltipContent side="bottom">{t('observation.editCards')}</TooltipContent>
           </UiTooltip>
-        ))}
+        )}
       </header>
-  )
 
-  const orchisHero = isOrchis && (
-        <OrchisObservationHero
-          key="orchis-hero"
-          portraitHidden={layout.heroHidden}
-          theme={resolvedTheme}
-          heroRef={heroRef}
-          status={showOrchisStatus && (
-            <OnlineStatusFlipCard
-              retainAcrossLayouts
-              className="orchis-observation-status-flip"
-              onlineData={dashboardData?.hourly_data ?? []}
-            >
-              <OrchisStatusFace
-                state={orchisRuntimeState(botStatus?.running, isBotStatusLoading, botStatusRequestFailed)}
-                evolved={resolvedTheme === 'dark'} uptime={botStatus?.uptime ?? null} updatedAt={botStatusUpdatedAt}
-                visual={featureStatus.visualEnabled} memory={featureStatus.memoryEnabled}
-                pet={petEnabled ? petStatus?.ready ? 'on' : 'mixed' : undefined}
-              />
-            </OnlineStatusFlipCard>
-          )}
-          actions={(
-            <>
-              {editing ? editTools : (
-                <Button type="button" size="sm" variant="ghost" onClick={beginEditing}>
-                  <OrchisGameIcon name="/config/prompts" />
-                  {t('observation.editCards')}
-                </Button>
-              )}
-              {editing && (
-                <Button type="button" size="sm" variant="ghost"
-                  onClick={() => updateLayout({ ...layout, heroHidden: !layout.heroHidden })}>
-                  {layout.heroHidden ? '显示立绘' : '隐藏立绘'}
-                </Button>
-              )}
-              {editing && showOrchisStatus && (
-                <Button type="button" size="sm" variant="ghost" onClick={() => removeCard('top', 'status')}>
-                  <X aria-hidden="true" />
-                  {t('observation.removeCard', { name: cards.status.title })}
-                </Button>
-              )}
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={refreshing}
-                onClick={() => void refreshOrchisHome()}
-              >
-                <OrchisGameIcon name="refresh" className={refreshing ? 'animate-spin' : undefined} />
-                {t('observation.refreshData', '刷新数据')}
-              </Button>
-              {botStatusUpdatedAt !== null && (
-                <time dateTime={new Date(botStatusUpdatedAt).toISOString()}>
-                  {t('observation.statusUpdatedAt', '状态更新于 {{time}}', {
-                    time: new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' })
-                      .format(botStatusUpdatedAt),
-                  })}
-                </time>
-              )}
-            </>
-          )}
-        />
-  )
-
-  const content = (
-    <div data-observation-home="true" data-editing={editing ? 'true' : 'false'}>
-      {homeHeader}
       <div ref={boardRowRef} data-observation-board-row="true">
         <Board sections>
-          {isOrchis && (
-            <BoardGrid className={cn('orchis-observation-grid', {
-              'orchis-observation-grid-default': defaultOrchisGrid && !editing,
-              'orchis-observation-grid-wide': composeWideOrchis,
-            })}>
+          {orchis && (
+            <BoardGrid
+              className={cn('orchis-observation-grid', {
+                'orchis-observation-grid-default': defaultOrchisGrid && !editing,
+                'orchis-observation-grid-wide': composeWideOrchis,
+              })}
+            >
               {orchisHero}
               {statsSlots.length > 0 && !statsSlots.some((slot) => slot.id === 'usage') && (
                 <div className="orchis-observation-period-fallback">{orchisPeriod}</div>
               )}
-              {renderZone('stats', composeWideOrchis ? orchisWideStatsSlots(statsSlots) : statsSlots)}
+              {renderZone(
+                'stats',
+                composeWideOrchis ? orchisWideStatsSlots(statsSlots) : statsSlots
+              )}
             </BoardGrid>
           )}
-          {topSlots.length > 0 && (
+          {!orchis && layout.top.length > 0 && (
             <BoardGrid
-              rows={homeGridRows(topSlots, 'var(--obs-top-row)', 'var(--obs-chart-row)')}
+              rows={homeGridRows(layout.top, 'var(--obs-top-row)', 'var(--obs-chart-row)')}
             >
-              {renderZone('top', topSlots)}
+              {renderZone('top', layout.top)}
             </BoardGrid>
           )}
-          {!isOrchis && statsSlots.length > 0 && (
+          {!orchis && statsSlots.length > 0 && (
             <>
               <BoardRule code="STATS">
                 <PeriodSwitch
@@ -1106,7 +1108,7 @@ function ObservationHomeContent() {
               </BoardGrid>
             </>
           )}
-          {topSlots.length === 0 && statsSlots.length === 0 && (
+          {!orchis && layout.top.length === 0 && statsSlots.length === 0 && (
             <p data-observation-board-empty="true">{t('observation.emptyBoard')}</p>
           )}
         </Board>
@@ -1131,10 +1133,60 @@ function ObservationHomeContent() {
         </Dialog>
       )}
 
-      {!isOrchis && composer}
+      {!orchis && <HomeQuickComposer botName={botName} />}
+      {orchis && <QuickShortcutsDialog shortcuts={quickShortcuts} orchis />}
+      <ActionBar
+        open={editing}
+        className="mb-14 sm:mb-16"
+        leading={
+          <span className="text-foreground inline-flex items-center gap-1.5 pl-1 text-xs font-medium">
+            <Pencil className="text-primary size-3.5" aria-hidden="true" />
+            <span className="whitespace-nowrap">{t('observation.editCards')}</span>
+          </span>
+        }
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          ref={libraryTriggerRef}
+          aria-pressed={libraryVisible}
+          aria-haspopup={compactLibrary ? 'dialog' : undefined}
+          onClick={() => setLibraryVisible((open) => !open)}
+        >
+          <Plus aria-hidden="true" />
+          {t('observation.cardLibrary')}
+        </Button>
+        <UndoButton
+          variant="outline"
+          size="sm"
+          icon={<RotateCcw className="size-3.5" aria-hidden="true" />}
+          label={t('observation.resetLayout')}
+          doneLabel="已恢复默认"
+          undoLabel="撤销"
+          onAction={handleResetLayout}
+          onUndo={handleUndoResetLayout}
+          onCommit={() => {
+            resetSnapshotRef.current = null
+          }}
+        />
+        <Button
+          type="button"
+          size="sm"
+          onClick={() => {
+            setEditing(false)
+            setDrawerOpen(false)
+          }}
+        >
+          {t('observation.doneEditing')}
+        </Button>
+      </ActionBar>
 
-      {isOrchis && <QuickShortcutsDialog shortcuts={quickShortcuts} orchis />}
-      <NewsDialog selectedNews={selectedNews} onClose={() => setSelectedNews(null)} />
+      {selectedNews && (
+        <Suspense fallback={null}>
+          <NewsDialog selectedNews={selectedNews} onClose={() => setSelectedNews(null)} />
+        </Suspense>
+      )}
       {hitokotoEditorOpen && (
         <HitokotoEditorDialog
           initialSettings={hitokotoSettings}
@@ -1156,21 +1208,25 @@ function ObservationHomeContent() {
       )}
     </div>
   )
-  return isOrchis ? (
+  return orchis ? (
     <div data-orchis-home-shell="true">
-      {content}
-      <div data-orchis-composer-row="true">{composer}</div>
+      {page}
+      <div data-orchis-composer-row="true">
+        <HomeQuickComposer botName={botName} />
+      </div>
     </div>
-  ) : content
+  ) : (
+    page
+  )
 }
 
 /** 统计刻线右端的三档拨杆：一颗键帽停在当前档，档位名刻在槽里 */
 /** 首页的一张卡片；编辑态下标题条换成拖动柄、宽度档和移除键，内容变淡且不可点 */
 function HomeCard({
+  orchis,
   def,
   slot,
   editing,
-  orchis,
   dragging,
   onResize,
   onRemove,
@@ -1179,10 +1235,10 @@ function HomeCard({
   onDragOver,
   onDragEnd,
 }: {
+  orchis: boolean
   def: HomeCardDef
   slot: HomeCardSlot
   editing: boolean
-  orchis: boolean
   dragging: boolean
   onResize: (span: HomeCardSpan) => void
   onRemove: () => void
@@ -1242,8 +1298,8 @@ function HomeCard({
           </button>
         ) : undefined
       }
-      data-span={slot.span}
       data-orchis-card={orchis ? slot.id : undefined}
+      data-span={slot.span}
       data-editing={editing ? 'true' : 'false'}
       data-dragging={dragging ? 'true' : 'false'}
       draggable={editing}
@@ -1304,12 +1360,14 @@ function HomeCardLibrary({
             <li key={id}>
               <span data-observation-library-name="true">
                 <b>{cards[id].title}</b>
-                {scope === 'builtin' && <span>
-                  {cards[id].code} ·{' '}
-                  {homeCardZone(id, scope) === 'stats'
-                    ? t('observation.zoneStats')
-                    : t('observation.zoneTop')}
-                </span>}
+                {scope === 'builtin' && (
+                  <span>
+                    {cards[id].code} ·{' '}
+                    {homeCardZone(id, scope) === 'stats'
+                      ? t('observation.zoneStats')
+                      : t('observation.zoneTop')}
+                  </span>
+                )}
               </span>
               <Button
                 type="button"
@@ -1374,24 +1432,17 @@ function ModeStack({
   )
 }
 
-function ObservationBarChart({
+function ObservationBarChartView({
+  recharts,
   data,
   keys,
   timeRange,
   locale,
   tokenAxis = false,
-  themed = false,
-}: {
-  data: TimeSeriesData[]
-  keys: Array<{ key: keyof TimeSeriesData; label: string; color: string }>
-  timeRange: number
-  locale: string
-  tokenAxis?: boolean
-  themed?: boolean
-}) {
+}: ObservationBarChartProps & { recharts: RechartsModule }) {
+  const { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } = recharts
   // 中尺寸下图表只有半屏宽，刻度减到三格、时间标签拉开，避免挤成一排数字
   const [compact, setCompact] = useState(false)
-  const empty = themed && !data.some((point) => keys.some(({ key }) => Number(point[key]) > 0))
   return (
     <div data-observation-chart="true">
       {/* 图表铺在绝对定位层里：量出的尺寸不回传给网格，行高只由面板决定 */}
@@ -1407,7 +1458,7 @@ function ObservationBarChart({
             margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
             barCategoryGap="18%"
           >
-            <CartesianGrid vertical={false} stroke="var(--board-chart-grid)" strokeDasharray={themed ? '2 3' : undefined} />
+            <CartesianGrid vertical={false} stroke="var(--board-chart-grid)" />
             <XAxis
               dataKey="timestamp"
               tickLine={false}
@@ -1421,7 +1472,6 @@ function ObservationBarChart({
               axisLine={false}
               width={44}
               tickCount={compact ? 3 : 5}
-              domain={empty ? [0, 1] : undefined}
               tick={{ fill: 'var(--board-chart-ink)', fontSize: 11 }}
               tickFormatter={
                 tokenAxis ? (value) => formatTokenAxis(Number(value), locale) : undefined
@@ -1450,5 +1500,133 @@ function ObservationBarChart({
         </ResponsiveContainer>
       </div>
     </div>
+  )
+}
+
+/** 快捷输入的草稿留在子树里，打字不会重绘首页图表。 */
+function HomeQuickComposer({ botName }: { botName: string }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const [draft, setDraft] = useState('')
+  const [composerMode, setComposerMode] = useState<ComposerMode>(loadComposerMode)
+  const helpQuery = composerMode === 'ask' ? draft.trim().toLowerCase() : ''
+  const { searchItems, configSearchItems } = useSearchIndex(Boolean(helpQuery))
+  const helpMatches = helpQuery
+    ? matchSearchItems([...searchItems, ...configSearchItems], helpQuery, 6)
+    : []
+
+  const changeComposerMode = (next: string) => {
+    const mode: ComposerMode = next === 'ask' ? 'ask' : 'chat'
+    setComposerMode(mode)
+    try {
+      localStorage.setItem(COMPOSER_MODE_STORAGE_KEY, mode)
+    } catch {
+      // 存储不可用时只影响下次打开时的默认模式
+    }
+  }
+
+  const submitDraft = (event: FormEvent) => {
+    event.preventDefault()
+    // 答疑交给独立帮助页，聊天带着草稿进入本地聊天室。
+    if (composerMode === 'ask') {
+      const question = draft.trim()
+      if (!question) return
+      void navigate({ to: '/help-history', state: { helpDraft: { id: Date.now(), question } } })
+      setDraft('')
+      return
+    }
+    if (draft.trim()) stashQuickChatMessage(draft)
+    void navigate({ to: '/chat', search: {} })
+  }
+
+  return (
+    <form
+      data-observation-composer="true"
+      data-mode={composerMode}
+      onSubmit={submitDraft}
+      aria-label={t(composerMode === 'ask' ? 'observation.askTitle' : 'observation.quickChat')}
+    >
+      <SearchSuggestions items={helpMatches} />
+      {composerMode === 'ask' ? (
+        <Button asChild variant="outline" size="sm" className="shrink-0 whitespace-nowrap">
+          <Link to="/help-history">{t('observation.helpHistory')}</Link>
+        </Button>
+      ) : (
+        <ConversationAvatar name={botName} bot />
+      )}
+      <label data-observation-composer-input="true">
+        <span className="sr-only">
+          {composerMode === 'ask' ? t('observation.askTitle') : t('observation.quickChat')}
+        </span>
+        {/* 占位文字自己画：原生 placeholder 换文案时没法过渡 */}
+        <ModeStack
+          mode={composerMode}
+          hidden={draft.length > 0}
+          data-observation-composer-placeholder="true"
+          chat={t('observation.quickChatPlaceholder')}
+          ask={t('observation.askPlaceholder')}
+        />
+        <input
+          value={draft}
+          maxLength={composerMode === 'ask' ? 500 : undefined}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+      </label>
+      {/* 当前档：发送键左边一行小字，亮灯表示正在用的模式 */}
+      <span data-observation-mode-label="true">
+        <span data-observation-mode-lamp="true" aria-hidden="true" />
+        <ModeStack
+          mode={composerMode}
+          chat={t('observation.modeChatLabel')}
+          ask={t('observation.modeAskLabel')}
+        />
+      </span>
+      {/* 发送键右侧接一截换档尾段：按主键发送，按尾段在聊天 / 答疑之间切换 */}
+      <span data-observation-send-group="true">
+        <Button type="submit" data-observation-send="true">
+          <ModeStack
+            mode={composerMode}
+            layerClassName="gap-2"
+            chat={
+              <>
+                <Send aria-hidden="true" />
+                {t('observation.send')}
+              </>
+            }
+            ask={
+              <>
+                <Sparkles aria-hidden="true" />
+                {t('observation.ask')}
+              </>
+            }
+          />
+        </Button>
+        <UiTooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              data-observation-mode-tail="true"
+              aria-label={t('observation.switchMode', {
+                mode:
+                  composerMode === 'ask'
+                    ? t('observation.modeChatLabel')
+                    : t('observation.modeAskLabel'),
+              })}
+              onClick={() => changeComposerMode(composerMode === 'ask' ? 'chat' : 'ask')}
+            >
+              <ArrowUpDown aria-hidden="true" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top">
+            {t('observation.switchMode', {
+              mode:
+                composerMode === 'ask'
+                  ? t('observation.modeChatLabel')
+                  : t('observation.modeAskLabel'),
+            })}
+          </TooltipContent>
+        </UiTooltip>
+      </span>
+    </form>
   )
 }

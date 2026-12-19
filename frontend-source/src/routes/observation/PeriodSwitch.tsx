@@ -5,10 +5,10 @@ const TIME_RANGES = [24, 168, 720] as const
 const PERIOD_LABELS = ['24H', '7D', '30D'] as const
 
 export function PeriodSwitch({
+  themed = false,
   value,
   label,
   onChange,
-  themed = false,
 }: {
   value: number
   label: string
@@ -16,7 +16,9 @@ export function PeriodSwitch({
   themed?: boolean
 }) {
   const { t } = useTranslation()
-  const labels = themed ? [t('home.timeRange.24h'), t('home.timeRange.7d'), t('home.timeRange.30d')] : PERIOD_LABELS
+  const labels = themed
+    ? [t('home.timeRange.24h'), t('home.timeRange.7d'), t('home.timeRange.30d')]
+    : PERIOD_LABELS
   const index = Math.max(0, TIME_RANGES.indexOf(value as (typeof TIME_RANGES)[number]))
   // 方向键在三档之间循环，焦点跟着选中的那一档走
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -33,7 +35,7 @@ export function PeriodSwitch({
     event.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus()
   }
   return (
-    <span
+    <div
       role="radiogroup"
       aria-label={label}
       data-observation-period="true"
@@ -53,7 +55,6 @@ export function PeriodSwitch({
           {labels[i]}
         </button>
       ))}
-    </span>
+    </div>
   )
 }
-

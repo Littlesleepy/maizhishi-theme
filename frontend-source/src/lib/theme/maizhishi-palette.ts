@@ -1,9 +1,13 @@
 import type { ColorTokens } from './tokens'
 
-export const maizhishiDefaultPrimary = (dark: boolean) => dark ? '191 66% 68%' : '195 65% 32%'
+export const maizhishiDefaultPrimary = (dark: boolean) => (dark ? '191 66% 68%' : '195 65% 32%')
 
 /** Entry preview: apply the two palettes without replacing Dashboard layout or controls. */
-export function maizhishiPalette(base: ColorTokens, dark: boolean, customAccent: boolean): ColorTokens {
+export function maizhishiPalette(
+  base: ColorTokens,
+  dark: boolean,
+  customAccent: boolean
+): ColorTokens {
   const foreground = dark ? '200 30% 93%' : '201 43% 20%'
   return {
     ...base,
@@ -14,7 +18,11 @@ export function maizhishiPalette(base: ColorTokens, dark: boolean, customAccent:
     popover: dark ? '213 39% 21%' : '190 25% 99%',
     'popover-foreground': foreground,
     primary: customAccent ? base.primary : maizhishiDefaultPrimary(dark),
-    'primary-foreground': customAccent ? base['primary-foreground'] : dark ? '214 46% 12%' : '190 30% 98%',
+    'primary-foreground': customAccent
+      ? base['primary-foreground']
+      : dark
+        ? '214 46% 12%'
+        : '190 30% 98%',
     'primary-gradient': 'none',
     secondary: dark ? '211 35% 25%' : '192 30% 88%',
     'secondary-foreground': foreground,

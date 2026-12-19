@@ -2,7 +2,7 @@
 
 ## 插件和派生前端代码
 
-插件代码及 Dashboard 派生前端按 AGPL-3.0-only 提供，根目录 LICENSE 与 frontend-source/LICENSE 保留 Dashboard 源码附带的 AGPLv3 原文。宿主 [Mai-with-u/MaiBot](https://github.com/Mai-with-u/MaiBot) 基线提交为 `2a9af62cec37035d29237acbe2cf3adceb700b27`，MaiBot 1.3.18 / Dashboard 1.9.12；宿主自身附带的 GPLv3 文本另外保留于 docs/licenses/MaiBot-GPL-3.0.txt，不把它与前端的许可证混同。
+插件代码及 Dashboard 派生前端按 AGPL-3.0-only 提供，根目录 LICENSE 与 frontend-source/LICENSE 保留 Dashboard 源码附带的 AGPLv3 原文。本版基于 MaiBot 1.4.11 的 Dashboard 1.10.11，宿主源码基线为 `efa9bdfd15db291ffd4d1b861fa9b8bcd3f65b9c`。宿主自身附带的 GPLv3 文本另外保留于 docs/licenses/MaiBot-GPL-3.0.txt，不把它与前端的许可证混同。
 
 本项目修改了主题、主页和相关交互，并通过 `theme-provider.tsx` 将第四风格限制为当前浏览器保存，避免写入原后端不支持的编号。完整对应源码及构建配置附于 frontend-source/，构建方法见 docs/BUILDING.md。原作者声明及各依赖许可证保留其各自效力。
 
@@ -20,7 +20,7 @@
 
 麦之诗标题字体 Maizhishi Serif 取自 [Google Fonts 的 Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)（字体服务版本 v36，字重 400 和 500），按 SIL Open Font License 1.1 提供。两个 WOFF2 文件保留常用简体中文及界面翻译所需字形，随附许可原文 `frontend-source/public/themes/orchis/fonts/OFL.txt`。
 
-JavaScript 依赖版本与完整性以 frontend-source/package-lock.json 为依据。原构建环境中的声明收录于 docs/licenses/NPM_LICENSES.txt，补充的上游原文、README 许可段及 vendor 声明保存在 docs/licenses/ 的独立文件；版本、源 URL、文件哈希和待核对项见 docs/dependency-licenses.json。403 个非开发依赖中，401 项已收集对应安装包或版本上游声明；html-parse-stringify 和 react-remove-scroll-bar 已补入当前上游 MIT 原文，但其指定旧版本的适用性仍待核对。发布前还须核对继承字体具体版本。该来源清单不把第三方许可证统一改为 AGPL。
+当前依赖锁定于 frontend-source/bun.lock，当前安装包的许可声明见 docs/licenses/BUN-NOTICES.txt。历史版本使用 package-lock.json，以下为旧版审查记录。原构建环境中的声明收录于 docs/licenses/NPM_LICENSES.txt，补充的上游原文、README 许可段及 vendor 声明保存在 docs/licenses/ 的独立文件；版本、源 URL、文件哈希和待核对项见 docs/dependency-licenses.json。403 个非开发依赖中，401 项已收集对应安装包或版本上游声明；html-parse-stringify 和 react-remove-scroll-bar 已补入当前上游 MIT 原文，但其指定旧版本的适用性仍待核对。发布前还须核对继承字体具体版本。该来源清单不把第三方许可证统一改为 AGPL。
 
 ## 发布状态
 

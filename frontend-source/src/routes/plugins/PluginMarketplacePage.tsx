@@ -10,30 +10,19 @@ import {
 } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { useReducedMotion } from 'motion/react'
-import { OrchisResourceHeading } from '@/components/orchis/OrchisResourceHeading'
-import {
-  WorkbenchHeading,
-  WorkbenchProvider,
-} from '@/components/orchis/workbench/Workbench'
-import { useTheme } from '@/components/use-theme'
+import { useMotion } from '@/lib/motion'
 import { Badge } from '@/components/ui/badge'
-import { WorkbenchButton as Button } from '@/components/orchis/workbench/WorkbenchControls'
-import {
-  WorkbenchCard as Card,
-  WorkbenchCardContent as CardContent,
-  WorkbenchCardDescription as CardDescription,
-  WorkbenchCardHeader as CardHeader,
-  WorkbenchCardTitle as CardTitle,
-} from '@/components/orchis/workbench/Workbench'
-import { WorkbenchInput as Input } from '@/components/orchis/workbench/WorkbenchControls'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Select, SelectValue } from '@/components/ui/select'
 import {
-  WorkbenchSelectContent as SelectContent,
-  WorkbenchSelectItem as SelectItem,
-  WorkbenchSelectTrigger as SelectTrigger,
-} from '@/components/orchis/workbench/WorkbenchControls'
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { ThinkingIllustration } from '@/components/ui/thinking-illustration'
 import {
@@ -82,10 +71,7 @@ import {
   PLUGIN_MARKET_VIEW_STATE_KEY,
 } from '@/lib/plugin-market-navigation'
 
-import {
-  PluginInstallDialog,
-  type PluginInstallDialogHandle,
-} from './PluginInstallDialog'
+import { PluginInstallDialog, type PluginInstallDialogHandle } from './PluginInstallDialog'
 import { MarketplaceTab } from './MarketplaceTab'
 import { filterMarketplacePlugins } from './marketplace-filter'
 import { PluginSettingsDialog } from './PluginSettingsDialog'
@@ -135,48 +121,28 @@ interface PluginMarketplacePageProps {
   embedded?: boolean
 }
 
-type PluginVoteOverlay = PluginVoteState &
-  Partial<Pick<PluginStatsData, 'likes' | 'dislikes'>>
+type PluginVoteOverlay = PluginVoteState & Partial<Pick<PluginStatsData, 'likes' | 'dislikes'>>
 
 function isMarketHostInCompatibilityMode(
   plugin: PluginInfo,
-  version: MaimaiVersion | null,
+  version: MaimaiVersion | null
 ): boolean {
   const host = plugin.manifest.host_application
   return (
-    !!version &&
-    !!host &&
-    isPluginCompatibilityMode(host.min_version, host.max_version, version)
-  )
-}
-
-function needsCompatibilityModeReleaseDetail(
-  plugin: PluginInfo,
-  version: MaimaiVersion | null,
-): boolean {
-  // 官方摘要按声明的 Host 上限筛选发行版，兼容窗口内的版本需在详情中确认。
-  const releases = plugin.releases
-  return (
-    plugin.market_data_source === 'official' &&
-    releases?.mode === 'releases' &&
-    !releases.sync_error &&
-    releases.versions.length === 0 &&
-    plugin.manifest.manifest_version === 2 &&
-    isMarketHostInCompatibilityMode(plugin, version)
+    !!version && !!host && isPluginCompatibilityMode(host.min_version, host.max_version, version)
   )
 }
 
 const buildPluginStatsMap = (
   pluginList: PluginInfo[],
-  summary?: Record<string, PluginStatsData>,
+  summary?: Record<string, PluginStatsData>
 ): Record<string, PluginStatsData> => {
   const statsMap: Record<string, PluginStatsData> = {}
 
   for (const plugin of pluginList) {
     const pluginId = plugin.manifest.id
     if (!pluginId) continue
-    const stats =
-      summary === undefined ? plugin.marketplace_stats : summary[pluginId]
+    const stats = summary === undefined ? plugin.marketplace_stats : summary[pluginId]
     if (!stats || stats.plugin_id !== pluginId) {
       continue
     }
@@ -203,13 +169,11 @@ const readPluginMarketplaceViewState = (): PluginMarketplaceViewState => {
     ? (legacyFilters[parsed.pluginTypeFilter] ?? parsed.pluginTypeFilter)
     : 'all'
   const pluginTypeFilter =
-    savedType === 'all' ||
-    PLUGIN_TYPE_OPTIONS.some((option) => option.value === savedType)
+    savedType === 'all' || PLUGIN_TYPE_OPTIONS.some((option) => option.value === savedType)
       ? savedType
       : DEFAULT_PLUGIN_MARKET_VIEW_STATE.pluginTypeFilter
   const marketplaceSortBy =
-    parsed.marketplaceSortBy &&
-    MARKETPLACE_SORT_KEYS.includes(parsed.marketplaceSortBy)
+    parsed.marketplaceSortBy && MARKETPLACE_SORT_KEYS.includes(parsed.marketplaceSortBy)
       ? parsed.marketplaceSortBy
       : DEFAULT_PLUGIN_MARKET_VIEW_STATE.marketplaceSortBy
 
@@ -224,9 +188,7 @@ const readPluginMarketplaceViewState = (): PluginMarketplaceViewState => {
 }
 
 // 插件市场页：只展示市场索引、安装状态和版本信息
-export function PluginMarketplacePage({
-  embedded = false,
-}: PluginMarketplacePageProps) {
+export function PluginMarketplacePage({ embedded = false }: PluginMarketplacePageProps) {
   return (
     <RestartProvider>
       <PluginMarketplacePageContent embedded={embedded} />
@@ -235,11 +197,7 @@ export function PluginMarketplacePage({
 }
 
 // 内部组件：实际内容
-function PluginMarketplacePageContent({
-  embedded,
-}: Required<PluginMarketplacePageProps>) {
-  const { themeConfig } = useTheme()
-  const workbench = themeConfig.dashboardStyle === 'orchis'
+function PluginMarketplacePageContent({ embedded }: Required<PluginMarketplacePageProps>) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const scrollViewportRef = useRef<HTMLDivElement | null>(null)
@@ -252,36 +210,31 @@ function PluginMarketplacePageContent({
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [sourceRevision, setSourceRevision] = useState(0)
   const [restartNoticeVisible, setRestartNoticeVisible] = useState(
-    () => localStorage.getItem('plugins-restart-notice-dismissed') !== 'true',
+    () => localStorage.getItem('plugins-restart-notice-dismissed') !== 'true'
   )
   const [searchQuery, setSearchQuery] = useState(initialViewState.searchQuery)
-  const [pluginTypeFilter, setPluginTypeFilter] = useState(
-    initialViewState.pluginTypeFilter,
+  const [pluginTypeFilter, setPluginTypeFilter] = useState(initialViewState.pluginTypeFilter)
+  const [marketplaceSortBy, setMarketplaceSortBy] = useState<MarketplaceSortKey>(
+    initialViewState.marketplaceSortBy
   )
-  const [marketplaceSortBy, setMarketplaceSortBy] =
-    useState<MarketplaceSortKey>(initialViewState.marketplaceSortBy)
   const [showCompatibleOnly, setShowCompatibleOnly] = useState(
-    () => localStorage.getItem(PLUGIN_MARKET_COMPATIBLE_ONLY_KEY) !== 'false',
+    () => localStorage.getItem(PLUGIN_MARKET_COMPATIBLE_ONLY_KEY) !== 'false'
   )
   const [plugins, setPlugins] = useState<PluginInfo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [gitStatus, setGitStatus] = useState<GitStatus | null>(null)
-  const [marketplaceProgress, setMarketplaceProgress] =
-    useState<PluginLoadProgress | null>(null)
-  const [pluginProgressById, setPluginProgressById] =
-    useState<PluginProgressById>({})
+  const [marketplaceProgress, setMarketplaceProgress] = useState<PluginLoadProgress | null>(null)
+  const [pluginProgressById, setPluginProgressById] = useState<PluginProgressById>({})
   const [maimaiVersion, setMaimaiVersion] = useState<MaimaiVersion | null>(null)
-  const [installedPlugins, setInstalledPlugins] = useState<InstalledPlugin[]>(
-    [],
-  )
+  const [installedPlugins, setInstalledPlugins] = useState<InstalledPlugin[]>([])
   const syncInstalledPlugins = useCallback(
     (installed: InstalledPlugin[]) => {
       // 详情面板关闭后仍然挂载，刷新市场列表时也要同步它订阅的安装状态缓存。
       queryClient.setQueryData(['plugin-installed-list'], installed)
       setInstalledPlugins(installed)
     },
-    [queryClient],
+    [queryClient]
   )
   // 安装、更新、卸载统一刷新，避免各自维护一份状态合并逻辑。
   const refreshInstalledPlugins = useCallback(async () => {
@@ -289,44 +242,31 @@ function PluginMarketplacePageContent({
     syncInstalledPlugins(installed)
     setPlugins((current) => mergeInstalledPluginInfo(current, installed))
   }, [syncInstalledPlugins])
-  const [pluginStats, setPluginStats] = useState<
-    Record<string, PluginStatsData>
-  >({})
+  const [pluginStats, setPluginStats] = useState<Record<string, PluginStatsData>>({})
   const [statsStatus, setStatsStatus] = useState<PluginStatsStatus>('loading')
   const [statsError, setStatsError] = useState('')
   const statsRequestRef = useRef(0)
-  const refreshStats = useCallback(
-    async (marketPlugins: PluginInfo[], forceRefresh = false) => {
-      const requestId = ++statsRequestRef.current
-      setStatsStatus('loading')
-      setStatsError('')
-      try {
-        // 官方清单的统计与版本来自同一快照；镜像清单独立读取一次官方统计摘要。
-        const nextStats =
-          marketPlugins.length === 0 ||
-          (!forceRefresh && marketPlugins[0].market_data_source === 'official')
-            ? buildPluginStatsMap(marketPlugins)
-            : buildPluginStatsMap(
-                marketPlugins,
-                await getPluginStatsSummary(forceRefresh),
-              )
-        if (requestId !== statsRequestRef.current) return
-        setPluginStats(nextStats)
-        setStatsStatus('ready')
-      } catch (error) {
-        if (requestId !== statsRequestRef.current) return
-        setPluginStats({})
-        setStatsError(
-          error instanceof Error ? error.message : '加载插件统计失败',
-        )
-        setStatsStatus('error')
-      }
-    },
-    [],
-  )
-  const [likingPluginIds, setLikingPluginIds] = useState<Set<string>>(
-    () => new Set(),
-  )
+  const refreshStats = useCallback(async (marketPlugins: PluginInfo[], forceRefresh = false) => {
+    const requestId = ++statsRequestRef.current
+    setStatsStatus('loading')
+    setStatsError('')
+    try {
+      // 插件清单来自 CNB / GitHub，不含统计；统计单独读取一次官方统计摘要。
+      const nextStats =
+        marketPlugins.length === 0
+          ? buildPluginStatsMap(marketPlugins)
+          : buildPluginStatsMap(marketPlugins, await getPluginStatsSummary(forceRefresh))
+      if (requestId !== statsRequestRef.current) return
+      setPluginStats(nextStats)
+      setStatsStatus('ready')
+    } catch (error) {
+      if (requestId !== statsRequestRef.current) return
+      setPluginStats({})
+      setStatsError(error instanceof Error ? error.message : '加载插件统计失败')
+      setStatsStatus('error')
+    }
+  }, [])
+  const [likingPluginIds, setLikingPluginIds] = useState<Set<string>>(() => new Set())
   // 请求去重使用即时更新的集合，避免连点抢在 React 提交之前发出重复请求。
   const pendingLikesRef = useRef(new Set<string>())
   const operationStateRef = useRef({ pluginProgressById, pluginStats })
@@ -335,9 +275,7 @@ function PluginMarketplacePageContent({
   }, [pluginProgressById, pluginStats])
   // 本机用户的点赞状态与本次会话内的点赞结果，单独存放而不写回 pluginStats：
   // pluginStats 同时是排序依据，点赞后保持不变才能避免卡片当场换位。
-  const [voteOverlay, setVoteOverlay] = useState<
-    Record<string, PluginVoteOverlay>
-  >({})
+  const [voteOverlay, setVoteOverlay] = useState<Record<string, PluginVoteOverlay>>({})
   const displayPluginStats = useMemo(() => {
     const mergedStats: Record<string, Partial<PluginStatsData>> = {}
 
@@ -363,19 +301,13 @@ function PluginMarketplacePageContent({
   // 详情写入地址，支持从资讯直达，以及刷新后保留当前插件。
   const search = useSearch({ strict: false }) as { pluginId?: string }
   const routeDetailPluginId = search.pluginId || null
-  const [detailPluginId, setVisibleDetailPluginId] = useState<string | null>(
-    routeDetailPluginId,
-  )
-  const [lastDetailPluginId, setLastDetailPluginId] = useState<string | null>(
-    detailPluginId,
-  )
+  const [detailPluginId, setVisibleDetailPluginId] = useState<string | null>(routeDetailPluginId)
+  const [lastDetailPluginId, setLastDetailPluginId] = useState<string | null>(detailPluginId)
   const displayedDetailPluginId = detailPluginId ?? lastDetailPluginId
-  const reducedMotion = useReducedMotion()
+  const { enabled: motionEnabled } = useMotion()
   const [deferDetailContent, setDeferDetailContent] = useState(false)
   const previousDetailPluginIdRef = useRef(routeDetailPluginId)
-  const pendingDetailNavigationRef = useRef<{ pluginId: string | null } | null>(
-    null,
-  )
+  const pendingDetailNavigationRef = useRef<{ pluginId: string | null } | null>(null)
   const marketplacePaneRef = useRef<HTMLDivElement>(null)
   const detailPaneRef = useRef<HTMLDivElement>(null)
   const syncDetailAddress = useCallback(
@@ -388,23 +320,23 @@ function PluginMarketplacePageContent({
         })
       })
     },
-    [embedded, navigate],
+    [embedded, navigate]
   )
   const setDetailPluginId = useCallback(
     (pluginId: string | null) => {
       // 先准备滑动状态，避免进入过程中解析文档；返回后保留最近详情以免集中销毁 DOM。
-      setDeferDetailContent(pluginId !== null && !reducedMotion)
+      setDeferDetailContent(pluginId !== null && motionEnabled)
       if (pluginId) setLastDetailPluginId(pluginId)
       setVisibleDetailPluginId(pluginId)
       // 点击只更新当前视图，路由工作推迟到滑动结束，避免阻塞动画首帧。
-      if (reducedMotion) syncDetailAddress(pluginId)
+      if (!motionEnabled) syncDetailAddress(pluginId)
       else pendingDetailNavigationRef.current = { pluginId }
     },
-    [reducedMotion, syncDetailAddress],
+    [motionEnabled, syncDetailAddress]
   )
 
   useLayoutEffect(() => {
-    if (reducedMotion) {
+    if (!motionEnabled) {
       setDeferDetailContent(false)
       const pending = pendingDetailNavigationRef.current
       if (pending) {
@@ -419,32 +351,24 @@ function PluginMarketplacePageContent({
     pendingDetailNavigationRef.current = null
     setVisibleDetailPluginId(routeDetailPluginId)
     if (routeDetailPluginId) setLastDetailPluginId(routeDetailPluginId)
-    setDeferDetailContent(routeDetailPluginId !== null && !reducedMotion)
-  }, [detailPluginId, routeDetailPluginId, reducedMotion, syncDetailAddress])
+    setDeferDetailContent(routeDetailPluginId !== null && motionEnabled)
+  }, [detailPluginId, motionEnabled, routeDetailPluginId, syncDetailAddress])
 
   const handleDetail = useCallback(
     (plugin: PluginInfo) => setDetailPluginId(plugin.id),
-    [setDetailPluginId],
+    [setDetailPluginId]
   )
-  const handleCloseDetail = useCallback(
-    () => setDetailPluginId(null),
-    [setDetailPluginId],
-  )
+  const handleCloseDetail = useCallback(() => setDetailPluginId(null), [setDetailPluginId])
   const handleDetailInstalledPluginsChange = useCallback(
     (installed: InstalledPlugin[]) => {
       syncInstalledPlugins(installed)
-      setPlugins((currentPlugins) =>
-        mergeInstalledPluginInfo(currentPlugins, installed),
-      )
+      setPlugins((currentPlugins) => mergeInstalledPluginInfo(currentPlugins, installed))
     },
-    [syncInstalledPlugins],
+    [syncInstalledPlugins]
   )
   const detailInitialRuntime = useMemo(
-    () =>
-      gitStatus && maimaiVersion
-        ? { gitStatus, maimaiVersion, installedPlugins }
-        : undefined,
-    [gitStatus, maimaiVersion, installedPlugins],
+    () => (gitStatus && maimaiVersion ? { gitStatus, maimaiVersion, installedPlugins } : undefined),
+    [gitStatus, maimaiVersion, installedPlugins]
   )
 
   const { toast } = useToast()
@@ -455,15 +379,9 @@ function PluginMarketplacePageContent({
     clearMarketInstall()
     // 外部链接只打开现有确认流程；插件与版本必须来自本机获取的市场目录。
     const target = plugins.find(
-      (plugin) =>
-        plugin.id === intent.pluginId ||
-        plugin.manifest?.id === intent.pluginId,
+      (plugin) => plugin.id === intent.pluginId || plugin.manifest?.id === intent.pluginId
     )
-    void navigate({
-      to: '/plugins',
-      search: { pluginId: target?.id },
-      replace: true,
-    })
+    void navigate({ to: '/plugins', search: { pluginId: target?.id }, replace: true })
     if (!target) {
       toast({
         title: '未找到插件',
@@ -474,10 +392,7 @@ function PluginMarketplacePageContent({
     }
     if (target.installed) {
       setDetailPluginId(target.id)
-      toast({
-        title: '插件已安装',
-        description: '可在详情中查看版本、更新或管理插件。',
-      })
+      toast({ title: '插件已安装', description: '可在详情中查看版本、更新或管理插件。' })
       return
     }
     if (!gitStatus.installed) {
@@ -490,13 +405,12 @@ function PluginMarketplacePageContent({
     }
     if (
       target.releases?.mode !== 'releases' &&
-      ((Number(target.manifest.manifest_version ?? 1) <= 1 &&
-        maimaiVersion.version_major >= 1) ||
+      ((Number(target.manifest.manifest_version ?? 1) <= 1 && maimaiVersion.version_major >= 1) ||
         (target.manifest.host_application &&
           !isPluginCompatible(
             target.manifest.host_application.min_version,
             target.manifest.host_application.max_version,
-            maimaiVersion,
+            maimaiVersion
           )))
     ) {
       toast({
@@ -506,18 +420,8 @@ function PluginMarketplacePageContent({
       })
       return
     }
-    if (
-      !intent.version &&
-      needsCompatibilityModeReleaseDetail(target, maimaiVersion)
-    ) {
-      setDetailPluginId(target.id)
-      return
-    }
     const release = target.releases?.versions.find(
-      (version) =>
-        version.version === intent.version &&
-        version.compatible &&
-        !version.yanked,
+      (version) => version.version === intent.version && version.compatible && !version.yanked
     )
     if (intent.version && !release) {
       toast({
@@ -531,12 +435,9 @@ function PluginMarketplacePageContent({
       release && target.releases
         ? {
             ...target,
-            releases: {
-              ...target.releases,
-              recommended_version: release.version,
-            },
+            releases: { ...target.releases, recommended_version: release.version },
           }
-        : target,
+        : target
     )
   }, [
     loading,
@@ -550,13 +451,10 @@ function PluginMarketplacePageContent({
     routeDetailPluginId,
   ])
   const isFetchingMarketplace =
-    marketplaceProgress?.stage === 'loading' &&
-    marketplaceProgress.operation === 'fetch'
+    marketplaceProgress?.stage === 'loading' && marketplaceProgress.operation === 'fetch'
 
   const setPluginProgress = useCallback((progress: PluginLoadProgress) => {
-    setPluginProgressById((currentProgress) =>
-      mergePluginProgress(currentProgress, progress),
-    )
+    setPluginProgressById((currentProgress) => mergePluginProgress(currentProgress, progress))
   }, [])
 
   const resetCompletedPluginProgress = useCallback((pluginId: string) => {
@@ -578,11 +476,11 @@ function PluginMarketplacePageContent({
       const completedPluginId = progress.plugin_id
       setTimeout(() => {
         setPluginProgressById((currentProgress) =>
-          clearPluginProgress(currentProgress, completedPluginId, progress),
+          clearPluginProgress(currentProgress, completedPluginId, progress)
         )
       }, 2000)
     },
-    [setPluginProgress],
+    [setPluginProgress]
   )
 
   const dismissRestartNotice = () => {
@@ -592,10 +490,7 @@ function PluginMarketplacePageContent({
 
   // 「仅显示兼容」开关：在市场页内直接切换的兼容性筛选偏好，变化后写回 localStorage
   useEffect(() => {
-    localStorage.setItem(
-      PLUGIN_MARKET_COMPATIBLE_ONLY_KEY,
-      String(showCompatibleOnly),
-    )
+    localStorage.setItem(PLUGIN_MARKET_COMPATIBLE_ONLY_KEY, String(showCompatibleOnly))
   }, [showCompatibleOnly])
 
   useEffect(() => {
@@ -605,7 +500,7 @@ function PluginMarketplacePageContent({
         searchQuery,
         pluginTypeFilter,
         marketplaceSortBy,
-      } satisfies PluginMarketplaceViewState),
+      } satisfies PluginMarketplaceViewState)
     )
   }, [marketplaceSortBy, pluginTypeFilter, searchQuery])
 
@@ -615,25 +510,27 @@ function PluginMarketplacePageContent({
       return
     }
 
+    let scrollSaveTimer: ReturnType<typeof window.setTimeout> | null = null
     const handleScroll = () => {
-      sessionStorage.setItem(
-        PLUGIN_MARKET_SCROLL_TOP_KEY,
-        String(viewport.scrollTop),
-      )
+      if (scrollSaveTimer !== null) return
+      scrollSaveTimer = window.setTimeout(() => {
+        scrollSaveTimer = null
+        sessionStorage.setItem(PLUGIN_MARKET_SCROLL_TOP_KEY, String(viewport.scrollTop))
+      }, 200)
     }
 
     viewport.addEventListener('scroll', handleScroll, { passive: true })
     return () => {
       viewport.removeEventListener('scroll', handleScroll)
+      if (scrollSaveTimer !== null) {
+        window.clearTimeout(scrollSaveTimer)
+        scrollSaveTimer = null
+      }
     }
   }, [])
 
   useEffect(() => {
-    if (
-      scrollRestoredRef.current ||
-      loading ||
-      (showCompatibleOnly && !maimaiVersion)
-    ) {
+    if (scrollRestoredRef.current || loading || (showCompatibleOnly && !maimaiVersion)) {
       return
     }
 
@@ -642,9 +539,7 @@ function PluginMarketplacePageContent({
       return
     }
 
-    const savedScrollTop = Number(
-      sessionStorage.getItem(PLUGIN_MARKET_SCROLL_TOP_KEY) ?? 0,
-    )
+    const savedScrollTop = Number(sessionStorage.getItem(PLUGIN_MARKET_SCROLL_TOP_KEY) ?? 0)
     if (!Number.isFinite(savedScrollTop) || savedScrollTop <= 0) {
       scrollRestoredRef.current = true
       return
@@ -670,20 +565,13 @@ function PluginMarketplacePageContent({
       // 已点赞状态只影响按钮样式，不阻塞清单加载；本次会话内已产生的点赞结果优先
       void getPluginUserStates().then((userStates) => {
         if (!isUnmounted) {
-          setVoteOverlay((currentOverlay) => ({
-            ...userStates,
-            ...currentOverlay,
-          }))
+          setVoteOverlay((currentOverlay) => ({ ...userStates, ...currentOverlay }))
         }
       })
       if (cachedPluginList?.length && !isUnmounted) {
         setPlugins(cachedPluginList)
         setPluginStats(buildPluginStatsMap(cachedPluginList))
-        setStatsStatus(
-          cachedPluginList[0].market_data_source === 'official'
-            ? 'ready'
-            : 'loading',
-        )
+        setStatsStatus('loading')
         setLoading(false)
         console.info('加载插件市场中：展示缓存')
       } else {
@@ -701,7 +589,7 @@ function PluginMarketplacePageContent({
             setMarketplaceProgress(progress)
           } else {
             setPluginProgressById((currentProgress) =>
-              mergePluginProgress(currentProgress, progress),
+              mergePluginProgress(currentProgress, progress)
             )
           }
 
@@ -717,18 +605,11 @@ function PluginMarketplacePageContent({
             setTimeout(() => {
               if (!isUnmounted) {
                 setPluginProgressById((currentProgress) =>
-                  clearPluginProgress(
-                    currentProgress,
-                    completedPluginId,
-                    progress,
-                  ),
+                  clearPluginProgress(currentProgress, completedPluginId, progress)
                 )
               }
             }, 2000)
-          } else if (
-            progress.stage === 'error' &&
-            progress.operation === 'fetch'
-          ) {
+          } else if (progress.stage === 'error' && progress.operation === 'fetch') {
             setLoading(false)
             setError(progress.error || '加载失败')
           }
@@ -742,7 +623,7 @@ function PluginMarketplacePageContent({
               variant: 'destructive',
             })
           }
-        },
+        }
       )
         .then((unsubscribe) => {
           if (isUnmounted) {
@@ -766,20 +647,19 @@ function PluginMarketplacePageContent({
           }
           setError(null)
           // 清单与统计分开呈现；统计的读取和失败都不阻塞插件列表。
-          const [gitStatus, maimaiVersion, marketPlugins, installed] =
-            await Promise.all([
-              checkGitStatus(),
-              getMaimaiVersion().then((version) => {
-                if (!isUnmounted) setMaimaiVersion(version)
-                return version
-              }),
-              // 获取完整清单，由列表按本机兼容窗口筛选。查询失败时统一交给外层错误处理。
-              fetchPluginList().then((marketPlugins) => {
-                if (!isUnmounted) void refreshStats(marketPlugins)
-                return marketPlugins
-              }),
-              getInstalledPlugins(),
-            ])
+          const [gitStatus, maimaiVersion, marketPlugins, installed] = await Promise.all([
+            checkGitStatus(),
+            getMaimaiVersion().then((version) => {
+              if (!isUnmounted) setMaimaiVersion(version)
+              return version
+            }),
+            // 获取完整清单，由列表按本机兼容窗口筛选。查询失败时统一交给外层错误处理。
+            fetchPluginList().then((marketPlugins) => {
+              if (!isUnmounted) void refreshStats(marketPlugins)
+              return marketPlugins
+            }),
+            getInstalledPlugins(),
+          ])
           if (isUnmounted) {
             return
           }
@@ -788,8 +668,7 @@ function PluginMarketplacePageContent({
           if (!gitStatus.installed) {
             toast({
               title: 'Git 未安装',
-              description:
-                gitStatus.error || '请先安装 Git 才能使用插件安装功能',
+              description: gitStatus.error || '请先安装 Git 才能使用插件安装功能',
               variant: 'destructive',
             })
           }
@@ -804,14 +683,9 @@ function PluginMarketplacePageContent({
           setLoading(false)
         } catch (error) {
           if (!isUnmounted) {
-            const message =
-              error instanceof Error ? error.message : '加载插件失败'
+            const message = error instanceof Error ? error.message : '加载插件失败'
             setError(message)
-            toast({
-              title: '加载失败',
-              description: message,
-              variant: 'destructive',
-            })
+            toast({ title: '加载失败', description: message, variant: 'destructive' })
           }
         } finally {
           if (!isUnmounted) {
@@ -844,13 +718,9 @@ function PluginMarketplacePageContent({
       if (plugin.builtin) return true
       if (plugin.releases?.sync_error) return false
       if (plugin.releases?.mode === 'releases') {
-        return (
-          Boolean(plugin.releases.recommended_version) ||
-          needsCompatibilityModeReleaseDetail(plugin, maimaiVersion)
-        )
+        return Boolean(plugin.releases.recommended_version)
       }
-      if (plugin.releases?.branch_compatible !== undefined)
-        return plugin.releases.branch_compatible
+      if (plugin.releases?.branch_compatible !== undefined) return plugin.releases.branch_compatible
       if (!maimaiVersion) return true
 
       // manifest v1 在 1.0.0+ 麦麦上不再兼容
@@ -864,25 +734,19 @@ function PluginMarketplacePageContent({
       return isPluginCompatible(
         plugin.manifest.host_application.min_version,
         plugin.manifest.host_application.max_version,
-        maimaiVersion,
+        maimaiVersion
       )
     },
-    [maimaiVersion],
+    [maimaiVersion]
   )
 
   // 不兼容原因（用于 UI 提示）
   const getIncompatibleReason = useCallback(
     (plugin: PluginInfo): string | null => {
       if (plugin.builtin) return null
-      if (plugin.releases?.sync_error)
-        return `版本同步失败：${plugin.releases.sync_error}`
-      if (
-        plugin.releases?.mode === 'releases' &&
-        !plugin.releases.recommended_version
-      ) {
-        return needsCompatibilityModeReleaseDetail(plugin, maimaiVersion)
-          ? null
-          : '没有兼容的稳定版本，请在插件详情查看版本列表'
+      if (plugin.releases?.sync_error) return `版本同步失败：${plugin.releases.sync_error}`
+      if (plugin.releases?.mode === 'releases' && !plugin.releases.recommended_version) {
+        return '没有兼容的稳定版本，请在插件详情查看版本列表'
       }
       if (plugin.releases?.branch_compatible === false)
         return plugin.releases.branch_reasons?.join('；') || null
@@ -896,7 +760,7 @@ function PluginMarketplacePageContent({
         !isPluginCompatible(
           plugin.manifest.host_application.min_version,
           plugin.manifest.host_application.max_version,
-          maimaiVersion,
+          maimaiVersion
         )
       ) {
         const min = plugin.manifest.host_application.min_version || '未知'
@@ -906,17 +770,13 @@ function PluginMarketplacePageContent({
       }
       return null
     },
-    [maimaiVersion],
+    [maimaiVersion]
   )
 
   // 检查是否需要更新（市场版本比已安装版本新）
   const needsUpdate = useCallback(
     (plugin: PluginInfo): boolean => {
-      if (
-        !plugin.installed ||
-        !plugin.installed_version ||
-        !plugin.manifest?.version
-      ) {
+      if (!plugin.installed || !plugin.installed_version || !plugin.manifest?.version) {
         return false
       }
       // 不兼容的插件不允许更新
@@ -943,7 +803,7 @@ function PluginMarketplacePageContent({
 
       return false
     },
-    [checkPluginCompatibility],
+    [checkPluginCompatibility]
   )
 
   // 获取插件状态徽章
@@ -962,10 +822,7 @@ function PluginMarketplacePageContent({
 
       if (isMarketHostInCompatibilityMode(plugin, maimaiVersion)) {
         return (
-          <Badge
-            variant="outline"
-            className="border-orange-500! bg-orange-500! text-white!"
-          >
+          <Badge variant="outline" className="border-orange-500! bg-orange-500! text-white!">
             兼容模式
           </Badge>
         )
@@ -973,7 +830,7 @@ function PluginMarketplacePageContent({
 
       return null
     },
-    [maimaiVersion, checkPluginCompatibility],
+    [maimaiVersion, checkPluginCompatibility]
   )
 
   // 打开安装对话框
@@ -992,28 +849,15 @@ function PluginMarketplacePageContent({
       if (maimaiVersion && !checkPluginCompatibility(plugin)) {
         toast({
           title: '无法安装',
-          description:
-            getIncompatibleReason(plugin) ?? '插件与当前麦麦版本不兼容',
+          description: getIncompatibleReason(plugin) ?? '插件与当前麦麦版本不兼容',
           variant: 'destructive',
         })
         return
       }
 
-      if (needsCompatibilityModeReleaseDetail(plugin, maimaiVersion)) {
-        handleDetail(plugin)
-        return
-      }
-
       installDialogRef.current?.open(plugin)
     },
-    [
-      gitStatus,
-      maimaiVersion,
-      checkPluginCompatibility,
-      getIncompatibleReason,
-      handleDetail,
-      toast,
-    ],
+    [gitStatus, maimaiVersion, checkPluginCompatibility, getIncompatibleReason, toast]
   )
 
   const handleLike = useCallback(
@@ -1074,14 +918,11 @@ function PluginMarketplacePageContent({
         })
       }
     },
-    [toast],
+    [toast]
   )
 
   // 安装插件处理
-  const handleInstall = async (
-    installingPlugin: PluginInfo,
-    target: string,
-  ) => {
+  const handleInstall = async (installingPlugin: PluginInfo, target: string) => {
     const releaseCatalog = installingPlugin.releases
     const isReleaseInstall = releaseCatalog?.mode === 'releases'
     if (!target || target.trim() === '') {
@@ -1093,15 +934,8 @@ function PluginMarketplacePageContent({
     }
 
     if (isReleaseInstall) {
-      const release = releaseCatalog.versions.find(
-        (item) => item.version === target,
-      )
-      if (
-        releaseCatalog.sync_error ||
-        !release ||
-        release.yanked ||
-        !release.compatible
-      ) {
+      const release = releaseCatalog.versions.find((item) => item.version === target)
+      if (releaseCatalog.sync_error || !release || release.yanked || !release.compatible) {
         toast({
           title: '无法安装',
           description: '所选版本不可用或与当前麦麦不兼容',
@@ -1124,13 +958,9 @@ function PluginMarketplacePageContent({
 
       // Release 明确传递所选版本；旧插件仍沿用分支安装。
       const repositoryUrl =
-        installingPlugin.manifest.repository_url ||
-        installingPlugin.manifest.urls?.repository ||
-        ''
+        installingPlugin.manifest.repository_url || installingPlugin.manifest.urls?.repository || ''
       if (isReleaseInstall) {
-        await installPlugin(installingPlugin.id, repositoryUrl, 'main', {
-          version: target,
-        })
+        await installPlugin(installingPlugin.id, repositoryUrl, 'main', { version: target })
       } else {
         await installPlugin(installingPlugin.id, repositoryUrl, target)
       }
@@ -1144,11 +974,8 @@ function PluginMarketplacePageContent({
               const downloads = result.downloads
               setPluginStats((current) =>
                 current[pluginId]
-                  ? {
-                      ...current,
-                      [pluginId]: { ...current[pluginId], downloads },
-                    }
-                  : current,
+                  ? { ...current, [pluginId]: { ...current[pluginId], downloads } }
+                  : current
               )
             }
           })
@@ -1195,10 +1022,7 @@ function PluginMarketplacePageContent({
   // 卸载插件处理
   const handleUninstall = useCallback(
     async (plugin: PluginInfo) => {
-      if (
-        operationStateRef.current.pluginProgressById[plugin.id]?.stage ===
-        'loading'
-      ) {
+      if (operationStateRef.current.pluginProgressById[plugin.id]?.stage === 'loading') {
         return
       }
 
@@ -1219,16 +1043,13 @@ function PluginMarketplacePageContent({
         })
       }
     },
-    [refreshInstalledPlugins, toast],
+    [refreshInstalledPlugins, toast]
   )
 
   // 更新插件处理
   const handleUpdate = useCallback(
     async (plugin: PluginInfo) => {
-      if (
-        operationStateRef.current.pluginProgressById[plugin.id]?.stage ===
-        'loading'
-      ) {
+      if (operationStateRef.current.pluginProgressById[plugin.id]?.stage === 'loading') {
         return
       }
 
@@ -1245,15 +1066,9 @@ function PluginMarketplacePageContent({
       if (maimaiVersion && !checkPluginCompatibility(plugin)) {
         toast({
           title: '无法更新',
-          description:
-            getIncompatibleReason(plugin) ?? '插件与当前麦麦版本不兼容',
+          description: getIncompatibleReason(plugin) ?? '插件与当前麦麦版本不兼容',
           variant: 'destructive',
         })
-        return
-      }
-
-      if (needsCompatibilityModeReleaseDetail(plugin, maimaiVersion)) {
-        handleDetail(plugin)
         return
       }
 
@@ -1269,10 +1084,8 @@ function PluginMarketplacePageContent({
         })
         const updateResult = await updatePlugin(
           plugin.id,
-          plugin.manifest.repository_url ||
-            plugin.manifest.urls?.repository ||
-            '',
-          'main',
+          plugin.manifest.repository_url || plugin.manifest.urls?.repository || '',
+          'main'
         )
 
         toast({
@@ -1314,12 +1127,11 @@ function PluginMarketplacePageContent({
       maimaiVersion,
       checkPluginCompatibility,
       getIncompatibleReason,
-      handleDetail,
       toast,
       setPluginProgress,
       setCompletedPluginProgress,
       refreshInstalledPlugins,
-    ],
+    ]
   )
 
   // 筛选只做一次，计数与列表使用同一数组；点赞和进度更新不触发重新筛选。
@@ -1332,7 +1144,7 @@ function PluginMarketplacePageContent({
         : filterMarketplacePlugins(
             plugins,
             { searchQuery, pluginTypeFilter, showCompatibleOnly },
-            checkPluginCompatibility,
+            checkPluginCompatibility
           ),
     [
       plugins,
@@ -1341,7 +1153,7 @@ function PluginMarketplacePageContent({
       showCompatibleOnly,
       waitingForCompatibility,
       checkPluginCompatibility,
-    ],
+    ]
   )
 
   // 分类数量沿用搜索与兼容性筛选，但不受当前选中的分类影响。
@@ -1352,20 +1164,14 @@ function PluginMarketplacePageContent({
       : filterMarketplacePlugins(
           plugins,
           { searchQuery, pluginTypeFilter: 'all', showCompatibleOnly },
-          checkPluginCompatibility,
+          checkPluginCompatibility
         )
     for (const plugin of matchingPlugins) {
       const type = getPluginType(plugin)
       if (type) counts.set(type, (counts.get(type) ?? 0) + 1)
     }
     return { counts, total: matchingPlugins.length }
-  }, [
-    plugins,
-    searchQuery,
-    showCompatibleOnly,
-    waitingForCompatibility,
-    checkPluginCompatibility,
-  ])
+  }, [plugins, searchQuery, showCompatibleOnly, waitingForCompatibility, checkPluginCompatibility])
 
   useLayoutEffect(() => {
     const viewport = scrollViewportRef.current
@@ -1377,17 +1183,13 @@ function PluginMarketplacePageContent({
     const updatePinned = () => {
       setToolbarPinned(
         desktop.matches &&
-          anchor.getBoundingClientRect().top <
-            viewport.getBoundingClientRect().top + 8,
+          anchor.getBoundingClientRect().top < viewport.getBoundingClientRect().top + 8
       )
     }
     // 用独立锚点判断吸顶，并保留展开高度，避免工具栏缩短引起滚动位置跳动。
     const updateToolbarLayout = () => {
       // 展开动画结束后再更新占位，避免将动画中间高度写回列表布局。
-      if (
-        toolbar.dataset.compact !== 'true' &&
-        toolbar.getAnimations().length === 0
-      ) {
+      if (toolbar.dataset.compact !== 'true' && toolbar.getAnimations().length === 0) {
         setToolbarHeight(toolbar.offsetHeight)
       }
       updatePinned()
@@ -1408,7 +1210,7 @@ function PluginMarketplacePageContent({
   }, [restartNoticeVisible, gitStatus?.installed])
 
   const marketplaceContent = (
-    <ScrollArea
+    <ScrollArea data-orchis-workspace="market" data-orchis-resource="market"
       data-dashboard-page-scroll="true"
       className="h-full max-lg:h-auto max-lg:overflow-visible max-lg:[&>[data-dashboard-scrollbar]]:hidden"
       viewportClassName="max-lg:h-auto max-lg:!overflow-visible max-lg:overscroll-auto"
@@ -1416,29 +1218,19 @@ function PluginMarketplacePageContent({
       viewportRef={scrollViewportRef}
     >
       <div className="space-y-4 p-3 sm:p-4">
-        {workbench ? (
-          <WorkbenchHeading title="插件市场" icon="/plugins" />
-        ) : (
-          <OrchisResourceHeading title="插件市场" icon="/plugins" />
-        )}
         {/* 安装提示 */}
         {restartNoticeVisible && (
-          <Card className="border-blue-200 bg-blue-50 dark:bg-blue-950/20 dark:border-blue-900">
+          <Card data-orchis-market-notice="info" className="border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/20">
             <CardContent className="py-3!">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2">
-                  <Info className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                  <Info className="h-4 w-4 flex-shrink-0 text-blue-600" />
                   <p className="text-sm text-blue-800 dark:text-blue-200">
                     安装、卸载或更新插件后，部分插件需要
                     <span className="font-semibold">重启麦麦</span>才能生效
                   </p>
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={dismissRestartNotice}
-                >
+                <Button type="button" variant="outline" size="sm" onClick={dismissRestartNotice}>
                   我知道了
                 </Button>
               </div>
@@ -1448,10 +1240,7 @@ function PluginMarketplacePageContent({
 
         {/* Git 状态警告 */}
         {gitStatus && !gitStatus.installed && (
-          <Card
-            data-orchis-market-notice="warning"
-            className="border-orange-600 bg-orange-50 dark:bg-orange-950/20"
-          >
+          <Card data-orchis-market-notice="error" className="border-orange-600 bg-orange-50 dark:bg-orange-950/20">
             <CardHeader>
               <div className="flex items-center gap-3">
                 <AlertTriangle className="h-5 w-5 text-orange-600" />
@@ -1472,7 +1261,7 @@ function PluginMarketplacePageContent({
                   href="https://git-scm.com/downloads"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline font-medium"
+                  className="font-medium underline"
                 >
                   git-scm.com
                 </a>{' '}
@@ -1483,40 +1272,23 @@ function PluginMarketplacePageContent({
         )}
 
         {/* 搜索和筛选栏 */}
-        <div
-          ref={toolbarAnchorRef}
-          className="marketplace-toolbar-anchor"
-          aria-hidden="true"
-        />
-        <div
-          className="marketplace-toolbar-sticky"
-          style={{ minHeight: toolbarHeight }}
-        >
+        <div ref={toolbarAnchorRef} className="marketplace-toolbar-anchor" aria-hidden="true" />
+        <div className="marketplace-toolbar-sticky" style={{ minHeight: toolbarHeight }}>
           <Card
             ref={toolbarRef}
             data-plugin-market-toolbar="true"
             data-compact={toolbarPinned}
-            className={workbench ? 'mzs-market-toolbar' : 'p-4'}
+            className="p-4"
           >
-            <div
-              className={
-                workbench
-                  ? 'mzs-market-filters'
-                  : 'flex flex-col gap-3 sm:flex-row sm:items-center'
-              }
-            >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               {/* 搜索框 */}
               <div
-                className={
-                  workbench
-                    ? 'relative min-w-0'
-                    : 'relative w-full sm:max-w-md sm:flex-1'
-                }
+                data-tour="plugin-market-search"
+                className="relative w-full sm:max-w-md sm:flex-1"
               >
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                 <Input
                   placeholder="搜索插件..."
-                  aria-label="搜索插件"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-9"
@@ -1524,46 +1296,29 @@ function PluginMarketplacePageContent({
               </div>
 
               {/* 移动端筛选与排序同一行；桌面端展开为父级 flex 项 */}
-              <div
-                className={
-                  workbench
-                    ? 'mzs-market-selects'
-                    : 'flex items-center gap-2 sm:contents'
-                }
-              >
+              <div className="flex items-center gap-2 sm:contents">
                 {/* 类型筛选 */}
-                <Select
-                  value={pluginTypeFilter}
-                  onValueChange={setPluginTypeFilter}
-                >
+                <Select value={pluginTypeFilter} onValueChange={setPluginTypeFilter}>
                   <SelectTrigger
                     aria-label="类型筛选"
                     title="类型筛选"
-                    className={
-                      workbench
-                        ? 'min-w-0 gap-2 px-3'
-                        : 'min-w-0 flex-1 gap-2 px-3 sm:w-auto sm:flex-none'
-                    }
+                    className="min-w-0 flex-1 sm:w-auto sm:flex-none"
                   >
-                    <Filter className="h-4 w-4 shrink-0" />
+                    <Filter className="text-muted-foreground size-3.5 shrink-0" />
                     <span className="min-w-0 flex-1 truncate text-left">
                       <SelectValue placeholder="选择类型">
                         {pluginTypeFilter === 'all'
                           ? '全部类型'
-                          : PLUGIN_TYPE_OPTIONS.find(
-                              (option) => option.value === pluginTypeFilter,
-                            )?.label}
+                          : PLUGIN_TYPE_OPTIONS.find((option) => option.value === pluginTypeFilter)
+                              ?.label}
                       </SelectValue>
                     </span>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem
-                      value="all"
-                      className="[&>span:last-child]:w-full"
-                    >
+                    <SelectItem value="all" className="[&>span:last-child]:w-full">
                       <span className="flex w-full items-center justify-between gap-4">
                         <span>全部类型</span>
-                        <span className="text-right tabular-nums text-muted-foreground">
+                        <span className="text-muted-foreground text-right tabular-nums">
                           {categoryCounts.total}
                         </span>
                       </span>
@@ -1576,7 +1331,7 @@ function PluginMarketplacePageContent({
                       >
                         <span className="flex w-full items-center justify-between gap-4">
                           <span>{option.label}</span>
-                          <span className="text-right tabular-nums text-muted-foreground">
+                          <span className="text-muted-foreground text-right tabular-nums">
                             {categoryCounts.counts.get(option.value) ?? 0}
                           </span>
                         </span>
@@ -1588,49 +1343,28 @@ function PluginMarketplacePageContent({
                 {/* 排序 */}
                 <Select
                   value={marketplaceSortBy}
-                  onValueChange={(value) =>
-                    setMarketplaceSortBy(value as MarketplaceSortKey)
-                  }
+                  onValueChange={(value) => setMarketplaceSortBy(value as MarketplaceSortKey)}
                 >
                   <SelectTrigger
                     aria-label="排序"
                     title="排序"
-                    className={
-                      workbench
-                        ? 'min-w-0 gap-2 px-3'
-                        : 'min-w-0 flex-1 gap-2 px-3 sm:w-12 sm:flex-none sm:justify-center sm:gap-1 sm:px-2'
-                    }
+                    className="min-w-0 flex-1 sm:w-auto sm:min-w-[7.5rem] sm:flex-none"
                   >
-                    <ArrowUpDown className="h-4 w-4 shrink-0" />
-                    <span
-                      className={
-                        workbench
-                          ? 'min-w-0 flex-1 truncate text-left'
-                          : 'min-w-0 flex-1 truncate text-left sm:sr-only'
-                      }
-                    >
+                    <ArrowUpDown className="text-muted-foreground size-3.5 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate text-left">
                       <SelectValue placeholder="排序" />
                     </span>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="default">推荐排序</SelectItem>
                     <SelectItem value="latest">最新上架</SelectItem>
-                    <SelectItem
-                      value="downloads"
-                      disabled={statsStatus !== 'ready'}
-                    >
+                    <SelectItem value="downloads" disabled={statsStatus !== 'ready'}>
                       下载最多
                     </SelectItem>
-                    <SelectItem
-                      value="likes"
-                      disabled={statsStatus !== 'ready'}
-                    >
+                    <SelectItem value="likes" disabled={statsStatus !== 'ready'}>
                       点赞最多
                     </SelectItem>
-                    <SelectItem
-                      value="rating"
-                      disabled={statsStatus !== 'ready'}
-                    >
+                    <SelectItem value="rating" disabled={statsStatus !== 'ready'}>
                       评分最高
                     </SelectItem>
                   </SelectContent>
@@ -1641,11 +1375,7 @@ function PluginMarketplacePageContent({
               <Badge
                 variant="outline"
                 data-plugin-market-count-badge="true"
-                className={
-                  workbench
-                    ? 'mzs-market-count'
-                    : 'h-9 border-input bg-transparent px-3 text-sm font-normal max-sm:!h-auto max-sm:!border-0 max-sm:!bg-transparent max-sm:!p-0 max-sm:!shadow-none'
-                }
+                className="border-input h-9 bg-transparent px-3 text-sm font-normal max-sm:!h-auto max-sm:!border-0 max-sm:!bg-transparent max-sm:!p-0 max-sm:!shadow-none"
               >
                 全部插件 {visiblePlugins.length}
               </Badge>
@@ -1653,11 +1383,7 @@ function PluginMarketplacePageContent({
               {/* 兼容筛选和设置组成横向控制区，开关与文字垂直居中。 */}
               <div
                 data-plugin-market-controls="true"
-                className={
-                  workbench
-                    ? 'mzs-market-tools'
-                    : 'flex shrink-0 items-center justify-end gap-4 max-sm:border-t max-sm:pt-3 sm:ml-auto sm:border-l sm:pl-5'
-                }
+                className="flex shrink-0 items-center justify-end gap-4 max-sm:border-t max-sm:pt-3 sm:ml-auto sm:border-l sm:pl-5"
               >
                 <Button variant="outline" asChild>
                   <a
@@ -1669,13 +1395,10 @@ function PluginMarketplacePageContent({
                     前往站点
                   </a>
                 </Button>
-                <div
-                  data-plugin-market-compat="true"
-                  className="flex items-center gap-3"
-                >
+                <div data-plugin-market-compat="true" className="flex items-center gap-3">
                   <label
                     htmlFor="compatible-only-plugins"
-                    className="cursor-pointer text-xs font-medium leading-none text-muted-foreground whitespace-nowrap"
+                    className="text-muted-foreground cursor-pointer text-xs leading-none font-medium whitespace-nowrap"
                   >
                     仅显示兼容
                   </label>
@@ -1702,12 +1425,12 @@ function PluginMarketplacePageContent({
             {isFetchingMarketplace && (
               <div
                 data-plugin-market-loading="true"
-                className="mt-3 flex min-w-0 items-center gap-2 rounded-md border bg-background/85 px-3 py-2 text-xs shadow-sm backdrop-blur"
+                className="bg-background/85 mt-3 flex min-w-0 items-center gap-2 rounded-md border px-3 py-2 text-xs shadow-sm backdrop-blur"
                 aria-live="polite"
               >
-                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+                <Loader2 className="text-muted-foreground h-3.5 w-3.5 shrink-0 animate-spin" />
                 <span className="shrink-0 font-medium">加载插件市场</span>
-                <span className="min-w-0 truncate text-muted-foreground">
+                <span className="text-muted-foreground min-w-0 truncate">
                   {marketplaceProgress?.message || '正在获取插件清单'}
                 </span>
               </div>
@@ -1720,17 +1443,12 @@ function PluginMarketplacePageContent({
           marketplaceProgress.operation === 'fetch' &&
           marketplaceProgress.stage === 'error' &&
           marketplaceProgress.error && (
-            <Card
-              data-orchis-market-notice="error"
-              className="border-destructive bg-destructive/10"
-            >
+            <Card className="border-destructive bg-destructive/10">
               <CardHeader>
                 <div className="flex items-center gap-3">
-                  <AlertTriangle className="h-5 w-5 text-destructive" />
+                  <AlertTriangle className="text-destructive h-5 w-5" />
                   <div>
-                    <CardTitle className="text-lg text-destructive">
-                      加载失败
-                    </CardTitle>
+                    <CardTitle className="text-destructive text-lg">加载失败</CardTitle>
                     <CardDescription className="text-destructive/80">
                       {marketplaceProgress.error}
                     </CardDescription>
@@ -1744,14 +1462,10 @@ function PluginMarketplacePageContent({
         {statsStatus === 'error' && !error && (
           <div
             role="alert"
-            className="flex items-center justify-between gap-3 rounded-md border border-destructive/40 p-3 text-sm text-destructive"
+            className="border-destructive/40 text-destructive flex items-center justify-between gap-3 rounded-md border p-3 text-sm"
           >
             <span>统计加载失败：{statsError}</span>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void refreshStats(plugins, true)}
-            >
+            <Button variant="outline" size="sm" onClick={() => void refreshStats(plugins, true)}>
               重试统计
             </Button>
           </div>
@@ -1763,9 +1477,9 @@ function PluginMarketplacePageContent({
         ) : error ? (
           <Card className="p-6">
             <div className="flex flex-col items-center justify-center py-8 text-center">
-              <AlertTriangle className="h-12 w-12 text-destructive mb-4" />
-              <h3 className="text-lg font-semibold mb-2">加载失败</h3>
-              <p className="text-sm text-muted-foreground mb-4">{error}</p>
+              <AlertTriangle className="text-destructive mb-4 h-12 w-12" />
+              <h3 className="mb-2 text-lg font-semibold">加载失败</h3>
+              <p className="text-muted-foreground mb-4 text-sm">{error}</p>
               <Button onClick={() => window.location.reload()}>重新加载</Button>
             </div>
           </Card>
@@ -1796,92 +1510,80 @@ function PluginMarketplacePageContent({
   )
 
   return (
-    <WorkbenchProvider value={workbench}>
+    <div className="relative h-full min-h-0 min-w-0 overflow-hidden max-lg:h-auto max-lg:overflow-x-clip max-lg:overflow-y-visible">
       <div
-        className={`${workbench ? 'mzs-workbench mzs-market-root ' : ''}relative h-full min-h-0 min-w-0 overflow-hidden max-lg:h-auto max-lg:overflow-x-clip max-lg:overflow-y-visible`}
+        className={
+          motionEnabled
+            ? 'flex h-full min-h-0 w-full transition-transform duration-[var(--motion-duration-normal)] ease-[var(--motion-ease)] will-change-transform motion-reduce:transition-none max-lg:h-auto max-lg:items-start'
+            : 'flex h-full min-h-0 w-full transition-none max-lg:h-auto max-lg:items-start'
+        }
+        style={{ transform: detailPluginId ? 'translate3d(-100%, 0, 0)' : 'translate3d(0, 0, 0)' }}
+        onTransitionEnd={(event) => {
+          if (event.target !== event.currentTarget || event.propertyName !== 'transform') return
+          setDeferDetailContent(false)
+          const pending = pendingDetailNavigationRef.current
+          if (pending) {
+            pendingDetailNavigationRef.current = null
+            syncDetailAddress(pending.pluginId)
+          }
+          if (detailPluginId) {
+            detailPaneRef.current?.focus({ preventScroll: true })
+          } else if (lastDetailPluginId) {
+            marketplacePaneRef.current?.focus({ preventScroll: true })
+          }
+        }}
       >
         <div
-          className="flex h-full min-h-0 w-full will-change-transform transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none max-lg:h-auto max-lg:items-start"
-          style={{
-            transform: detailPluginId
-              ? 'translate3d(-100%, 0, 0)'
-              : 'translate3d(0, 0, 0)',
-          }}
-          onTransitionEnd={(event) => {
-            if (
-              event.target !== event.currentTarget ||
-              event.propertyName !== 'transform'
-            )
-              return
-            setDeferDetailContent(false)
-            const pending = pendingDetailNavigationRef.current
-            if (pending) {
-              pendingDetailNavigationRef.current = null
-              syncDetailAddress(pending.pluginId)
-            }
-            if (detailPluginId) {
-              detailPaneRef.current?.focus({ preventScroll: true })
-            } else if (lastDetailPluginId) {
-              marketplacePaneRef.current?.focus({ preventScroll: true })
-            }
-          }}
+          ref={marketplacePaneRef}
+          data-plugin-market-pane="true"
+          className={`h-full w-full min-w-0 shrink-0 [contain:layout_paint] outline-none max-lg:[contain:none] ${detailPluginId ? 'max-lg:h-0 max-lg:overflow-hidden' : 'max-lg:h-auto'}`}
+          tabIndex={-1}
+          inert={detailPluginId !== null}
+          aria-hidden={detailPluginId !== null}
         >
-          <div
-            ref={marketplacePaneRef}
-            data-plugin-market-pane="true"
-            className={`h-full w-full min-w-0 shrink-0 outline-none [contain:layout_paint] max-lg:[contain:none] ${detailPluginId ? 'max-lg:h-0 max-lg:overflow-hidden' : 'max-lg:h-auto'}`}
-            tabIndex={-1}
-            inert={detailPluginId !== null}
-            aria-hidden={detailPluginId !== null}
-          >
-            {marketplaceContent}
-          </div>
-          <div
-            ref={detailPaneRef}
-            data-plugin-detail-pane="true"
-            data-orchis-workspace="market"
-            data-orchis-resource="market"
-            className={`h-full w-full min-w-0 shrink-0 outline-none [contain:layout_paint] max-lg:[contain:none] ${detailPluginId ? 'max-lg:h-auto' : 'max-lg:h-0 max-lg:overflow-hidden'}`}
-            tabIndex={-1}
-            inert={detailPluginId === null}
-            aria-hidden={detailPluginId === null}
-          >
-            {displayedDetailPluginId ? (
-              <MemoizedPluginDetailPage
-                embedded={embedded}
-                mode="panel"
-                deferContent={deferDetailContent}
-                onClose={handleCloseDetail}
-                onInstalledPluginsChange={handleDetailInstalledPluginsChange}
-                initialPlugin={plugins.find(
-                  (plugin) => plugin.id === displayedDetailPluginId,
-                )}
-                initialRuntime={detailInitialRuntime}
-                pluginId={displayedDetailPluginId}
-              />
-            ) : null}
-          </div>
+          {marketplaceContent}
         </div>
-        {settingsOpen && (
-          <PluginSettingsDialog
-            onDependenciesChanged={() => void refreshInstalledPlugins()}
-            onClose={() => setSettingsOpen(false)}
-            onSaved={() => {
-              setSettingsOpen(false)
-              setSourceRevision((revision) => revision + 1)
-            }}
-          />
-        )}
-        {/* 安装对话框 */}
-        <PluginInstallDialog
-          ref={installDialogRef}
-          onDependenciesChanged={() => void refreshInstalledPlugins()}
-          progressById={pluginProgressById}
-          onResetProgress={resetCompletedPluginProgress}
-          onInstall={handleInstall}
-        />
-        <RestartOverlay />
+        <div
+          ref={detailPaneRef}
+          data-plugin-detail-pane="true"
+          className={`h-full w-full min-w-0 shrink-0 [contain:layout_paint] outline-none max-lg:[contain:none] ${detailPluginId ? 'max-lg:h-auto' : 'max-lg:h-0 max-lg:overflow-hidden'}`}
+          tabIndex={-1}
+          inert={detailPluginId === null}
+          aria-hidden={detailPluginId === null}
+        >
+          {displayedDetailPluginId ? (
+            <MemoizedPluginDetailPage
+              embedded={embedded}
+              mode="panel"
+              deferContent={deferDetailContent}
+              onClose={handleCloseDetail}
+              onInstalledPluginsChange={handleDetailInstalledPluginsChange}
+              initialPlugin={plugins.find((plugin) => plugin.id === displayedDetailPluginId)}
+              initialRuntime={detailInitialRuntime}
+              pluginId={displayedDetailPluginId}
+            />
+          ) : null}
+        </div>
       </div>
-    </WorkbenchProvider>
+      {settingsOpen && (
+        <PluginSettingsDialog
+          onDependenciesChanged={() => void refreshInstalledPlugins()}
+          onClose={() => setSettingsOpen(false)}
+          onSaved={() => {
+            setSettingsOpen(false)
+            setSourceRevision((revision) => revision + 1)
+          }}
+        />
+      )}
+      {/* 安装对话框 */}
+      <PluginInstallDialog
+        ref={installDialogRef}
+        onDependenciesChanged={() => void refreshInstalledPlugins()}
+        progressById={pluginProgressById}
+        onResetProgress={resetCompletedPluginProgress}
+        onInstall={handleInstall}
+      />
+      <RestartOverlay />
+    </div>
   )
 }

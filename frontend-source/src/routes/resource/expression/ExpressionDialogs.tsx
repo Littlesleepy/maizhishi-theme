@@ -37,7 +37,12 @@ import { formatChatDisplayName } from '@/lib/chat-display'
 
 import { createExpression, updateExpression } from '@/lib/expression-api'
 
-import type { ChatInfo, Expression, ExpressionCreateRequest, ExpressionUpdateRequest } from '@/types/expression'
+import type {
+  ChatInfo,
+  Expression,
+  ExpressionCreateRequest,
+  ExpressionUpdateRequest,
+} from '@/types/expression'
 
 /**
  * 表达方式创建对话框
@@ -62,10 +67,16 @@ export function ExpressionCreateDialog({
   const { toast } = useToast()
 
   const handleCreate = async () => {
-    if (!formData.situation.trim() || !formData.style.trim() || (!formData.is_global && !formData.chat_id)) {
+    if (
+      !formData.situation.trim() ||
+      !formData.style.trim() ||
+      (!formData.is_global && !formData.chat_id)
+    ) {
       toast({
         title: '验证失败',
-        description: formData.is_global ? '请填写必填字段：情境和风格' : '请填写必填字段：情境、风格和聊天',
+        description: formData.is_global
+          ? '请填写必填字段：情境和风格'
+          : '请填写必填字段：情境、风格和聊天',
         variant: 'destructive',
       })
       return
@@ -73,9 +84,15 @@ export function ExpressionCreateDialog({
 
     try {
       setSaving(true)
-      await createExpression(formData.is_global ? {
-        situation: formData.situation, style: formData.style, is_global: true,
-      } : formData)
+      await createExpression(
+        formData.is_global
+          ? {
+              situation: formData.situation,
+              style: formData.style,
+              is_global: true,
+            }
+          : formData
+      )
       toast({
         title: '创建成功',
         description: '表达方式已创建',
@@ -99,7 +116,7 @@ export function ExpressionCreateDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-orchis-workspace-dialog="resource" className="max-w-2xl" confirmOnEnter>
+      <DialogContent className="max-w-2xl" confirmOnEnter>
         <DialogHeader>
           <DialogTitle>新增表达方式</DialogTitle>
           <DialogDescription>创建新的表达方式记录</DialogDescription>
@@ -133,35 +150,41 @@ export function ExpressionCreateDialog({
             </div>
 
             <div className="flex items-center gap-2">
-              <Switch id="expression-create-global" checked={formData.is_global ?? false} disabled={saving}
-                onCheckedChange={(checked) => setFormData({ ...formData, is_global: checked })} />
+              <Switch
+                id="expression-create-global"
+                checked={formData.is_global ?? false}
+                disabled={saving}
+                onCheckedChange={(checked) => setFormData({ ...formData, is_global: checked })}
+              />
               <Label htmlFor="expression-create-global">全局（所有聊天）</Label>
             </div>
-            {!formData.is_global && <div className="space-y-2">
-              <Label htmlFor="chat_id">
-                聊天 <span className="text-destructive">*</span>
-              </Label>
-              <Select
-                value={formData.chat_id}
-                onValueChange={(value) => setFormData({ ...formData, chat_id: value })}
-              >
-                <SelectTrigger id="chat_id">
-                  <SelectValue placeholder="选择关联的聊天" />
-                </SelectTrigger>
-                <SelectContent>
-                  {chatList.map((chat) => (
-                    <SelectItem key={chat.chat_id} value={chat.chat_id}>
-                      <span className="truncate" style={{ wordBreak: 'keep-all' }}>
-                        {formatChatDisplayName(chat.chat_name, chat.account_id)}
-                        {chat.is_group && (
-                          <span className="text-muted-foreground ml-1">(群聊)</span>
-                        )}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>}
+            {!formData.is_global && (
+              <div className="space-y-2">
+                <Label htmlFor="chat_id">
+                  聊天 <span className="text-destructive">*</span>
+                </Label>
+                <Select
+                  value={formData.chat_id}
+                  onValueChange={(value) => setFormData({ ...formData, chat_id: value })}
+                >
+                  <SelectTrigger id="chat_id">
+                    <SelectValue placeholder="选择关联的聊天" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {chatList.map((chat) => (
+                      <SelectItem key={chat.chat_id} value={chat.chat_id}>
+                        <span className="truncate" style={{ wordBreak: 'keep-all' }}>
+                          {formatChatDisplayName(chat.chat_name, chat.account_id)}
+                          {chat.is_group && (
+                            <span className="text-muted-foreground ml-1">(群聊)</span>
+                          )}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
         </DialogBody>
 
@@ -239,7 +262,7 @@ export function ExpressionEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-orchis-workspace-dialog="resource" className="max-w-2xl" confirmOnEnter>
+      <DialogContent className="max-w-2xl" confirmOnEnter>
         <DialogHeader>
           <DialogTitle>编辑表达方式</DialogTitle>
           <DialogDescription>修改表达方式的信息</DialogDescription>
@@ -364,7 +387,7 @@ export function BatchDeleteConfirmDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent data-orchis-workspace-dialog="resource">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>确认批量删除</AlertDialogTitle>
           <AlertDialogDescription>
@@ -401,7 +424,7 @@ export function ClearChatExpressionsConfirmDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent data-orchis-workspace-dialog="resource">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>确认清除表达方式</AlertDialogTitle>
           <AlertDialogDescription>
@@ -438,7 +461,7 @@ export function DeleteConfirmDialog({
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent data-orchis-workspace-dialog="resource">
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>确认删除</AlertDialogTitle>
           <AlertDialogDescription>

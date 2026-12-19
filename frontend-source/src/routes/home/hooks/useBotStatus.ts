@@ -16,19 +16,13 @@ import type { BotStatus } from '../types'
 
 const BOT_STATUS_CACHE_TTL = 30_000
 
-// 模块级缓存（跨组件实例存活）
-let botStatusCache: { timestamp: number; data: BotStatus } | null = null
+// Bot switches remount the home. Never show another instance's status while it loads.
+const statuses = new Map<string, { timestamp: number; data: BotStatus }>()
+const failed = new Set<string>()
 
-let lastRequestFailed = false
-
-function getCachedBotStatus(): BotStatus | null {
-  if (lastRequestFailed || !botStatusCache || Date.now() - botStatusCache.timestamp > BOT_STATUS_CACHE_TTL) {
-    return null
-  }
-  return botStatusCache.data
-}
-
-export function useBotStatus() {
+export function useBotStatus(scope = '') {
+  const botStatusCache = statuses.get(scope)
+  const lastRequestFailed = failed.has(scope)
   const [botStatus, setBotStatus] = useState<BotStatus | null>(botStatusCache?.data ?? null)
   const [isBotStatusLoading, setIsBotStatusLoading] = useState(!botStatusCache)
   const [botStatusUpdatedAt, setBotStatusUpdatedAt] = useState(botStatusCache?.timestamp ?? null)
@@ -45,52 +39,63 @@ export function useBotStatus() {
   }, [])
 
   // 获取机器人状态
-  const fetchBotStatus = useCallback((force = false): Promise<void> => {
-    const cachedStatus = force ? null : getCachedBotStatus()
-    if (cachedStatus) {
-      setBotStatus(cachedStatus)
-      setBotStatusUpdatedAt(botStatusCache?.timestamp ?? null)
-      setBotStatusRequestFailed(false)
-      setIsBotStatusLoading(false)
-      return Promise.resolve()
-    }
-
-    if (inFlightRequestRef.current) {
-      return inFlightRequestRef.current
-    }
-
-    setIsBotStatusLoading(true)
-    const request = (async () => {
-      try {
-        const data = await backendApi.get<BotStatus>('/api/webui/system/status')
-        if (!isMountedRef.current) return
-        lastRequestFailed = false
-        botStatusCache = { timestamp: Date.now(), data }
-        setBotStatus(data)
-        setBotStatusUpdatedAt(botStatusCache.timestamp)
+  const fetchBotStatus = useCallback(
+    (force = false): Promise<void> => {
+      const cached = statuses.get(scope)
+      const cachedStatus =
+        !force &&
+        !failed.has(scope) &&
+        cached &&
+        Date.now() - cached.timestamp <= BOT_STATUS_CACHE_TTL
+          ? cached.data
+          : null
+      if (cachedStatus) {
+        setBotStatus(cachedStatus)
+        setBotStatusUpdatedAt(cached?.timestamp ?? null)
         setBotStatusRequestFailed(false)
-      } catch (error) {
-        console.error('获取机器人状态失败:', error)
-        if (isMountedRef.current) {
-          lastRequestFailed = true
-          setBotStatusRequestFailed(true)
-          if (!botStatusCache) setBotStatus(null)
-        }
-      } finally {
-        if (isMountedRef.current) {
-          setIsBotStatusLoading(false)
-        }
+        setIsBotStatusLoading(false)
+        return Promise.resolve()
       }
-    })()
 
-    inFlightRequestRef.current = request
-    void request.finally(() => {
-      if (inFlightRequestRef.current === request) {
-        inFlightRequestRef.current = null
+      if (inFlightRequestRef.current) {
+        return inFlightRequestRef.current
       }
-    })
-    return request
-  }, [])
+
+      setIsBotStatusLoading(true)
+      const request = (async () => {
+        try {
+          const data = await backendApi.get<BotStatus>('/api/webui/system/status')
+          if (!isMountedRef.current) return
+          failed.delete(scope)
+          const timestamp = Date.now()
+          statuses.set(scope, { timestamp, data })
+          setBotStatus(data)
+          setBotStatusUpdatedAt(timestamp)
+          setBotStatusRequestFailed(false)
+        } catch (error) {
+          console.error('获取机器人状态失败:', error)
+          if (isMountedRef.current) {
+            failed.add(scope)
+            setBotStatusRequestFailed(true)
+            if (!statuses.has(scope)) setBotStatus(null)
+          }
+        } finally {
+          if (isMountedRef.current) {
+            setIsBotStatusLoading(false)
+          }
+        }
+      })()
+
+      inFlightRequestRef.current = request
+      void request.finally(() => {
+        if (inFlightRequestRef.current === request) {
+          inFlightRequestRef.current = null
+        }
+      })
+      return request
+    },
+    [scope]
+  )
 
   // 上一次请求完成后再开始 30s 计时；页面隐藏时暂停轮询。
   useEffect(() => {

@@ -1,12 +1,12 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { APP_VERSION } from '@/lib/version'
+import { APP_NAME, APP_VERSION } from '@/lib/version'
 
 import { AboutTab } from '../AboutTab'
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key === 'settings.about.aboutApp' ? '关于 MaiBotDashboard' : key }),
+  useTranslation: () => ({ t: (key: string) => key }),
 }))
 
 // 更新卡片会请求后端，由自己的测试覆盖。
@@ -64,7 +64,7 @@ describe('AboutTab', () => {
     render(<AboutTab />)
 
     expect(
-      screen.getByRole('heading', { name: '关于 MaiBotDashboard' }),
+      screen.getByRole('heading', { name: `settings.about.aboutApp ${APP_NAME}` })
     ).toBeInTheDocument()
     expect(screen.getByText(`settings.about.version ${APP_VERSION}`)).toBeInTheDocument()
     expect(screen.getByText('settings.about.appDesc')).toBeInTheDocument()
@@ -83,8 +83,12 @@ describe('AboutTab', () => {
     expect(screen.getByRole('heading', { name: 'settings.about.openSource' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'settings.about.author' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'settings.about.techStack' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'settings.about.openSourceThanks' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'settings.about.openSourceLicense' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'settings.about.openSourceThanks' })
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'settings.about.openSourceLicense' })
+    ).toBeInTheDocument()
     expect(screen.getByText('settings.about.licenseDesc')).toBeInTheDocument()
     expect(screen.getByText('settings.about.licenseDeps')).toBeInTheDocument()
     expect(screen.getByText('MaiBot WebUI')).toBeInTheDocument()

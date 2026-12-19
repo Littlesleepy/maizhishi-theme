@@ -38,7 +38,9 @@ export function useFeatureStatus() {
     const models = tasks?.vlm?.model_list
     setFeatureStatus({
       memoryEnabled: botConfig ? memorix?.plugin?.enabled === true : null,
-      visualEnabled: modelConfig ? Array.isArray(models) && models.some(name => String(name ?? '').trim().length > 0) : null,
+      visualEnabled: modelConfig
+        ? Array.isArray(models) && models.some((name) => String(name ?? '').trim().length > 0)
+        : null,
     })
   }, [])
 
@@ -49,9 +51,12 @@ export function useFeatureStatus() {
 }
 
 function configData(result: PromiseSettledResult<unknown>): Record<string, unknown> | null {
-  if (result.status !== 'fulfilled' || !result.value || typeof result.value !== 'object') return null
+  if (result.status !== 'fulfilled' || !result.value || typeof result.value !== 'object')
+    return null
   const payload = result.value as Record<string, unknown>
   if (payload.success === false) return null
   const config = 'config' in payload ? payload.config : payload
-  return config && typeof config === 'object' && !Array.isArray(config) ? config as Record<string, unknown> : null
+  return config && typeof config === 'object' && !Array.isArray(config)
+    ? (config as Record<string, unknown>)
+    : null
 }

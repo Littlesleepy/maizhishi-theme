@@ -39,22 +39,85 @@ export function ComponentGalleryCanvas({
   const fitting = useRef(false)
   const drag = useRef<{ id: number; x: number; y: number; origin: Camera } | null>(null)
   const moved = useRef(false)
+  const rafId = useRef<number | null>(null)
+  const commitTimer = useRef<number | null>(null)
+  const interacting = useRef(false)
   const [handMode, setHandMode] = useState(false)
   const [dragging, setDragging] = useState(false)
 
-  const applyCamera = useCallback((next: Camera) => {
-    camera.current = next
-    setView(next)
+  const writeTransform = useCallback((next: Camera) => {
+    const board = content.current
+    if (board)
+      board.style.transform = `translate3d(${next.x}px, ${next.y}px, 0) scale(${next.scale})`
   }, [])
+
+  const commitCamera = useCallback(
+    (next: Camera) => {
+      camera.current = next
+      if (rafId.current !== null) {
+        cancelAnimationFrame(rafId.current)
+        rafId.current = null
+      }
+      if (commitTimer.current !== null) {
+        window.clearTimeout(commitTimer.current)
+        commitTimer.current = null
+      }
+      interacting.current = false
+      writeTransform(next)
+      setView(next)
+    },
+    [writeTransform]
+  )
+
+  const scheduleCamera = useCallback(
+    (next: Camera) => {
+      camera.current = next
+      interacting.current = true
+      if (rafId.current !== null) return
+      let invoked = false
+      const id = requestAnimationFrame(() => {
+        invoked = true
+        if (rafId.current === id) rafId.current = null
+        writeTransform(camera.current)
+      })
+      rafId.current = invoked ? null : id
+    },
+    [writeTransform]
+  )
+
+  const scheduleCommit = useCallback(() => {
+    if (commitTimer.current !== null) window.clearTimeout(commitTimer.current)
+    commitTimer.current = window.setTimeout(() => {
+      commitTimer.current = null
+      interacting.current = false
+      setView(camera.current)
+    }, 160)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (interacting.current) return
+    camera.current = view
+    writeTransform(view)
+  }, [view, writeTransform])
 
   // 筛选后仅复位视图，不重挂工具栏，保证搜索框连续输入时保留焦点。
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(() => {
       fitting.current = false
-      applyCamera({ x: 0, y: 0, scale: 1 })
+      if (interacting.current) return
+      // 麦之诗窄屏首次定位展示完整的一列，保留手动缩放和 100% 复位。
+      const area = viewport.current
+      const board = content.current
+      const first = board?.querySelector<HTMLElement>('[data-gallery-item]')
+      let scale = 1
+      if (board && area?.clientWidth && area.closest('[data-maizhishi="true"]') && first?.offsetWidth) {
+        const padding = parseFloat(getComputedStyle(board).paddingLeft) || 0
+        scale = Math.min(1, area.clientWidth / (first.offsetWidth + 2 * (padding + board.clientLeft)))
+      }
+      commitCamera({ x: 0, y: 0, scale })
     })
     return () => cancelAnimationFrame(frame)
-  }, [resetKey, applyCamera])
+  }, [resetKey, commitCamera])
 
   const fitAll = useCallback(() => {
     const area = viewport.current
@@ -67,26 +130,32 @@ export function ComponentGalleryCanvas({
     )
     if (scale <= 0) return
     fitting.current = true
-    applyCamera({
+    commitCamera({
       x: (area.clientWidth - board.offsetWidth * scale) / 2,
       y: (area.clientHeight - board.offsetHeight * scale) / 2,
       scale,
     })
-  }, [applyCamera])
+  }, [commitCamera])
 
   // 锚点始终对应同一个画布坐标，缩放时鼠标下方的组件不会漂移。
   const zoomAt = useCallback(
-    (factor: number, x: number, y: number) => {
+    (factor: number, x: number, y: number, live = false) => {
       const current = camera.current
       const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, current.scale * factor))
       fitting.current = false
-      applyCamera({
+      const next = {
         x: x - ((x - current.x) * scale) / current.scale,
         y: y - ((y - current.y) * scale) / current.scale,
         scale,
-      })
+      }
+      if (live) {
+        scheduleCamera(next)
+        scheduleCommit()
+        return
+      }
+      commitCamera(next)
     },
-    [applyCamera]
+    [commitCamera, scheduleCamera, scheduleCommit]
   )
 
   function zoomCenter(factor: number) {
@@ -106,7 +175,7 @@ export function ComponentGalleryCanvas({
       const delta = event.deltaY || event.deltaX
       const pixels =
         delta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? area.clientHeight : 1)
-      zoomAt(Math.exp(-Math.max(-200, Math.min(200, pixels)) * 0.002), point.x, point.y)
+      zoomAt(Math.exp(-Math.max(-200, Math.min(200, pixels)) * 0.002), point.x, point.y, true)
     }
     area.addEventListener('wheel', wheel, { passive: false, capture: true })
     const observer = new ResizeObserver(() => {
@@ -117,6 +186,8 @@ export function ComponentGalleryCanvas({
     return () => {
       area.removeEventListener('wheel', wheel, { capture: true })
       observer.disconnect()
+      if (rafId.current !== null) cancelAnimationFrame(rafId.current)
+      if (commitTimer.current !== null) window.clearTimeout(commitTimer.current)
     }
   }, [fitAll, zoomAt])
 
@@ -148,7 +219,7 @@ export function ComponentGalleryCanvas({
     const dx = point.x - start.x
     const dy = point.y - start.y
     if (Math.abs(dx) + Math.abs(dy) > 3) moved.current = true
-    applyCamera({ ...start.origin, x: start.origin.x + dx, y: start.origin.y + dy })
+    scheduleCamera({ ...start.origin, x: start.origin.x + dx, y: start.origin.y + dy })
   }
 
   function endDrag(event: PointerEvent<HTMLDivElement>) {
@@ -157,11 +228,12 @@ export function ComponentGalleryCanvas({
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId)
     setDragging(false)
+    commitCamera(camera.current)
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col gap-2">
-      <div className="flex shrink-0 flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 whitespace-nowrap [&>*]:shrink-0">
+    <div data-orchis-workspace="gallery" className="flex h-full min-h-0 flex-1 flex-col gap-2">
+      <div data-gallery-toolbar="true" className="flex shrink-0 flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 whitespace-nowrap [&>*]:shrink-0">
         {toolbar}
         <Button
           variant={handMode ? 'outline' : 'default'}
@@ -209,7 +281,7 @@ export function ComponentGalleryCanvas({
           size="sm"
           onClick={() => {
             fitting.current = false
-            applyCamera({ x: 0, y: 0, scale: 1 })
+            commitCamera({ x: 0, y: 0, scale: 1 })
           }}
         >
           <RotateCcw className="mr-1 h-4 w-4" />
@@ -239,6 +311,7 @@ export function ComponentGalleryCanvas({
         onLostPointerCapture={() => {
           drag.current = null
           setDragging(false)
+          commitCamera(camera.current)
         }}
         onKeyDown={(event) => {
           if (event.target !== event.currentTarget) return
@@ -252,7 +325,7 @@ export function ComponentGalleryCanvas({
             event.preventDefault()
             fitting.current = false
             const [x, y] = directions[event.key]
-            applyCamera({ ...camera.current, x: camera.current.x + x, y: camera.current.y + y })
+            commitCamera({ ...camera.current, x: camera.current.x + x, y: camera.current.y + y })
           } else if (['+', '=', '-'].includes(event.key)) {
             event.preventDefault()
             zoomCenter(event.key === '-' ? 1 / 1.2 : 1.2)
@@ -282,7 +355,6 @@ export function ComponentGalleryCanvas({
           className="absolute top-0 left-0 flex w-max flex-col items-start gap-6 p-8"
           style={{
             transformOrigin: '0 0',
-            transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
           }}
         >
           {children}

@@ -14,7 +14,7 @@ import {
   saveThemeConfig,
   saveThemePartial,
 } from '../storage'
-import { DEFAULT_DASHBOARD_STYLE_CONFIG } from '../tokens'
+import { DEFAULT_DASHBOARD_STYLE, DEFAULT_DASHBOARD_STYLE_CONFIG } from '../tokens'
 import type { UserThemeConfig } from '../tokens'
 
 /** 构造一份合法的完整主题配置，按需覆盖字段 */
@@ -42,14 +42,7 @@ describe('loadThemeConfig', () => {
       styleCustomCSS: {},
       styleBackgroundConfig: {},
       dashboardStyle: 'millennium',
-      styleConfig: {
-        futureRetro: {
-          paperWarmth: 89,
-          textureStyle: 'coarse',
-          textureIntensity: 64,
-          panelDepth: 100,
-        },
-      },
+      styleConfig: DEFAULT_DASHBOARD_STYLE_CONFIG,
     })
   })
 
@@ -97,6 +90,7 @@ describe('loadThemeConfig', () => {
     expect(config.styleCustomCSS).toEqual({ modern: '.a { color: red; }' })
     expect(config.styleBackgroundConfig).toEqual({ modern: { card: { type: 'none' } } })
     expect(config.styleConfig).toEqual({
+      millennium: { colorfulIcons: false },
       futureRetro: {
         paperWarmth: 100,
         textureStyle: 'none',
@@ -126,10 +120,9 @@ describe('loadThemeConfig', () => {
 
     const config = loadThemeConfig()
 
-    expect(config.dashboardStyle).toBe('millennium')
+    expect(config.dashboardStyle).toBe(DEFAULT_DASHBOARD_STYLE)
     expect(config.accentColor).toBe(DEFAULT_ACCENT_COLOR_HSL)
   })
-
 })
 
 describe('saveThemeConfig', () => {

@@ -15,10 +15,10 @@ type PluginCardState =
 
 const pluginId = 'preview.maizhishi'
 const hostVersion = {
-  version: '1.4.3',
+  version: '1.4.11',
   version_major: 1,
   version_minor: 4,
-  version_patch: 3,
+  version_patch: 11,
 }
 
 export function PluginMarketCardExample({
@@ -56,7 +56,7 @@ export function PluginMarketCardExample({
         '以《影之诗》的美术风格装点界面，淡金边框搭配青白与夜蓝两套配色。',
       author: { name: '示例作者' },
       license: 'MIT',
-      host_application: { min_version: incompatible ? '1.5.0' : '1.4.3' },
+      host_application: { min_version: incompatible ? '1.5.0' : '1.4.11' },
       keywords: ['界面', '主题'],
       default_locale: 'zh',
       plugin_type: 'other',

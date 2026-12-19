@@ -22,29 +22,46 @@ describe('麦之诗观察布局', () => {
     saveHomeLayout(builtin)
     const orchis: HomeLayout = {
       top: [{ id: 'status', span: 6 }],
-      stats: [{ id: 'quick-chat', span: 6 }, { id: 'usage', span: 8 }],
+      stats: [
+        { id: 'quick-chat', span: 6 },
+        { id: 'usage', span: 8 },
+      ],
     }
     saveHomeLayout(orchis, 'orchis')
     expect(loadHomeLayout('orchis')).toEqual(orchis)
     expect(loadHomeLayout()).toEqual(builtin)
     expect(resetHomeLayout('orchis').stats.slice(0, 5)).toEqual([
-      { id: 'usage', span: 8 }, { id: 'keys', span: 4 }, { id: 'quote', span: 12 },
-      { id: 'requests', span: 6 }, { id: 'tokens', span: 6 },
+      { id: 'usage', span: 8 },
+      { id: 'keys', span: 4 },
+      { id: 'quote', span: 12 },
+      { id: 'requests', span: 6 },
+      { id: 'tokens', span: 6 },
     ])
     expect(loadHomeLayout()).toEqual(builtin)
   })
 
   it('迁移旧版卡片时保留顺序、宽度、隐藏状态与桌宠选择', () => {
-    saveHomeLayout({
-      top: [{ id: 'disk', span: 12 }, { id: 'quick-chat', span: 6 }],
-      stats: [{ id: 'tokens', span: 4 }, { id: 'usage', span: 6 }],
-      petDismissed: true,
-    }, 'orchis')
+    saveHomeLayout(
+      {
+        top: [
+          { id: 'disk', span: 12 },
+          { id: 'quick-chat', span: 6 },
+        ],
+        stats: [
+          { id: 'tokens', span: 4 },
+          { id: 'usage', span: 6 },
+        ],
+        petDismissed: true,
+      },
+      'orchis'
+    )
     expect(loadHomeLayout('orchis')).toEqual({
       top: [],
       stats: [
-        { id: 'disk', span: 12 }, { id: 'quick-chat', span: 6 },
-        { id: 'tokens', span: 4 }, { id: 'usage', span: 6 },
+        { id: 'disk', span: 12 },
+        { id: 'quick-chat', span: 6 },
+        { id: 'tokens', span: 4 },
+        { id: 'usage', span: 6 },
       ],
       petDismissed: true,
     })
@@ -54,14 +71,41 @@ describe('麦之诗观察布局', () => {
     saveHomeLayout(insertDesktopPetCard(DEFAULT_HOME_LAYOUT), 'orchis')
     const migrated = loadHomeLayout('orchis')
     expect(migrated.stats.map(({ id }) => id)).toEqual([
-      'usage', 'keys', 'quote', 'requests', 'tokens', 'cache', 'models', 'disk', 'news', 'pet',
+      'usage',
+      'keys',
+      'quote',
+      'requests',
+      'tokens',
+      'cache',
+      'models',
+      'disk',
+      'news',
+      'pet',
     ])
-    expect(migrated.stats.filter(({ id }) => id === 'requests' || id === 'tokens').map(({ span }) => span)).toEqual([6, 6])
+    expect(
+      migrated.stats
+        .filter(({ id }) => id === 'requests' || id === 'tokens')
+        .map(({ span }) => span)
+    ).toEqual([6, 6])
   })
 
   it('即时对话只出现在麦之诗的卡片库', () => {
     expect(missingHomeCards(defaultLayout(), false, 'orchis')).toContain('quick-chat')
     expect(missingHomeCards(defaultLayout())).not.toContain('quick-chat')
+  })
+})
+
+describe('主题配置隔离', () => {
+  it('隐藏立绘和移除桌宠分别持久化，重置不触碰原版', () => {
+    localStorage.clear()
+    const builtin = defaultLayout()
+    saveHomeLayout(builtin)
+    const layout = { ...loadHomeLayout('orchis'), heroHidden: true, petDismissed: true }
+    saveHomeLayout(layout, 'orchis')
+    expect(loadHomeLayout('orchis')).toEqual(layout)
+    expect(insertDesktopPetCard(layout, 'orchis')).toEqual(layout)
+    expect(resetHomeLayout('orchis').heroHidden).toBeFalsy()
+    expect(loadHomeLayout()).toEqual(builtin)
   })
 })
 
@@ -141,7 +185,8 @@ describe('桌宠卡片状态', () => {
     [{ visible: false }, 'hidden'],
     [{ ready: false }, 'starting'],
     [{ mode: 'remote', running: false, ready: false }, 'waiting'],
-    [{ error: '启动失败' }, 'error'],
+    [{ running: false, ready: false, error: '启动失败' }, 'error'],
+    [{ error: '快捷键冲突' }, 'idle'],
     [{ supported: false, ready: false }, 'error'],
   ] as const)('%o → %s', (patch, expected) => {
     expect(desktopPetCardState({ ...base, ...patch } as DesktopPetStatus)).toBe(expected)

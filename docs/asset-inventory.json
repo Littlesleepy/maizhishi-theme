@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "0.2.4",
+  "version": "0.3.0",
   "scope": "Files under payload/themes/orchis and payload/fonts, including notices",
   "counts": {
     "font-license": 4,

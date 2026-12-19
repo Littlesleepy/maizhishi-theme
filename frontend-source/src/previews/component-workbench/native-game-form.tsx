@@ -9,21 +9,12 @@ import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { Select, SelectValue } from '@/components/ui/select'
 import { Checkbox } from '@/components/ui/checkbox'
 import { FormRow, FormSection } from '@/components/ui/form-section'
-import {
-  WorkbenchButton as Button,
-  WorkbenchInput as Input,
-  WorkbenchTabsList as TabsList,
-  WorkbenchTabsTrigger as TabsTrigger,
-  WorkbenchSelectTrigger as SelectTrigger,
-  WorkbenchSelectContent as SelectContent,
-  WorkbenchSelectItem as SelectItem,
-} from '@/components/orchis/workbench/WorkbenchControls'
-import {
-  WorkbenchDialogContent as DialogContent,
-  WorkbenchDialogHeader as DialogHeader,
-  WorkbenchDialogFooter as DialogFooter,
-} from '@/components/orchis/workbench/WorkbenchDialog'
-import { WorkbenchSlider as Slider } from '@/components/orchis/workbench/WorkbenchSettings'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select'
+import { DialogContent, DialogHeader, DialogFooter } from '@/components/ui/dialog'
+import { Slider } from '@/components/ui/slider'
 import type { WorkbenchExample } from './types'
 
 function NativeGameForm({ disabled = false }: { disabled?: boolean }) {
@@ -194,7 +185,7 @@ export const nativeGameFormExample: WorkbenchExample = {
   id: 'native-game-form',
   name: '原版游戏表单与交互',
   category: '业务页面',
-  source: 'components/orchis/workbench/WorkbenchControls.tsx',
+  source: 'components/ui/form-section.tsx',
   styles: ['styles/orchis-controls.css', 'styles/orchis-components.css'],
   pages: ['/settings', '/config/model', '/config/bot'],
   description:

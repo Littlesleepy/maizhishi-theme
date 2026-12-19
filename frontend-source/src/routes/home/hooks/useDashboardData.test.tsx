@@ -25,9 +25,9 @@ function createDashboardData(totalRequests: number): DashboardData {
       cache_hit_tokens: 0,
       cache_miss_tokens: 0,
       cache_hit_rate: null,
-      chat_cache_hit_tokens: 0,
-      chat_cache_miss_tokens: 0,
-      chat_cache_hit_rate: null,
+      core_cache_hit_tokens: 0,
+      core_cache_miss_tokens: 0,
+      core_cache_hit_rate: null,
       online_time: 0,
       total_messages: 0,
       total_replies: 0,
@@ -108,4 +108,14 @@ describe('useDashboardData', () => {
     expect(result.current.error).toBeNull()
     expect(result.current.dashboardData?.summary.total_requests).toBe(303)
   })
+})
+
+it('does not hydrate one bot with another bot’s cached statistics', async () => {
+  backendGetMock.mockResolvedValueOnce(createDashboardData(222))
+  const first = renderHook(() => useDashboardData('first'))
+  await act(() => first.result.current.fetchDashboardData(true))
+  first.unmount()
+  const second = renderHook(() => useDashboardData('second'))
+  expect(second.result.current.dashboardData).toBeNull()
+  second.unmount()
 })

@@ -18,9 +18,24 @@ class LifecycleTests(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = module
         spec.loader.exec_module(module)
-        versions = {'MaiBot': '1.4.3', 'maibot-dashboard': '1.10.3', 'maibot-plugin-sdk': '2.22.2'}
-        with patch.dict(module.os.environ, {'MAIBOT_HOST_VERSION': '1.4.3'}), patch.object(module, 'version', side_effect=versions.__getitem__):
+        versions = {'MaiBot': '1.4.11', 'maibot-dashboard': '1.10.11', 'maibot-plugin-sdk': '2.22.2'}
+        with patch.dict(module.os.environ, {'MAIBOT_HOST_VERSION': '1.4.11'}), patch.object(module, 'version', side_effect=versions.__getitem__):
             with self.assertRaisesRegex(module.PatchError, 'SDK'):
+                module.discover_static_root()
+
+    def test_only_the_verified_host_dashboard_and_sdk_resolve(self):
+        repo = Path(__file__).resolve().parents[1]
+        spec = importlib.util.spec_from_file_location('maizhishi_guard', repo / 'plugin.py', submodule_search_locations=[str(repo)])
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        versions = {'MaiBot': '1.4.11', 'maibot-dashboard': '1.10.11', 'maibot-plugin-sdk': '2.24.0'}
+        with patch.dict(module.os.environ, {}, clear=True), patch.object(module, 'version', side_effect=versions.__getitem__):
+            self.assertTrue((module.discover_static_root() / 'index.html').is_file())
+            for name, wrong in [('MaiBot', '1.4.3'), ('maibot-dashboard', '1.10.3'), ('maibot-plugin-sdk', '2.22.1')]:
+                with self.subTest(name=name), patch.dict(versions, {name: wrong}), self.assertRaises(module.PatchError):
+                    module.discover_static_root()
+            with patch.dict(module.os.environ, {'MAIBOT_WEBUI_USE_LOCAL_DASHBOARD': '1'}), self.assertRaises(module.PatchError):
                 module.discover_static_root()
 
     def test_sdk_load_and_unload_restore_the_target(self):
@@ -39,7 +54,7 @@ class LifecycleTests(unittest.TestCase):
             (static / 'index.html').write_bytes(b'original')
             (payload / 'index.html').write_bytes(b'patched')
             (payload / 'patch-manifest.json').write_text(json.dumps({
-                'dashboard_version': '1.10.3',
+                'dashboard_version': '1.10.11',
                 'baseline': {'index.html': digest(b'original')},
                 'files': {'index.html': digest(b'patched')},
             }), 'utf-8')

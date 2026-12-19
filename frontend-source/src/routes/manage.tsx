@@ -1,10 +1,10 @@
+import { OrchisGameIcon } from '@/components/orchis/OrchisGameIcon'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Search } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { HTMLAttributes, ReactNode } from 'react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { OrchisGameIcon } from '@/components/orchis/OrchisGameIcon'
 import { useTheme } from '@/components/use-theme'
 import { MOBILE_EXTRA_MANAGE_SECTIONS } from '@/components/layout/mobile-manage-sections'
 import { useMobileNav } from '@/components/layout/mobile-nav-context'
@@ -43,8 +43,8 @@ export function ManagePage() {
   const { t } = useTranslation()
   const { themeConfig } = useTheme()
   const { menuSections, openSearch } = useMobileNav()
-  const millennium = themeConfig.dashboardStyle === 'millennium'
   const orchis = themeConfig.dashboardStyle === 'orchis'
+  const millennium = themeConfig.dashboardStyle === 'millennium'
 
   const sections = [...menuSections, ...MOBILE_EXTRA_MANAGE_SECTIONS]
     .map((section) => ({
@@ -58,7 +58,7 @@ export function ManagePage() {
   const itemLabel = (item: MenuItem) => (item.literalLabel ? item.label : t(item.label))
 
   return (
-    <div data-manage-page="true" data-orchis-workspace="manage" className="mx-auto w-full max-w-2xl space-y-6 p-4 sm:p-6">
+    <div data-orchis-workspace="manage" data-manage-page="true" className="mx-auto w-full max-w-2xl space-y-6 p-4 sm:p-6">
       <h1 data-mobile-large-title="true" className="px-1 text-3xl font-bold tracking-tight">
         {t('mobileNav.manage')}
       </h1>
@@ -66,10 +66,15 @@ export function ManagePage() {
       <button
         type="button"
         data-dashboard-input="true"
+        data-manage-search="true"
         onClick={openSearch}
-        className="bg-muted text-muted-foreground flex h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-base"
+        className="bg-muted text-muted-foreground flex h-11 w-full items-center gap-2.5 rounded-full px-4 text-left text-base"
       >
-        {orchis ? <OrchisGameIcon name="search" className="size-[17px] shrink-0 object-contain" /> : <Search className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />}
+        {orchis ? (
+          <OrchisGameIcon name="search" />
+        ) : (
+          <Search className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
+        )}
         <span className="truncate">{t('manage.searchPlaceholder')}</span>
       </button>
 
@@ -115,7 +120,7 @@ export function ManagePage() {
                         className="active:bg-muted flex h-[54px] items-center gap-3.5 pl-4 transition-colors"
                       >
                         {orchis ? (
-                          <OrchisGameIcon name={item.path} fallback={Icon} className="size-[22px] shrink-0 object-contain" />
+                          <OrchisGameIcon name={item.path} fallback={Icon} className="size-5" />
                         ) : (
                           <Icon className="text-foreground h-[22px] w-[22px] shrink-0" size={22} />
                         )}

@@ -107,7 +107,7 @@ export function HelpHistoryPage() {
 
   return (
     <div data-orchis-workspace="help" data-orchis-resource="help" className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-2 py-3 sm:px-3">
-      <header data-orchis-utility-heading="true" className="flex shrink-0 items-center justify-between gap-3">
+      <header className="flex shrink-0 items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">{t('observation.helpHistory')}</h1>
           <p className="text-muted-foreground text-sm">{t('helpHistory.description')}</p>
@@ -225,7 +225,7 @@ export function HelpHistoryPage() {
           if (!open && !deletion.isPending) setPendingDelete(undefined)
         }}
       >
-        <AlertDialogContent data-orchis-workspace-dialog="resource">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('helpHistory.deleteTitle')}</AlertDialogTitle>
             <AlertDialogDescription>

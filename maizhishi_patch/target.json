@@ -1,0 +1,7 @@
+{
+  "version": "0.3.0",
+  "host": "1.4.11",
+  "sdk": "2.24.0",
+  "dashboard": "1.10.11",
+  "baseline_sha256": "d89055c7e717eb0b3411f5f50aa86329ab3b7a271f49b87a81475f0e66f302c5"
+}

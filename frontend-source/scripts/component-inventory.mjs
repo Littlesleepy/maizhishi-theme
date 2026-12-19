@@ -15,7 +15,6 @@ const nativeControls = new Set([
 const shellAreas = {
   'app-shell': 'src/main.tsx',
   'protected-shell': 'src/components/app-shell.tsx',
-  'classic-shell': 'src/components/layout/Layout.tsx',
   'observation-shell': 'src/components/observation-layout/ObservationLayout.tsx',
   'electron-shell': 'src/components/electron/electron-shell.tsx',
   'router-feedback': 'src/components/route-pending-fallback.tsx',
@@ -355,6 +354,7 @@ function describeChanges(previous, next) {
     else if (!(route in next.redirects)) results.push(`- redirects: ${route}`)
     else if (previous.redirects[route] !== next.redirects[route]) results.push(`~ redirects: ${route}`)
   }
+  if (previous.previewFingerprint !== next.previewFingerprint) results.push('~ preview: catalog')
   return results
 }
 

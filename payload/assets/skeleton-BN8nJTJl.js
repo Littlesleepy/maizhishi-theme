@@ -1,0 +1,1 @@
+import{j as r,m as s}from"./index-CIsOP-nR.js";function n({className:a,...e}){return r.jsx("div",{"data-dashboard-skeleton":"true",className:s("bg-primary/10 animate-pulse rounded-md",a),...e})}export{n as S};

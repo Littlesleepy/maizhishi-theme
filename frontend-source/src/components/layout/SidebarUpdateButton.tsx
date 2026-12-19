@@ -1,12 +1,25 @@
+import { OrchisGameIcon } from '@/components/orchis/OrchisGameIcon'
 import { ArrowUpToLine } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { OrchisGameIcon } from '@/components/orchis/OrchisGameIcon'
-import { Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 import { getSetting } from '@/lib/settings-manager'
-import { checkHostUpdate, getHostUpdate, HOST_UPDATE_CHECK_EVENT, type HostUpdateCheck } from '@/host/api'
+import { isDesktopEmbedded } from '@/lib/desktop-host'
+import {
+  checkHostUpdate,
+  getHostUpdate,
+  HOST_UPDATE_CHECK_EVENT,
+  type HostUpdateCheck,
+} from '@/host/api'
 
 let startupCheck: ReturnType<typeof checkHostUpdate> | undefined
 
@@ -14,7 +27,14 @@ const HostUpdateSection = lazy(() =>
   import('@/host/HostUpdateSection').then((module) => ({ default: module.HostUpdateSection }))
 )
 
-export function SidebarUpdateButton({ collapsed = false, orchis = false }: { collapsed?: boolean; orchis?: boolean }) {
+export function SidebarUpdateButton({
+  collapsed = false,
+  orchis = false,
+}: {
+  collapsed?: boolean
+  orchis?: boolean
+}) {
+  const embedded = isDesktopEmbedded()
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState<HostUpdateCheck | null>(null)
@@ -22,17 +42,21 @@ export function SidebarUpdateButton({ collapsed = false, orchis = false }: { col
   const [alwaysShow, setAlwaysShow] = useState(() => getSetting('alwaysShowUpdateButton'))
 
   useEffect(() => {
+    if (embedded) return
     const refreshSetting = () => setAlwaysShow(getSetting('alwaysShowUpdateButton'))
     window.addEventListener('maibot-settings-change', refreshSetting)
     return () => window.removeEventListener('maibot-settings-change', refreshSetting)
-  }, [])
+  }, [embedded])
 
   useEffect(() => {
+    if (embedded) return
     let cancelled = false
     let receivedCheck = false
-    void getHostUpdate().then(result => {
-      if (!cancelled) setLocalVersion(result.local.version)
-    }).catch((error: unknown) => console.debug('读取当前程序版本失败:', error))
+    void getHostUpdate()
+      .then((result) => {
+        if (!cancelled) setLocalVersion(result.local.version)
+      })
+      .catch((error: unknown) => console.debug('读取当前程序版本失败:', error))
     const handleStatus = (event: Event) => {
       receivedCheck = true
       setStatus((event as CustomEvent<HostUpdateCheck>).detail)
@@ -50,29 +74,46 @@ export function SidebarUpdateButton({ collapsed = false, orchis = false }: { col
       cancelled = true
       window.removeEventListener(HOST_UPDATE_CHECK_EVENT, handleStatus)
     }
-  }, [])
+  }, [embedded])
 
-  const updateAvailable = Boolean(status?.latest_commit && status?.latest_commit !== status.local.commit)
-  const version = updateAvailable && status?.latest_version
-    ? status.latest_version
-    : status?.local.version || localVersion
+  const updateAvailable = status
+    ? typeof status.update_available === 'boolean'
+      ? status.update_available
+      : (status.behind ?? 0) > 0
+    : false
+  const version =
+    updateAvailable && status?.latest_version
+      ? status.latest_version
+      : status?.local.version || localVersion
   const label = `${t('settings.selfUpdate.title')}${version ? ` V${version}` : ''}`
-  if (!open && !alwaysShow && !updateAvailable) return null
+  if (embedded || (!open && !alwaysShow && !updateAvailable)) return null
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
           variant="outline"
-          size={collapsed ? "icon" : "default"}
-          data-orchis-sidebar-update={orchis ? 'true' : undefined}
+          size={collapsed ? 'icon' : 'default'}
           className={`relative max-w-full gap-2 ${collapsed ? '' : 'w-full justify-start whitespace-nowrap'}`}
+          data-orchis-sidebar-update={orchis || undefined}
           title={label}
           aria-label={label}
         >
-          {orchis ? <OrchisGameIcon name="sidebar-update" /> : <ArrowUpToLine className="h-4 w-4 shrink-0" />}
-          {!collapsed && <span className="min-w-0 truncate text-left text-sm font-bold">{label}</span>}
-          {updateAvailable && <span aria-hidden="true" className="absolute -right-1 -top-1 z-20 h-2.5 w-2.5 rounded-full border border-background bg-yellow-400" />}
+          {orchis ? (
+            <OrchisGameIcon name="sidebar-update" />
+          ) : (
+            <ArrowUpToLine className="h-4 w-4 shrink-0" />
+          )}
+          {!collapsed && (
+            <span className="min-w-0 truncate text-left text-sm font-bold">{label}</span>
+          )}
+          {updateAvailable && (
+            <span
+              aria-hidden="true"
+              data-update-dot="true"
+              className="border-background absolute -top-1 -right-1 z-20 h-2.5 w-2.5 rounded-full border bg-yellow-400"
+            />
+          )}
         </Button>
       </DialogTrigger>
       <DialogContent className="[--dialog-width:48rem]" aria-describedby={undefined}>
@@ -80,7 +121,11 @@ export function SidebarUpdateButton({ collapsed = false, orchis = false }: { col
           <DialogTitle>{t('settings.selfUpdate.title')}</DialogTitle>
         </DialogHeader>
         <DialogBody>
-          <Suspense fallback={<p className="text-sm text-muted-foreground">{t('settings.selfUpdate.loading')}</p>}>
+          <Suspense
+            fallback={
+              <p className="text-muted-foreground text-sm">{t('settings.selfUpdate.loading')}</p>
+            }
+          >
             <HostUpdateSection />
           </Suspense>
         </DialogBody>

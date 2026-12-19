@@ -1,8 +1,11 @@
+import { getOrchisIconTone } from './icon-tone'
 import type { ComponentType } from 'react'
 
 const assets = '/themes/orchis/native/assets'
 const icons: Record<string, string> = {
   '/': 'hd/glyph-home.png',
+  '/resource/person': 'workspace/utx_ic_battle_stamp.png',
+  '/chat-management': 'workspace/utx_ic_battle_stamp.png',
   '/manage': 'observation/icon_other_resource.png',
   '/config/bot': 'hd/utx_icon_class_nemesis.png',
   '/config/model': 'hd/glyph-card.png',
@@ -20,6 +23,7 @@ const icons: Record<string, string> = {
   '/settings': 'observation/icon_other_config.png',
   'settings:bots': 'hd/utx_icon_class_nemesis.png',
   'settings:appearance': 'hd/glyph-card.png',
+  'settings:security': 'observation/utx_ic_deckcheck.png',
   'settings:other': 'observation/icon_other_resource.png',
   'settings:about': 'hd/utx_ic_information.png',
   'models:tasks': 'observation/utx_ic_deckcheck.png',
@@ -30,7 +34,7 @@ const icons: Record<string, string> = {
   'route:logs:replyer': 'observation/icon_other_replay.png',
   'route:settings-local-cache': 'observation/icon_other_resource.png',
   'route:resources': 'observation/icon_other_resource.png',
-  'action:restart': 'hd/utx_ic_change.png',
+  'action:restart': 'observation/icon_other_replay.png',
   'action:expression-review': 'observation/utx_ic_deckcheck.png',
   'external:docs': 'observation/icon_other_help.png',
   search: 'observation/utx_ic_search.png',
@@ -41,30 +45,11 @@ const icons: Record<string, string> = {
   'sidebar-update': 'observation/utx_ic_arrow_up.png',
 }
 
-const flatIcons = new Set([
-  'hd/utx_ic_change.png',
-  'observation/utx_ic_arrow_down.png',
-  'observation/utx_ic_arrow_up.png',
-  'observation/utx_ic_search.png',
-  'wb/utx_ic_tab_arrow_off.png',
-])
-
-const shadedIcons = new Set([
-  'hd/utx_ic_input.png',
-  'observation/icon_other_config.png',
-  'observation/icon_other_data_collection.png',
-  'observation/icon_other_help.png',
-  'observation/icon_other_resource.png',
-  'observation/utx_ic_deckcheck.png',
-])
-
-export function getOrchisIconTone(path: string) {
-  if (path.startsWith('hd/glyph-') || flatIcons.has(path)) return 'flat'
-  return shadedIcons.has(path) ? 'shaded' : 'material'
-}
-
 export function OrchisGameIcon({
-  name, href, fallback: Fallback, className,
+  name,
+  href,
+  fallback: Fallback,
+  className,
 }: {
   name: string
   href?: string
@@ -72,6 +57,17 @@ export function OrchisGameIcon({
   className?: string
 }) {
   const path = icons[name] ?? (href ? icons[href.split(/[?#]/, 1)[0]] : undefined)
-  if (!path) return Fallback ? <Fallback className={className} data-orchis-icon-tone="line" aria-hidden="true" /> : null
-  return <img data-orchis-game-icon="" data-orchis-icon-tone={getOrchisIconTone(path)} className={className} src={`${assets}/${path}`} alt="" />
+  if (!path)
+    return Fallback ? (
+      <Fallback className={className} data-orchis-icon-tone="line" aria-hidden="true" />
+    ) : null
+  return (
+    <img
+      data-orchis-game-icon=""
+      data-orchis-icon-tone={getOrchisIconTone(path)}
+      className={className}
+      src={`${assets}/${path}`}
+      alt=""
+    />
+  )
 }

@@ -14,14 +14,21 @@ STATES = {
     "select": ("open",),
     "dialog": ("drawer", "center"),
     "plugin-market-card": ("",),
-    "orchis-observation-hero": ("",),
+    "orchis-observation-hero": ("running", "stopped"),
+    "model-batch": ("ready", "loading", "empty", "error"),
+    "agent-permission": ("request", "outside", "busy"),
+    "agent-plan": ("ok", "failed"),
+    "speech-templates": ("tts", "asr"),
+    "virtual-actions": ("selected",),
+    "action-status": ("idle", "loading", "success", "error"),
+    "prompt-directory": ("selected",),
 }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--port", type=int, default=18106)
+    parser.add_argument("--port", type=int, default=18116)
     parser.add_argument("--style", choices=("orchis", "modern", "future-retro", "millennium"), default="orchis")
     parser.add_argument("--width", nargs="+", type=int, default=(390, 1440))
     parser.add_argument("--item", nargs="+", choices=STATES, default=list(STATES))

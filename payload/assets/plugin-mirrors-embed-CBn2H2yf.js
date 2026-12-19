@@ -1,1 +1,0 @@
-import{j as r}from"./index-XQ9-RbaI.js";import{E as e}from"./embed-page-shell-CG-5QChe.js";import{PluginMirrorsPage as i}from"./plugin-mirrors-uT2q3LTA.js";function s(){return r.jsx(e,{shellId:"embed-plugin-mirrors",title:"插件商店设置 - MaiBot Dashboard",children:r.jsx(i,{embedded:!0})})}export{s as PluginMirrorsEmbedPage};

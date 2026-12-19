@@ -5,7 +5,7 @@ import os
 
 from maibot_sdk import MaiBotPlugin
 
-from .maizhishi_patch.installer import DASHBOARD_VERSION, PatchError, PatchInstaller
+from .maizhishi_patch.installer import DASHBOARD_VERSION, TARGET, PatchError, PatchInstaller
 
 
 def discover_static_root() -> Path:
@@ -13,10 +13,10 @@ def discover_static_root() -> Path:
     if os.environ.get('MAIBOT_WEBUI_USE_LOCAL_DASHBOARD', '').strip().lower() in {'1', 'true', 'yes', 'on'}:
         raise PatchError('Local-dashboard override is not supported by this plugin')
     host_version = os.environ.get('MAIBOT_HOST_VERSION') or version('MaiBot')
-    if host_version != '1.4.3':
-        raise PatchError('Only MaiBot 1.4.3 is supported')
-    if version('maibot-plugin-sdk') != '2.22.1':
-        raise PatchError('Only MaiBot Plugin SDK 2.22.1 is supported')
+    if host_version != TARGET['host']:
+        raise PatchError(f"Only MaiBot {TARGET['host']} is supported")
+    if version('maibot-plugin-sdk') != TARGET['sdk']:
+        raise PatchError(f"Only MaiBot Plugin SDK {TARGET['sdk']} is supported")
     if version('maibot-dashboard') != DASHBOARD_VERSION:
         raise PatchError(f'Only the verified Dashboard {DASHBOARD_VERSION} package is supported')
     from maibot_dashboard import get_dist_path
@@ -34,7 +34,10 @@ class MaizhishiTheme(MaiBotPlugin):
 
     async def on_load(self) -> None:
         static = self._static_root if self._static_root is not None else await asyncio.to_thread(discover_static_root)
-        installer = PatchInstaller(static, self.ctx.paths.data_dir / 'frontend-patch', self._payload_dir)
+        installer = PatchInstaller(
+            static, self.ctx.paths.data_dir / 'frontend-patch', self._payload_dir,
+            baseline_sha256=TARGET['baseline_sha256'] if self._static_root is None else None,
+        )
         result = await asyncio.to_thread(installer.install)
         self._installer = installer
         self.ctx.logger.info('麦之诗前端补丁：%s；请刷新 WebUI。', result)

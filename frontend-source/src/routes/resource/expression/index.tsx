@@ -3,6 +3,7 @@ import {
   FileClock,
   MoreHorizontal,
   Network,
+  Settings,
   Star,
   StarOff,
   Trash2,
@@ -10,14 +11,15 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import { useImperativeHandle, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import type { Ref } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
 
 import { ChatScopeFilterPanel } from '@/components/chat-scope-filter-panel'
-import { LearningExportDialog } from '@/components/learning-export-dialog'
 import { LearningCreateDialog } from '@/components/learning-create-dialog'
+import { LearningExportDialog } from '@/components/learning-export-dialog'
+import { ActionBar } from '@/components/ui/action-bar'
 import { Button } from '@/components/ui/button'
 import {
   DataBrowserHeader,
@@ -89,7 +91,7 @@ type BrowseMode = 'chat' | 'group' | 'all'
 interface ExpressionFilters {
   browseMode: BrowseMode
   selectedChatId: string
-  selectedGroupIndex: number | null
+  selectedGroupIndex: string | null
   sortBy: 'time' | 'time_asc' | 'created' | 'created_asc'
   reviewFilter: ExpressionReviewFilter
 }
@@ -146,6 +148,13 @@ export function ExpressionManagementPage({
   const [activeView, setActiveView] = useState<'list' | 'logs' | 'quick' | 'clusters'>(() =>
     window.matchMedia('(max-width: 1023.98px)').matches ? 'quick' : 'list'
   )
+  const expressionListAbortRef = useRef<AbortController | null>(null)
+  useEffect(
+    () => () => {
+      expressionListAbortRef.current?.abort()
+    },
+    []
+  )
 
   // 兄弟读：聊天流 / 共享组 / 统计 / 审核统计统一以 'expression' 前缀分层，
   // list.invalidate() 失效 ['expression'] 前缀时一并刷新（读失败局部呈现，不弹全局 toast）
@@ -155,28 +164,42 @@ export function ExpressionManagementPage({
     domain: 'expression',
     getId: (expression) => expression.id,
     initialFilters: INITIAL_FILTERS,
-    searchDebounceMs: 0,
+    searchDebounceMs: 280,
     queryFn: async ({ page, pageSize, search, filters }) => {
+      expressionListAbortRef.current?.abort()
+      const controller = new AbortController()
+      expressionListAbortRef.current = controller
       // 按共享组浏览时取该组的 chat_ids（全局组传 undefined，让后端返回全部）
       const selectedGroup =
         filters.browseMode === 'group'
-          ? groups.find((group) => group.index === filters.selectedGroupIndex)
+          ? groups.find((group) => group.id === filters.selectedGroupIndex)
           : undefined
       // 已选中的非全局组但无任何聊天：直接返回空，避免无意义请求
-      if (selectedGroup && !selectedGroup.is_global && selectedGroup.chat_ids.length === 0) {
+      if (
+        filters.browseMode === 'group' &&
+        (!selectedGroup || (!selectedGroup.is_global && selectedGroup.chat_ids.length === 0))
+      ) {
         return { items: [], total: 0 }
       }
-      const response = await getExpressionList({
-        page,
-        page_size: pageSize,
-        search: search || undefined,
-        chat_id: filters.browseMode === 'chat' ? filters.selectedChatId || undefined : undefined,
-        chat_ids: selectedGroup && !selectedGroup.is_global ? selectedGroup.chat_ids : undefined,
-        include_legacy: true,
-        review_filter: filters.reviewFilter,
-        sort_by: filters.sortBy,
-      })
-      return { items: response.data, total: response.total }
+      try {
+        const response = await getExpressionList({
+          page,
+          page_size: pageSize,
+          search: search || undefined,
+          chat_id: filters.browseMode === 'chat' ? filters.selectedChatId || undefined : undefined,
+          chat_ids: selectedGroup && !selectedGroup.is_global ? selectedGroup.chat_ids : undefined,
+          include_legacy: true,
+          review_filter: filters.reviewFilter,
+          sort_by: filters.sortBy,
+          signal: controller.signal,
+        })
+        return { items: response.data, total: response.total }
+      } catch (error) {
+        if (controller.signal.aborted) {
+          throw new DOMException('Aborted', 'AbortError')
+        }
+        throw error
+      }
     },
   })
 
@@ -330,7 +353,7 @@ export function ExpressionManagementPage({
     }
   }
 
-  // 浏览维度切换：按聊天 / 按共享组 / 全部（变更后 setFilter 自动重置页码并清空选中）
+  // 浏览范围切换：按聊天 / 相通（含特殊的全部组）（变更后 setFilter 自动重置页码并清空选中）
   const handleBrowseModeChange = (mode: BrowseMode) => {
     list.setFilter('browseMode', mode)
     if (mode === 'chat' && !selectedChatId && chatList.length > 0) {
@@ -340,7 +363,7 @@ export function ExpressionManagementPage({
       list.setFilter('selectedChatId', '')
     }
     if (mode === 'group' && selectedGroupIndex === null && groups.length > 0) {
-      list.setFilter('selectedGroupIndex', groups[0].index)
+      list.setFilter('selectedGroupIndex', groups[0].id)
     }
     if (mode !== 'group') {
       list.setFilter('selectedGroupIndex', null)
@@ -351,7 +374,7 @@ export function ExpressionManagementPage({
     list.setFilter('selectedChatId', chatId)
   }
 
-  const handleGroupChange = (groupIndex: number | null) => {
+  const handleGroupChange = (groupIndex: string | null) => {
     list.setFilter('selectedGroupIndex', groupIndex)
   }
 
@@ -367,6 +390,7 @@ export function ExpressionManagementPage({
 
   const summary = (
     <MetricStrip
+      responsiveCompact
       items={[
         { label: '总数量', value: stats.total.toLocaleString() },
         { label: '近7天新增', value: `+${stats.recent_7days.toLocaleString()}`, positive: true },
@@ -386,7 +410,7 @@ export function ExpressionManagementPage({
             targetId: chat.target_id,
           }))}
           groups={groups.map((group) => ({
-            id: group.index,
+            id: group.id,
             name: group.name,
             chatIds: group.chat_ids,
             isGlobal: group.is_global,
@@ -451,20 +475,28 @@ export function ExpressionManagementPage({
             <ChatScopeFilterPanel
               density="compact"
               title="聊天范围"
+              titleActions={
+                browseMode !== 'chat' && (
+                  <Button asChild variant="ghost" size="icon-xs">
+                    <a
+                      href={`/chat-management?kind=expression&group=${browseMode === 'all' ? 'all' : (selectedGroupIndex ?? 'all')}`}
+                      title="管理当前相通组"
+                      aria-label="管理当前相通组"
+                    >
+                      <Settings className="h-3 w-3" />
+                    </a>
+                  </Button>
+                )
+              }
               titleMeta={
-                browseMode === 'chat'
-                  ? `${chatList.length} 个`
-                  : browseMode === 'group'
-                    ? `${groups.length} 组`
-                    : undefined
+                browseMode === 'chat' ? `${chatList.length} 个` : `${groups.length + 1} 组`
               }
               modes={[
                 { label: '聊天', value: 'chat' },
-                { label: '组', value: 'group' },
-                { label: '全部', value: 'all' },
+                { label: '相通', value: 'group' },
               ]}
-              activeMode={browseMode}
-              onModeChange={handleBrowseModeChange}
+              activeMode={browseMode === 'chat' ? 'chat' : 'group'}
+              onModeChange={(mode) => handleBrowseModeChange(mode === 'group' ? 'all' : 'chat')}
               items={
                 browseMode === 'chat'
                   ? chatList.map((chat) => ({
@@ -473,7 +505,7 @@ export function ExpressionManagementPage({
                         <span className="flex min-w-0 items-center gap-1">
                           <span className="truncate">{chat.chat_name}</span>
                           {(chat.is_legacy || chat.is_other_account) && (
-                            <span className="shrink-0 rounded border px-1 text-[10px] font-normal">
+                            <span className="shrink-0 rounded border px-1 text-xs font-normal">
                               {chat.is_legacy ? '旧格式' : '其他账号'}
                             </span>
                           )}
@@ -490,15 +522,42 @@ export function ExpressionManagementPage({
                         />
                       ),
                     }))
-                  : browseMode === 'group'
-                    ? groups.map((group) => {
+                  : [
+                      {
+                        id: 'all',
+                        label: '全部',
+                        description: '包含全部聊天',
+                        title: '全部聊天的相通组',
+                        meta: statsQuery.data?.total.toLocaleString(),
+                        trailing:
+                          chatList.length > 0 ? (
+                            <ExpressionScopeStatus
+                              enableLearning={summarizeStatus(
+                                chatList.map((chat) => chat.enable_learning)
+                              )}
+                              useExpression={summarizeStatus(
+                                chatList.map((chat) => chat.use_expression)
+                              )}
+                            />
+                          ) : undefined,
+                      },
+                      ...groups.map((group) => {
                         const memberNames = group.members
                           .map((member) =>
                             formatChatDisplayName(member.chat_name, member.account_id)
                           )
                           .join('、')
+                        const groupChatIds = new Set(group.chat_ids)
+                        const expressionCount = group.is_global
+                          ? statsQuery.data?.total
+                          : chatListQuery.isSuccess
+                            ? chatList
+                                .filter((chat) => groupChatIds.has(chat.chat_id))
+                                .reduce((total, chat) => total + (chat.expression_count ?? 0), 0)
+                            : undefined
                         return {
-                          id: group.index,
+                          id: group.id,
+                          meta: expressionCount?.toLocaleString(),
                           label: `${group.name}${group.is_global ? '（全局）' : ''}`,
                           description: memberNames || '暂无已解析聊天',
                           descriptionTitle: memberNames,
@@ -515,18 +574,26 @@ export function ExpressionManagementPage({
                               />
                             ) : undefined,
                         }
-                      })
-                    : []
+                      }),
+                    ]
               }
-              selectedItemId={browseMode === 'chat' ? selectedChatId : selectedGroupIndex}
+              selectedItemId={
+                browseMode === 'chat'
+                  ? selectedChatId
+                  : browseMode === 'all'
+                    ? 'all'
+                    : selectedGroupIndex
+              }
               onItemSelect={(id) => {
                 if (browseMode === 'chat') handleChatChange(String(id))
-                else if (browseMode === 'group') handleGroupChange(Number(id))
+                else if (id === 'all') handleBrowseModeChange('all')
+                else {
+                  handleBrowseModeChange('group')
+                  handleGroupChange(String(id))
+                }
               }}
               emptyContent={
-                <div className="text-muted-foreground px-2 py-6 text-center text-sm">
-                  {browseMode === 'group' ? '暂无共享组' : '当前显示全部表达方式'}
-                </div>
+                <div className="text-muted-foreground px-2 py-6 text-center text-sm">暂无聊天</div>
               }
               collapsed={browserPanelCollapsed}
               onCollapsedChange={setBrowserPanelCollapsed}
@@ -609,7 +676,7 @@ export function ExpressionManagementPage({
                           </span>
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="expression-actions-menu-content">
+                      <DropdownMenuContent align="end">
                         <DropdownMenuItem
                           onSelect={() =>
                             list.setFilter(
@@ -646,43 +713,7 @@ export function ExpressionManagementPage({
                     </DropdownMenu>
                   </>
                 }
-              >
-                {/* 多选后的操作留在窗口工具栏里，不挤出第二个外框。 */}
-                {list.selectedCount > 0 && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
-                    <span className="text-muted-foreground mr-auto text-xs">
-                      已选择 {list.selectedCount} 个表达方式
-                    </span>
-                    <Button variant="outline" size="xs" onClick={list.clearSelection}>
-                      取消选择
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      onClick={() => batchReviewStatus(Array.from(list.selectedIds), true)}
-                    >
-                      <Star className="h-3 w-3" />
-                      批量精选
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="xs"
-                      onClick={() => batchReviewStatus(Array.from(list.selectedIds), false)}
-                    >
-                      <StarOff className="h-3 w-3" />
-                      取消精选
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      size="xs"
-                      onClick={() => setIsBatchDeleteDialogOpen(true)}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                      批量删除
-                    </Button>
-                  </div>
-                )}
-              </DataToolbar>
+              />
             }
             expressions={list.items}
             loading={list.isPending}
@@ -741,6 +772,35 @@ export function ExpressionManagementPage({
       {activeView === 'clusters' && (
         <ExpressionClusterBrowser onOpenExpression={handleOpenExpressionById} />
       )}
+
+      {/* 批量操作悬浮弹条，避免顶动主表布局 */}
+      <ActionBar
+        open={activeView === 'list' && list.selectedCount > 0}
+        count={list.selectedCount}
+        countLabel="个表达方式"
+        onClear={list.clearSelection}
+      >
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={() => batchReviewStatus(Array.from(list.selectedIds), true)}
+        >
+          <Star className="h-3 w-3" />
+          批量精选
+        </Button>
+        <Button
+          variant="outline"
+          size="xs"
+          onClick={() => batchReviewStatus(Array.from(list.selectedIds), false)}
+        >
+          <StarOff className="h-3 w-3" />
+          取消精选
+        </Button>
+        <Button variant="destructive" size="xs" onClick={() => setIsBatchDeleteDialogOpen(true)}>
+          <Trash2 className="h-3 w-3" />
+          批量删除
+        </Button>
+      </ActionBar>
 
       {/* 创建对话框 */}
       <LearningCreateDialog

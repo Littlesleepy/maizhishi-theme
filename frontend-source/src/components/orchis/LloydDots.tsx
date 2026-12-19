@@ -23,7 +23,7 @@ export function LloydDots({
 }) {
   const dots = variant === 'observation' ? observationDots : classicDots
   const width = variant === 'observation' ? 34 : 76
-  const column = (x: number) => evolved ? x : width - x
+  const column = (x: number) => (evolved ? x : width - x)
   return (
     <div
       className={`lloyd-dots ${state === 'running' ? 'scanning' : ''}`}
@@ -36,7 +36,13 @@ export function LloydDots({
         <span
           key={index}
           className="dot"
-          style={{ left: column(x), top: y, width: size, height: size, animationDelay: `${delay}s` }}
+          style={{
+            left: column(x),
+            top: y,
+            width: size,
+            height: size,
+            animationDelay: `${delay}s`,
+          }}
         />
       ))}
     </div>

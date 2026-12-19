@@ -1,7 +1,7 @@
 import { DASHBOARD_STYLES, type DashboardStyle } from '@/lib/theme/tokens'
 
 export const themeLabels: Record<DashboardStyle, string> = {
-  modern: '原版 Dashboard',
+  modern: '现代',
   'future-retro': '未来复古',
   millennium: '千禧',
   orchis: '麦之诗',
@@ -9,12 +9,14 @@ export const themeLabels: Record<DashboardStyle, string> = {
 
 export const viewportPresets = {
   0: '自适应',
+  320: '小屏 · 320',
   390: '手机 · 390',
   768: '平板 · 768',
   843: '平板 · 843',
   1023: '窄屏 · 1023',
   1024: '桌面 · 1024',
   1440: '桌面 · 1440',
+  1920: '全高清 · 1920',
   2560: '2K · 2560',
   3840: '4K · 3840',
 }

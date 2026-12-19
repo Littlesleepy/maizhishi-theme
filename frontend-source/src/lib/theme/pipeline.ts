@@ -26,9 +26,10 @@ const CUSTOM_CSS_ID = 'maibot-custom-css'
 const COMPONENT_CSS_ID_PREFIX = 'maibot-bg-css-'
 const COMPONENT_IDS = ['page', 'sidebar', 'header', 'card', 'dialog'] as const
 const DEFAULT_PRIMARY_COLOR_HSL = defaultLightTokens.color.primary
-const activeAccentColor = (config: UserThemeConfig) => config.dashboardStyle === 'orchis'
-  ? config.styleConfig.orchisAccentColor ?? DEFAULT_ACCENT_COLOR_HSL
-  : config.accentColor
+const activeAccentColor = (config: UserThemeConfig) =>
+  config.dashboardStyle === 'orchis'
+    ? (config.styleConfig.orchisAccentColor ?? DEFAULT_ACCENT_COLOR_HSL)
+    : config.accentColor
 
 const mergeTokens = (base: ThemeTokens, overrides: Partial<ThemeTokens>): ThemeTokens => {
   return {
@@ -221,7 +222,9 @@ export function applyThemePipeline(config: UserThemeConfig, isDark: boolean): vo
   const root = document.documentElement
   const tokens = buildTokens(config, isDark)
   const dashboardStyle = config.dashboardStyle ?? DEFAULT_DASHBOARD_STYLE
-  const customCSS = usesModernLayout(dashboardStyle) ? config.styleCustomCSS?.[dashboardStyle] : undefined
+  const customCSS = usesModernLayout(dashboardStyle)
+    ? config.styleCustomCSS?.[dashboardStyle]
+    : undefined
   const backgroundConfig = config.styleBackgroundConfig?.[dashboardStyle]
 
   injectTokensAsCSS(tokens, root)

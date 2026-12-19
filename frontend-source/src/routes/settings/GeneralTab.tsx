@@ -1,10 +1,18 @@
 import { useTranslation } from 'react-i18next'
 
-import { LANGUAGE_CODES, LANGUAGE_NAMES } from '@/components/layout/language-options'
-import type { LanguageCode } from '@/components/layout/language-options'
-import { WorkbenchCard as Card } from '@/components/orchis/workbench/Workbench'
-import { Select, SelectValue } from '@/components/ui/select'
-import { WorkbenchSelectContent as SelectContent, WorkbenchSelectItem as SelectItem, WorkbenchSelectTrigger as SelectTrigger } from '@/components/orchis/workbench/WorkbenchControls'
+import {
+  LANGUAGE_CODES,
+  LANGUAGE_NAMES,
+  resolveLanguageCode,
+} from '@/components/layout/language-options'
+import { Card } from '@/components/ui/card'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 import { HostUpdateSection } from '@/host/HostUpdateSection'
 import { ComponentLibrary } from './component-library'
@@ -14,7 +22,7 @@ import { ComponentLibrary } from './component-library'
  */
 export function GeneralTab() {
   const { t, i18n } = useTranslation()
-  const currentLang = (i18n.resolvedLanguage ?? i18n.language).split('-')[0] as LanguageCode
+  const currentLang = resolveLanguageCode(i18n.resolvedLanguage ?? i18n.language)
 
   return (
     <div className="space-y-6 sm:space-y-8">

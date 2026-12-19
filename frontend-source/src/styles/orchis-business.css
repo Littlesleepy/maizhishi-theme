@@ -1,0 +1,467 @@
+/* 1.10.11 controls. Keep scrolling, hit targets and selection state on the native elements. */
+:root[data-maizhishi='true'] {
+  --orchis-band:
+    linear-gradient(108deg, var(--orchis-workspace-head), transparent 90%),
+    var(--orchis-workspace-surface);
+  --orchis-on: linear-gradient(165deg, var(--orchis-field-hover), var(--orchis-field-selected));
+  --orchis-ring: inset 0 0 0 1px var(--orchis-workspace-divider);
+
+  /* The selected underline must stay visible even inside a scrollable group. */
+  [data-pill-nav] {
+    border-color: var(--orchis-workspace-divider);
+    border-radius: 2px;
+    box-shadow: none;
+    &:not([data-pill-nav='underline']) {
+      background: var(--orchis-workspace-inset);
+    }
+  }
+  :is([data-pill-nav], [data-multi-select-chips='chips']) > button {
+    color: var(--orchis-component-muted);
+    border-color: transparent;
+    border-radius: 2px;
+    box-shadow: none;
+    background: transparent;
+    &:enabled:hover {
+      color: var(--orchis-field-ink);
+      background: var(--orchis-field-hover);
+    }
+    &[data-active='true'] {
+      color: var(--orchis-workspace-title);
+      background: var(--orchis-on);
+      box-shadow:
+        var(--orchis-ring),
+        inset 0 -2px var(--orchis-field-focus);
+    }
+  }
+  [data-pill-nav='underline'] > button[data-active='true'] {
+    background: linear-gradient(0deg, var(--orchis-field-selected), transparent);
+    border-color: var(--orchis-field-focus);
+    box-shadow: none;
+  }
+  [data-multi-select-chips='chips'] > button,
+  [data-multi-select-chips='popover'] > div > span {
+    border: 1px solid var(--orchis-workspace-divider);
+    border-radius: 2px;
+    max-width: 100%;
+    background-color: var(--orchis-field);
+  }
+  [data-multi-chip-row][aria-pressed='true'],
+  [data-dashboard-list-item][data-selected='true'] {
+    background: var(--orchis-on);
+    color: var(--orchis-workspace-title);
+    box-shadow: inset 2px 0 var(--orchis-field-focus);
+  }
+  [data-action-bar] {
+    border-radius: 0;
+    border: 1px solid var(--orchis-workspace-rule);
+    border-image: var(--orchis-workspace-frame);
+    background: var(--orchis-band);
+    box-shadow: 0 4px 14px var(--orchis-component-shadow);
+    color: var(--orchis-field-ink);
+  }
+  [data-scrubber-input] {
+    border-radius: 2px;
+    background: var(--orchis-workspace-inset);
+    border-color: var(--orchis-workspace-rule);
+    & > [aria-hidden]:first-child {
+      background: linear-gradient(0deg, var(--orchis-component-accent), transparent);
+      opacity: 0.5;
+    }
+    & > [aria-hidden]:nth-child(2) {
+      background: var(--orchis-field-focus);
+    }
+    &[data-dragging='true'] {
+      border-color: var(--orchis-field-focus);
+    }
+  }
+  [data-sortable-cards] > button {
+    background: var(--orchis-band);
+    min-width: 0;
+    border: 1px solid var(--orchis-workspace-rule);
+    border-image: var(--orchis-workspace-key);
+    color: var(--orchis-workspace-title);
+    border-radius: 0;
+    &:hover,
+    &[aria-pressed='true'] {
+      background: var(--orchis-on);
+      box-shadow: 0 3px 8px var(--orchis-component-shadow);
+    }
+  }
+  [data-button-status]:is([data-button-status='success'], [data-button-status='error']) {
+    --orchis-result: var(--orchis-component-success);
+    &[data-button-status='error'] {
+      --orchis-result: var(--orchis-workspace-error);
+    }
+    color: var(--orchis-result);
+    text-shadow: none;
+    &::before {
+      border-image: none;
+      background: color-mix(in srgb, var(--orchis-result) 10%, var(--orchis-field));
+      filter: none;
+      opacity: 1;
+    }
+    &::after {
+      display: none;
+    }
+    svg {
+      color: currentColor;
+    }
+  }
+  [data-virtual-list] {
+    scrollbar-color: var(--orchis-workspace-rule) var(--orchis-workspace-inset);
+    scrollbar-width: thin;
+    &[data-virtual-list] [data-dashboard-list-item] {
+      border-bottom: 1px solid var(--orchis-workspace-divider);
+    }
+  }
+  :is(
+    [data-pill-nav] > button,
+    [data-multi-select-chips] button,
+    [data-sortable-cards] button,
+    [data-library-row],
+    [data-dashboard-list-item],
+    [data-mobile-chat-row],
+    [data-scrubber-input],
+    [data-agent-plan] summary,
+    [data-agent-tool] summary,
+    [data-agent-thought] summary
+  ):focus-visible {
+    outline: 2px solid var(--orchis-field-focus);
+    outline-offset: -2px;
+  }
+
+  /* Model selection, directory rows and connection forms. */
+  [data-library-row-count],
+  [data-prompt-file-pane] [data-dashboard-badge] {
+    color: var(--orchis-component-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-library-row][data-selected] [data-library-row-name],
+  [data-prompt-file][data-selected='true'] {
+    color: var(--orchis-workspace-title);
+  }
+  [data-prompt-modified-dot] {
+    background: var(--orchis-workspace-rule);
+    box-shadow: 0 0 4px var(--orchis-workspace-divider);
+  }
+  [data-prompt-file-pane] [data-dashboard-list-item]:hover {
+    background-color: var(--orchis-field-hover);
+  }
+  [data-provider-source-note],
+  [data-task-order-panel],
+  [data-model-batch] [data-radix-scroll-area-viewport] {
+    border-radius: 0;
+    background: var(--orchis-workspace-inset);
+    border-color: var(--orchis-workspace-divider);
+  }
+  [data-provider-template-tag],
+  [data-task-order-no] {
+    background-color: var(--orchis-field-selected);
+    color: var(--orchis-workspace-title);
+    border-radius: 1px;
+  }
+  [data-model-batch] {
+    overflow-y: auto;
+    [data-batch-option] {
+      border-color: var(--orchis-workspace-divider);
+      &:hover {
+        background: var(--orchis-field-hover);
+      }
+      &[data-batch-option='checked'] {
+        background: var(--orchis-on);
+        box-shadow: inset 2px 0 var(--orchis-field-focus);
+      }
+      &[data-batch-option='existing'] {
+        color: var(--orchis-component-muted);
+        background: var(--orchis-workspace-inset);
+      }
+    }
+    [data-dashboard-dialog-footer] {
+      flex-wrap: wrap;
+    }
+    [role='alert'] {
+      color: var(--orchis-workspace-error);
+    }
+    [data-dashboard-input] {
+      min-width: min(12rem, 100%);
+    }
+  }
+  [data-speech-template] :is([role='combobox'], [data-dashboard-input]) {
+    min-width: 0;
+  }
+  [data-model-config-page] [data-orchis-model-notice] :is(strong, svg, [data-slot='alert-title']) {
+    color: inherit;
+  }
+  [data-dashboard-folder-tabs] [data-dashboard-tabs-trigger][data-state='active'] svg {
+    color: #fff7df;
+  }
+
+  /* Chat list, live sessions, agent requests and tools. */
+  [data-mobile-chat-list] [data-mobile-large-title] {
+    font: 500 1.65rem/1.3 var(--orchis-font-title);
+    color: var(--orchis-workspace-title);
+    letter-spacing: normal;
+  }
+  [data-mobile-chat-search],
+  [data-conversation-sidebar-search] label {
+    border: 1px solid var(--orchis-workspace-divider);
+    border-bottom-color: var(--orchis-workspace-rule);
+    border-radius: 2px;
+    background-color: var(--orchis-field);
+    &:focus-within {
+      border-color: var(--orchis-field-focus);
+      box-shadow: 0 0 0 1px var(--orchis-field-focus);
+    }
+  }
+  [data-mobile-chat-screen] {
+    background: var(--orchis-workspace-inset);
+    border-block: 1px solid var(--orchis-workspace-divider);
+  }
+  [data-mobile-chat-row] {
+    background: var(--orchis-band);
+    border-bottom: 1px solid var(--orchis-workspace-divider);
+    color: var(--orchis-field-ink);
+    & > span:last-child {
+      box-shadow: none;
+    }
+    &:is(:active, :focus-visible) {
+      background: var(--orchis-on);
+    }
+  }
+  [data-mobile-chat-avatar] {
+    outline: 1px solid var(--orchis-workspace-rule);
+    outline-offset: 1px;
+  }
+  [data-mobile-chat-room-bar],
+  [data-maisaka-floating-header],
+  [data-inspector-head],
+  [data-composer-target-bar],
+  [data-agent-queue] {
+    background: var(--orchis-band);
+    color: var(--orchis-field-ink);
+    border-color: var(--orchis-workspace-divider);
+  }
+  [data-mobile-chat-room-button],
+  [data-inspector-row-button] {
+    border-radius: 2px;
+    color: var(--orchis-field-focus);
+    &:hover {
+      background-color: var(--orchis-field-hover);
+    }
+  }
+  :is([data-agent-plan], [data-agent-thought], [data-agent-tool], [data-agent-queue] > ul > li) {
+    min-width: 0;
+    border-radius: 1px;
+    border: 1px solid var(--orchis-workspace-divider);
+    background: var(--orchis-workspace-inset);
+    & > summary {
+      background: var(--orchis-band);
+      color: var(--orchis-workspace-title);
+      &:hover {
+        background: var(--orchis-on);
+      }
+    }
+    & > :not(summary) {
+      border-color: var(--orchis-workspace-divider);
+    }
+  }
+  [data-agent-tool='failed'],
+  [data-permission-error] {
+    border-inline-start: 3px solid var(--orchis-workspace-error);
+    & > summary {
+      color: var(--orchis-workspace-error);
+    }
+  }
+  [data-agent-permission] {
+    border: 1px solid var(--orchis-workspace-rule);
+    border-image: var(--orchis-workspace-frame);
+    border-radius: 0;
+    background:
+      linear-gradient(
+        100deg,
+        color-mix(in srgb, var(--orchis-workspace-alert) 9%, transparent),
+        transparent
+      ),
+      var(--orchis-workspace-surface);
+    & > div:first-child {
+      border-bottom: 1px solid var(--orchis-workspace-divider);
+      padding-bottom: 0.5rem;
+    }
+    & > div:first-child > svg {
+      color: var(--orchis-workspace-alert);
+    }
+    [data-dashboard-badge] {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    & > div:first-child > span:last-child {
+      flex-basis: 8rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /* Map positions, node category strips and pan / zoom remain controlled by React. */
+  [data-relationship-map] {
+    background-color: var(--orchis-workspace-inset);
+    background-image: radial-gradient(var(--orchis-workspace-divider) 0.8px, transparent 1px);
+    background-size: 18px 18px;
+    box-shadow: var(--orchis-ring);
+    [data-relationship-node][data-dashboard-button] {
+      position: absolute;
+      background: var(--orchis-band);
+      color: var(--orchis-field-ink);
+      border: 1px solid var(--orchis-workspace-rule);
+      border-image: var(--orchis-workspace-key);
+      text-shadow: none;
+      &::before,
+      &::after {
+        display: none;
+      }
+      &[aria-pressed='true'],
+      &:hover {
+        background: var(--orchis-on);
+        outline: 2px solid var(--orchis-field-focus);
+      }
+    }
+  }
+  [data-plugin-market-card] [data-plugin-growth-badge] {
+    background: linear-gradient(180deg, #27516c, #15354c);
+    border: 1px solid #c6ae78;
+    color: #fff2ce;
+    border-radius: 1px;
+    box-shadow: 0 1px 3px #081a2740;
+  }
+  [data-orchis-resource='market'] [data-orchis-market-notice='info'][data-dashboard-card] {
+    --notice-color: var(--orchis-field-focus);
+    :is(svg, p) {
+      color: var(--notice-color);
+    }
+  }
+  [data-plugin-card-icon] img {
+    outline: 1px solid var(--orchis-workspace-divider);
+    outline-offset: 2px;
+  }
+  [data-plugin-like-button][data-liked='true'] svg {
+    color: #ffedbb;
+  }
+  [data-plugin-card-progress] {
+    background: var(--orchis-workspace-inset);
+    color: var(--orchis-field-focus);
+  }
+  [data-manage-group][data-dashboard-card] {
+    border-radius: 0;
+  }
+  [data-orchis-fallback],
+  [data-auth-page] [data-dashboard-card] {
+    background: var(--orchis-band);
+    border: 1px solid var(--orchis-workspace-divider);
+    border-image: var(--orchis-workspace-frame);
+    border-radius: 0;
+    padding: clamp(1rem, 3vw, 2rem);
+  }
+  [data-pack-heading] {
+    & > svg {
+      flex: none;
+      width: clamp(1.5rem, 4vw, 2.5rem);
+      height: auto;
+      color: var(--orchis-workspace-title);
+    }
+    & > div {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    h1 {
+      flex-wrap: wrap;
+    }
+  }
+  [data-orchis-workspace='presets'] h1,
+  [data-orchis-workspace='survey'] h1,
+  [data-orchis-workspace='packs'] h1,
+  [data-orchis-workspace='data'] h1,
+  [data-orchis-workspace='setup'] :is(h1, h2),
+  [data-orchis-fallback] h2,
+  [data-gallery-content] h2 {
+    font-family: var(--orchis-font-title);
+    color: var(--orchis-workspace-title);
+  }
+  [data-gallery-toolbar] {
+    background: var(--orchis-band);
+    border-block: 1px solid var(--orchis-workspace-divider);
+    padding: 0.5rem;
+    scrollbar-width: thin;
+  }
+  [data-gallery-content] [data-gallery-item] {
+    border-color: var(--orchis-workspace-divider);
+  }
+  [data-gallery-toolbar] + [role] {
+    border-color: var(--orchis-workspace-rule);
+  }
+
+  @media (max-width: 639px) {
+    [data-orchis-fallback] h1 {
+      font-size: min(39vw, 9.375rem);
+    }
+    [data-orchis-workspace='data'] div:has(> h1 + [role='tablist']) {
+      flex-wrap: wrap;
+      gap: 0.75rem;
+
+      & > h1 {
+        flex-shrink: 0;
+      }
+      & > [role='tablist'] {
+        max-width: 100%;
+        overflow-x: auto;
+      }
+    }
+    [data-gallery-toolbar] {
+      scroll-snap-type: x proximity;
+    }
+    [data-gallery-toolbar] > * {
+      scroll-snap-align: start;
+    }
+    [data-agent-permission] > div:last-child {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+      & > button {
+        white-space: normal;
+        height: auto;
+        min-height: 2rem;
+        padding-block: 0.35rem;
+      }
+    }
+    [data-mobile-emoji-toolbar] [data-mobile-pill-nav],
+    [data-config-section-navigation] [data-mobile-pill-nav] {
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+    [data-config-section-navigation] [data-pill-nav] {
+      min-width: 0;
+    }
+    [data-model-batch] [data-dashboard-dialog-footer] > div {
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+    [data-model-batch] [data-dashboard-dialog-footer] button {
+      min-width: 0;
+      flex: 1;
+    }
+    [data-dashboard-dialog-content][data-dashboard-dialog-side='center'] {
+      border-top: 1px solid var(--orchis-workspace-rule);
+      border-start-start-radius: 3px;
+      border-start-end-radius: 3px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    :is(
+      [data-sortable-cards] > button,
+      [data-pill-nav] > button,
+      [data-prompt-file],
+      [data-library-row],
+      [data-mobile-chat-row]
+    ) {
+      transition-property: color, background-color, box-shadow, border-color;
+      transition-duration: 150ms;
+    }
+  }
+}

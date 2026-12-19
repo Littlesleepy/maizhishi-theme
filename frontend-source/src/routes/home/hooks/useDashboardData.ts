@@ -13,18 +13,18 @@ import { DEFAULT_TIME_RANGE, type DashboardData } from '../types'
 const DASHBOARD_DATA_CACHE_TTL = 5 * 60_000
 
 // 按 hours 维度的模块级缓存（跨组件实例存活，支持 stale-while-revalidate）。
-const dashboardDataCache = new Map<number, { timestamp: number; data: DashboardData }>()
+const dashboardDataCache = new Map<string, { timestamp: number; data: DashboardData }>()
 
-function getCachedDashboardData(hours: number): DashboardData | null {
-  const cached = dashboardDataCache.get(hours)
+function getCachedDashboardData(scope: string, hours: number): DashboardData | null {
+  const cached = dashboardDataCache.get(scope + ':' + hours)
   if (!cached || Date.now() - cached.timestamp > DASHBOARD_DATA_CACHE_TTL) {
     return null
   }
   return cached.data
 }
 
-function getStaleDashboardData(hours: number): DashboardData | null {
-  return dashboardDataCache.get(hours)?.data ?? null
+function getStaleDashboardData(scope: string, hours: number): DashboardData | null {
+  return dashboardDataCache.get(scope + ':' + hours)?.data ?? null
 }
 
 function getDashboardErrorMessage(error: unknown): string {
@@ -34,9 +34,10 @@ function getDashboardErrorMessage(error: unknown): string {
   return '仪表盘数据加载失败，请稍后重试'
 }
 
-export function useDashboardData() {
+export function useDashboardData(scope = '') {
   const initialDashboardData =
-    getCachedDashboardData(DEFAULT_TIME_RANGE) ?? getStaleDashboardData(DEFAULT_TIME_RANGE)
+    getCachedDashboardData(scope, DEFAULT_TIME_RANGE) ??
+    getStaleDashboardData(scope, DEFAULT_TIME_RANGE)
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(initialDashboardData)
   const [loading, setLoading] = useState(!initialDashboardData)
   const [loadingProgress, setLoadingProgress] = useState(0)
@@ -68,7 +69,7 @@ export function useDashboardData() {
       setError(null)
 
       try {
-        const cachedData = force ? null : getCachedDashboardData(requestedTimeRange)
+        const cachedData = force ? null : getCachedDashboardData(scope, requestedTimeRange)
         if (cachedData) {
           setDashboardData(cachedData)
           setLoading(false)
@@ -76,7 +77,7 @@ export function useDashboardData() {
           return
         }
 
-        const staleData = getStaleDashboardData(requestedTimeRange)
+        const staleData = getStaleDashboardData(scope, requestedTimeRange)
         if (staleData) {
           setDashboardData(staleData)
           setLoading(false)
@@ -93,7 +94,7 @@ export function useDashboardData() {
         if (!isMountedRef.current || requestId !== latestRequestIdRef.current) {
           return
         }
-        dashboardDataCache.set(requestedTimeRange, {
+        dashboardDataCache.set(scope + ':' + requestedTimeRange, {
           timestamp: Date.now(),
           data,
         })
@@ -110,15 +111,8 @@ export function useDashboardData() {
         setLoadingProgress(100)
       }
     },
-    [timeRangeState]
+    [scope, timeRangeState]
   )
-
-  // 首页刷新时保留各统计卡当前的时间范围。
-  useEffect(() => {
-    const refresh = () => { void fetchDashboardData(true) }
-    window.addEventListener('maibot:dashboard-refresh', refresh)
-    return () => window.removeEventListener('maibot:dashboard-refresh', refresh)
-  }, [fetchDashboardData])
 
   // 伪加载进度条效果。
   useEffect(() => {

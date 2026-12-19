@@ -1,1 +1,1 @@
-maibot-plugin-sdk==2.22.1
+maibot-plugin-sdk==2.24.0

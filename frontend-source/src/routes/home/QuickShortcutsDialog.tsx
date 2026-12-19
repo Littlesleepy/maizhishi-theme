@@ -5,13 +5,22 @@ import { OrchisGameIcon } from '@/components/orchis/OrchisGameIcon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 
 import type { useQuickShortcuts } from './hooks/useQuickShortcuts'
 
-type ShortcutDialogState = Pick<ReturnType<typeof useQuickShortcuts>,
-  'quickShortcutIds'
+type ShortcutDialogState = Pick<
+  ReturnType<typeof useQuickShortcuts>,
+  | 'quickShortcutIds'
   | 'quickShortcutDialogOpen'
   | 'setQuickShortcutDialogOpen'
   | 'quickShortcutSearch'
@@ -22,7 +31,13 @@ type ShortcutDialogState = Pick<ReturnType<typeof useQuickShortcuts>,
   | 'resetQuickShortcuts'
 >
 
-export function QuickShortcutsDialog({ shortcuts, orchis = false }: { shortcuts: ShortcutDialogState; orchis?: boolean }) {
+export function QuickShortcutsDialog({
+  shortcuts,
+  orchis = false,
+}: {
+  shortcuts: ShortcutDialogState
+  orchis?: boolean
+}) {
   const { t } = useTranslation()
   const {
     quickShortcutIds,
@@ -64,13 +79,18 @@ export function QuickShortcutsDialog({ shortcuts, orchis = false }: { shortcuts:
                       id={checkboxId}
                       className="mt-0.5"
                       checked={checked}
-                      onCheckedChange={(value) =>
-                        toggleQuickShortcut(shortcut.id, value === true)
-                      }
+                      onCheckedChange={(value) => toggleQuickShortcut(shortcut.id, value === true)}
                     />
                     {orchis ? (
-                      <OrchisGameIcon name={shortcut.id} href={shortcut.href} fallback={Icon} className="mt-0.5 h-4 w-4 shrink-0" />
-                    ) : <Icon className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />}
+                      <OrchisGameIcon
+                        name={shortcut.id}
+                        href={shortcut.href}
+                        fallback={Icon}
+                        className="mt-0.5 h-4 w-4 shrink-0"
+                      />
+                    ) : (
+                      <Icon className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
+                    )}
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{shortcut.label}</span>

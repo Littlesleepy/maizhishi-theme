@@ -182,17 +182,25 @@ describe('useBotStatus', () => {
 
   it('刷新失败后跨布局保留未知状态和上次成功时间，重试成功后清除失败标记', async () => {
     const useStatus = await loadUseBotStatus()
-    backendGetMock.mockResolvedValueOnce(createBotStatus()).mockRejectedValueOnce(new Error('offline'))
+    backendGetMock
+      .mockResolvedValueOnce(createBotStatus())
+      .mockRejectedValueOnce(new Error('offline'))
     const first = renderHook(useStatus)
-    await act(async () => { await first.result.current.fetchBotStatus() })
+    await act(async () => {
+      await first.result.current.fetchBotStatus()
+    })
     const previousTime = first.result.current.botStatusUpdatedAt
-    await act(async () => { await first.result.current.fetchBotStatus(true) })
+    await act(async () => {
+      await first.result.current.fetchBotStatus(true)
+    })
     first.unmount()
     const second = renderHook(useStatus)
     expect(second.result.current.botStatusRequestFailed).toBe(true)
     expect(second.result.current.botStatusUpdatedAt).toBe(previousTime)
     backendGetMock.mockResolvedValueOnce(createBotStatus({ running: false }))
-    await act(async () => { await second.result.current.fetchBotStatus() })
+    await act(async () => {
+      await second.result.current.fetchBotStatus()
+    })
     expect(second.result.current.botStatusRequestFailed).toBe(false)
     expect(second.result.current.botStatus?.running).toBe(false)
   })
@@ -402,4 +410,17 @@ describe('useBotStatus', () => {
     })
     expect(backendGetMock).not.toHaveBeenCalled()
   })
+})
+
+it('切换 Bot 时不复用另一个 Bot 的状态', async () => {
+  const useBotStatus = await loadUseBotStatus()
+  backendGetMock.mockResolvedValueOnce(createBotStatus({ uptime: 420 }))
+  const a = renderHook(() => useBotStatus('a'))
+  await act(() => a.result.current.fetchBotStatus(true))
+  expect(a.result.current.botStatus?.uptime).toBe(420)
+  a.unmount()
+  const b = renderHook(() => useBotStatus('b'))
+  expect(b.result.current.botStatus).toBeNull()
+  expect(b.result.current.botStatusUpdatedAt).toBeNull()
+  b.unmount()
 })

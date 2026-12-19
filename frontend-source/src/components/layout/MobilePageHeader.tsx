@@ -4,10 +4,8 @@ import type { ReactNode } from 'react'
 
 import { cn } from '@/lib/utils'
 import { MOBILE_GLASS_CLASS } from './mobile-glass'
-import '@/components/orchis/workbench/workbench.css'
 
 interface MobilePageHeaderProps {
-  skin?: 'maizhishi'
   /** 不传标题时只显示返回与操作栏，供自带标题的页面使用。 */
   title?: ReactNode
   /** 标题上方的一行小字，例如首页的日期 */
@@ -27,7 +25,6 @@ interface MobilePageHeaderProps {
  * 千禧风格下由 millennium.css 画成像素字丝印与键帽。桌面端不显示。
  */
 export function MobilePageHeader({
-  skin,
   title,
   eyebrow,
   trailing,
@@ -36,11 +33,10 @@ export function MobilePageHeader({
   className,
   children,
 }: MobilePageHeaderProps) {
-
   return (
     <header
       data-mobile-page-header="true"
-      className={cn('flex flex-col gap-3 px-1 lg:hidden', skin && 'mzs-workbench mzs-mobile-settings-header', className)}
+      className={cn('flex flex-col gap-3 px-1 lg:hidden', className)}
     >
       {back && (
         <div className="flex items-center justify-between gap-3">
@@ -48,7 +44,7 @@ export function MobilePageHeader({
             to={back.to}
             aria-label={back.label}
             data-mobile-page-back="true"
-            className={skin ? 'mzs-mobile-settings-back' : cn(
+            className={cn(
               'text-foreground flex h-11 w-11 items-center justify-center rounded-full',
               MOBILE_GLASS_CLASS
             )}
@@ -66,8 +62,8 @@ export function MobilePageHeader({
             )}
             {title && (
               <h1
-                data-mobile-large-title={skin ? undefined : 'true'}
-                className={skin ? 'mzs-mobile-settings-title' : 'truncate text-[34px] leading-tight font-bold'}
+                data-mobile-large-title="true"
+                className="truncate text-[34px] leading-tight font-bold"
               >
                 {title}
               </h1>

@@ -1,7 +1,4 @@
-import { useContext, useEffect, useRef, type ReactNode, type RefObject } from 'react'
-
-import { ThemeProviderContext } from '@/lib/theme-context'
-import { OrchisEvolutionButton } from './OrchisEvolutionButton'
+import { useEffect, type ReactNode, type RefObject } from 'react'
 
 const assets = '/themes/orchis/native/assets'
 
@@ -10,7 +7,13 @@ const assets = '/themes/orchis/native/assets'
 const frameSlices = {
   top: ['40 24 60 92', '100 24 109 92', '209 24 182 92', '391 24 109 92', '500 24 60 92'],
   middle: ['40 116 7 454', '553 116 7 454'],
-  bottom: ['40 570 140 162', '179 570 1 162', '180 570 240 162', '420 570 1 162', '420 570 140 162'],
+  bottom: [
+    '40 570 140 162',
+    '179 570 1 162',
+    '180 570 240 162',
+    '420 570 1 162',
+    '420 570 140 162',
+  ],
 }
 
 function ObservationFrame() {
@@ -18,7 +21,7 @@ function ObservationFrame() {
     <div className="orchis-observation-frame" aria-hidden="true">
       {Object.entries(frameSlices).map(([row, slices]) => (
         <div key={row} data-frame-row={row}>
-          {slices.map(viewBox => (
+          {slices.map((viewBox) => (
             <svg key={viewBox} viewBox={viewBox} preserveAspectRatio="none" focusable="false">
               <image href={`${assets}/hd/ui_card_base_card_frame.png`} width="600" height="760" />
             </svg>
@@ -34,7 +37,6 @@ export function OrchisObservationHero({
   heroRef,
   status,
   actions,
-  evolution,
   portraitHidden,
 }: {
   theme: 'light' | 'dark'
@@ -42,21 +44,22 @@ export function OrchisObservationHero({
   status?: ReactNode
   actions: ReactNode
   portraitHidden?: boolean
-  evolution?: ReactNode
 }) {
   const evolved = theme === 'dark'
   useEffect(
     () => () => {
       window.dispatchEvent(new Event('orchis:hero-unmounted'))
     },
-    []
+    [portraitHidden]
   )
 
   if (portraitHidden) {
-    return <section className="orchis-observation-standalone" ref={heroRef}>
-      {status}
-      <footer className="orchis-observation-actions">{actions}</footer>
-    </section>
+    return (
+      <section className="orchis-observation-standalone" ref={heroRef}>
+        {status}
+        <footer className="orchis-observation-actions">{actions}</footer>
+      </section>
+    )
   }
 
   return (
@@ -78,24 +81,18 @@ export function OrchisObservationHero({
       <div className="orchis-observation-scene">
         <div className="orchis-observation-caption">
           <small>SHADOWVERSE · WORLDS BEYOND</small>
-          <h2>循着银线，<br />与你再次相逢</h2>
+          <h2>
+            循着银线，
+            <br />
+            与你再次相逢
+          </h2>
           <span>ORCHIS</span>
           {status}
         </div>
         <small className="orchis-observation-credit">© Cygames, Inc.</small>
       </div>
       <footer className="orchis-observation-actions">{actions}</footer>
-      {evolution}
       <ObservationFrame />
     </section>
   )
-}
-
-export function OrchisCompactObservationHero({ status, actions }: { status?: ReactNode; actions?: ReactNode }) {
-  const ref = useRef<HTMLElement>(null)
-  const { resolvedTheme } = useContext(ThemeProviderContext)
-  return <div data-orchis-compact-observation="true">
-    <OrchisObservationHero theme={resolvedTheme} heroRef={ref} status={status} actions={<div className="orchis-status-actions">{actions}</div>}
-      evolution={<OrchisEvolutionButton displayContainer={ref} className="orchis-hero-evolution" />} />
-  </div>
 }

@@ -1,1 +1,1 @@
-"""Isolated frontend-patch feasibility prototype."""
+"""Version-pinned MaiBot Dashboard theme installer."""

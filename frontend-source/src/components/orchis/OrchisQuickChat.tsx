@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Send } from 'lucide-react'
-import { NativeHomeContext } from './OrchisNativeCards'
+import { ChatDraftContext } from './chat-draft'
 import { OrchisFrame, OrchisIcon } from './OrchisPrimitives'
 import { chatWsClient } from '@/lib/chat-ws-client'
 import { getStoredUserName, INTERNAL_CHAT_USER_ID } from '@/routes/chat/utils'
@@ -17,7 +17,7 @@ export function OrchisQuickChat({ embedded = false }: { embedded?: boolean } = {
   const [botName, setBotName] = useState('麦麦')
   const [messages, setMessages] = useState<PreviewMessage[]>([])
   const [connected, setConnected] = useState(false)
-  const shared = useContext(NativeHomeContext)
+  const shared = useContext(ChatDraftContext)
   const [localBusy, setLocalBusy] = useState(false)
   const busy = shared?.chatPending ?? localBusy
   const setBusy = shared?.setChatPending ?? setLocalBusy

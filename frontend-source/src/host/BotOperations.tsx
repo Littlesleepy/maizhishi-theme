@@ -1,9 +1,9 @@
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { WorkbenchButton as Button } from '@/components/orchis/workbench/WorkbenchControls'
-import { WorkbenchInput as Input } from '@/components/orchis/workbench/WorkbenchControls'
-import { WorkbenchDataPanel as DataPanel } from '@/components/orchis/workbench/WorkbenchSettings'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { DataPanel } from '@/components/ui/surface'
 
 import { archiveHostBot, cloneHostBot, type HostBot, renameHostBot } from './api'
 
@@ -42,7 +42,9 @@ export function BotOperations({
   return (
     <div className="space-y-2.5 pt-0.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {leadingActions && <div className="flex flex-wrap items-center gap-1.5">{leadingActions}</div>}
+        {leadingActions && (
+          <div className="flex flex-wrap items-center gap-1.5">{leadingActions}</div>
+        )}
         <div className="flex flex-wrap items-center gap-1.5">
           {(['rename', 'clone', 'archive'] as const).map((value) => (
             <Button

@@ -1,50 +1,20 @@
-# 安装、更新与卸载
+# 安装与恢复
+
+安装包 `maizhishi-theme-0.3.0.zip` 适配 MaiBot 1.4.11、Plugin SDK 2.24.0、Dashboard 1.10.11。安装和切换方式见 [使用说明](../README.md)。
 
 ## 安装前
 
-确认 [兼容范围](COMPATIBILITY.md)。宿主运行用户须能写入实际 Dashboard 的 `dist` 目录及其上一级包目录。由实例维护者为该用户配置所需目录权限。
+备份宿主和各 Bot 工作目录。旧版插件需在旧宿主中禁用并确认已还原后再更新。使用官方 Python 包提供的 Dashboard，关闭本地前端覆盖。多个 Bot 共享一套 Dashboard，只在一个 Bot 上启用插件。安装 ZIP 后检查启用状态，如宿主提示重启，重启对应测试 Bot 并刷新浏览器。若使用其他浏览器，请重新选择麦之诗。
 
-市场版本尚未同步时，使用项目提供的完整 ZIP，或按 [构建说明](BUILDING.md) 从完整项目打包。ZIP 内须包含 `payload/`，仅有 Python 文件不能显示主题。
+## 回退
 
-## 安装和选择
+先在插件扩展中禁用麦之诗。确认刷新后只有三个内置风格，再删除插件。ZIP 覆盖只替换插件目录，不能代替还原外部静态文件。不要删除插件数据或覆盖原备份。若宿主异常退出，可先用同一个 Bot 和同一版本的安装包重新加载，再禁用。
 
-1. 打开 **插件扩展 → 更多操作 → 从 ZIP 安装插件**，选择安装包。
-2. 等待上传和安装完成，按宿主提示重启或启用插件。若显示“尚未加载”，使用宿主提供的重启操作。
-3. 刷新已打开的 WebUI 标签页。
-4. 进入 **WEBUI设置 → 外观 → 界面风格 → 麦之诗**。
+若仍未还原，停止共用这套 Dashboard 的宿主与 Bot，保留现场。使用同一 Python 环境、对应版本的插件源码和原始私有数据目录。先确认 `patch-state.json` 的 target 与 `get_dist_path()` 完全一致，目录中保留 originals。从插件根目录执行以下 PowerShell 命令，将示例路径改为包含该记录的目录。
 
-插件列表名称为“麦之诗(界面风格)”，主题选择项名称为“麦之诗”。选择第四主题只保存在当前浏览器；更换浏览器后需重新选择。
-
-## 正常禁用和卸载
-
-在插件扩展中禁用插件，等待卸载钩子完成，再刷新页面。原三个主题恢复。随后可使用宿主卸载插件。
-
-宿主正常关闭也会执行还原，重新启动时启用的插件会再次安装。不要在插件仍加载时直接删除插件目录或私有数据目录。
-
-## 更新
-
-当前验证的是受控的“禁用/还原 → 更换 ZIP → 再加载”更新流程，尚未验证市场一键升级。
-
-1. 禁用旧插件，刷新并确认恢复原三个主题。
-2. 在宿主提供的卸载、ZIP 安装入口更换版本，保留旧版本私有备份直到确认还原完成。
-3. 重启或启用新插件，刷新页面并重新确认第四主题。
-
-不要在 active 状态直接替换 `payload/`。正式 ID 为 `github.littlesleepy.maizhishi-theme`，旧本地测试 ID 为 `local.maizhishi-theme`；两者使用不同私有备份目录。先禁用并确认还原，再完整卸载本地版本，之后安装正式版本，不迁移或覆盖原备份。
-
-## 异常恢复
-
-未完成的安装或还原会在下次加载时先恢复，再重新安装。若日志报告文件冲突、备份损坏或未知指纹，应停止并保留现场；不要手工改指纹来强行安装。
-
-需要手动恢复时，先停止对应 MaiBot 实例，在仍保留的插件目录执行：
-
-```sh
-python -m maizhishi_patch recover --static-root "<实际Dashboard/dist>" --data-dir "<实例data/plugins/github.littlesleepy.maizhishi-theme/frontend-patch>"
+```powershell
+$dist = python -c "from maibot_dashboard import get_dist_path; print(get_dist_path())"
+python -m maizhishi_patch recover --static-root "$dist" --data-dir "原始插件数据目录/frontend-patch"
 ```
 
-使用宿主同一 Python 环境定位 Dashboard：
-
-```sh
-python -c "from maibot_dashboard import get_dist_path; print(get_dist_path())"
-```
-
-`--data-dir` 必须指向原安装产生的、包含 `patch-state.json` 的私有备份目录；实际位置以宿主插件数据目录为准。恢复旧本地测试版时，仍使用旧 ID 对应的 `data/plugins/local.maizhishi-theme/frontend-patch`，不能替换成新 ID 目录。恢复成功并确认页面正常后再处理旧备份。强制退出可能留下 `.maizhishi-*` 临时文件，工具不会删除无法核验的文件。
+恢复只处理该安装记录中的文件，先恢复首页再移除自有资源。若检测到他人改写、备份损坏或许可不足，请保留记录和原文件，排查原因后再试。不要强制覆盖。

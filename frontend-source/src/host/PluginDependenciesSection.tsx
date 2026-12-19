@@ -3,8 +3,15 @@ import { Loader2, PackageSearch, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { WorkbenchButton as Button } from '@/components/orchis/workbench/WorkbenchControls'
-import { WorkbenchCard as Card, WorkbenchCardContent as CardContent, WorkbenchCardDescription as CardDescription, WorkbenchCardFooter as CardFooter, WorkbenchCardHeader as CardHeader, WorkbenchCardTitle as CardTitle } from '@/components/orchis/workbench/Workbench'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 
 import { getPluginDependencies, installPluginDependencies } from './api'
 import type { PluginDependencyReport } from './api'

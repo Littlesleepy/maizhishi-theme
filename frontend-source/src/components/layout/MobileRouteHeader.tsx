@@ -1,8 +1,13 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { useTheme } from '@/components/use-theme'
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 import { MOBILE_EXTRA_MANAGE_SECTIONS } from './mobile-manage-sections'
 import { MobilePageHeader } from './MobilePageHeader'
@@ -52,7 +57,6 @@ export function MobileRouteHeader({
   titleOverride = null,
 }: MobileRouteHeaderProps) {
   const { t } = useTranslation()
-  const { themeConfig } = useTheme()
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   if (SELF_HEADED_PATHS.has(pathname)) return null
@@ -63,7 +67,6 @@ export function MobileRouteHeader({
     // 「我的」从首页头像进入，返回首页
     return (
       <MobilePageHeader
-        skin={themeConfig.dashboardStyle === 'orchis' ? 'maizhishi' : undefined}
         title={t('sidebar.menu.settings')}
         back={{ to: '/', label: t('mobileNav.backHome') }}
         className="px-4 pt-3 pb-2"
@@ -75,12 +78,17 @@ export function MobileRouteHeader({
   const fromChat = tab === 'chat'
   const fromExtension = pathname.startsWith('/extensions/')
   const extensionPages = fromExtension
-    ? menuSections.find((section) => section.items.some((item) => item.path === pathname))?.items ?? []
+    ? (menuSections.find((section) => section.items.some((item) => item.path === pathname))
+        ?.items ?? [])
     : []
   const title =
     titleOverride ??
     findMenuLabel([...menuSections, ...MOBILE_EXTRA_MANAGE_SECTIONS], pathname, t) ??
-    (fromChat ? t('sidebar.menu.maisakaMonitor') : fromExtension ? t('sidebar.menu.pluginConfig') : null)
+    (fromChat
+      ? t('sidebar.menu.maisakaMonitor')
+      : fromExtension
+        ? t('sidebar.menu.pluginConfig')
+        : null)
   if (!title) return null
   return (
     <MobilePageHeader
@@ -94,7 +102,7 @@ export function MobileRouteHeader({
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2.5">
           {extensionPages.length > 1 && (
             <Select value={pathname} onValueChange={(path) => void navigate({ to: path })}>
-              <SelectTrigger className="min-w-0 max-w-64 flex-1" aria-label="切换插件页面">
+              <SelectTrigger className="max-w-64 min-w-0 flex-1" aria-label="切换插件页面">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -106,7 +114,11 @@ export function MobileRouteHeader({
               </SelectContent>
             </Select>
           )}
-          <div ref={actionsRef} data-mobile-header-actions="true" className="flex shrink-0 gap-2.5" />
+          <div
+            ref={actionsRef}
+            data-mobile-header-actions="true"
+            className="flex shrink-0 gap-2.5"
+          />
         </div>
       }
       className="px-4 pt-3 pb-2"

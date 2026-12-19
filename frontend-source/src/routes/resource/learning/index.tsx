@@ -4,7 +4,6 @@ import type { ReactNode } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { BookOpenText, MessageSquareText, Plus, Smile } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { OrchisResourceHeading, OrchisResourceIcon } from '@/components/orchis/OrchisResourceHeading'
 
 import { Button } from '@/components/ui/button'
 import { DashboardFolderTab, DashboardFolderTabBar } from '@/components/ui/dashboard-tabs'
@@ -31,13 +30,21 @@ export function LearningPage() {
   const navigate = useNavigate()
   const isMobile = useMediaQuery('(max-width: 1023.98px)')
   const [importOpen, setImportOpen] = useState(false)
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const addLabel = tab === 'emoji' ? '上传表情包' : '添加学习内容'
   const expressionCreate = useRef<LearningCreateHandle>(null)
   const jargonCreate = useRef<LearningCreateHandle>(null)
   // 新增和导入共用一个入口，放在标签行最右侧，三个页签都看得到。
   const importButton = (
-    <Button size="sm" onClick={() => setImportOpen(true)} title="新增或导入表达方式、黑话和表情包">
+    <Button
+      size="sm"
+      data-learning-create="true"
+      aria-label={addLabel}
+      onClick={() => (tab === 'emoji' ? setUploadOpen(true) : setImportOpen(true))}
+      title={addLabel}
+    >
       <Plus className="h-4 w-4" />
-      添加学习内容
+      <span>{addLabel}</span>
     </Button>
   )
   const createKind = tab === 'expression' || tab === 'jargon' ? tab : null
@@ -60,6 +67,7 @@ export function LearningPage() {
     : (summary) => (
         <DashboardFolderTabBar
           size="large"
+          data-learning-tabs="true"
           aria-label={t('sidebar.menu.learning')}
           trailing={
             <>
@@ -70,24 +78,22 @@ export function LearningPage() {
         >
           <DashboardFolderTab
             value="expression"
-            icon={<OrchisResourceIcon name="learning:expression" fallback={MessageSquareText} />}
+            icon={<MessageSquareText />}
             description="情境与风格"
           >
             {t('sidebar.menu.expressionManagement')}
           </DashboardFolderTab>
-          <DashboardFolderTab value="jargon" icon={<OrchisResourceIcon name="learning:jargon" fallback={BookOpenText} />} description="词条与释义">
+          <DashboardFolderTab value="jargon" icon={<BookOpenText />} description="词条与释义">
             {t('sidebar.menu.slangManagement')}
           </DashboardFolderTab>
-          <DashboardFolderTab value="emoji" icon={<OrchisResourceIcon name="learning:emoji" fallback={Smile} />} description="图片与描述">
+          <DashboardFolderTab value="emoji" icon={<Smile />} description="图片与描述">
             {t('sidebar.menu.emojiManagement')}
           </DashboardFolderTab>
         </DashboardFolderTabBar>
       )
 
   return (
-    <Tabs
-      data-orchis-workspace="learning"
-      data-orchis-resource="learning"
+    <Tabs data-orchis-workspace="learning" data-orchis-resource="learning"
       value={tab}
       onValueChange={(value) => {
         if (value !== 'expression' && value !== 'jargon' && value !== 'emoji') {
@@ -100,10 +106,9 @@ export function LearningPage() {
       }}
       className="flex h-full min-h-0 flex-col overflow-hidden"
     >
-      <OrchisResourceHeading title={t('sidebar.menu.learning')} icon="/resource/learning" />
       {/* 手机页签独立于各业务页头，审核子视图和表情包网格中也能切换。 */}
       {isMobile && (
-        <div className="flex shrink-0 items-center gap-2 overflow-x-auto px-3 pt-3 sm:px-4">
+        <div data-learning-mobile-tabs="true" className="flex shrink-0 items-center gap-2 overflow-x-auto px-3 pt-3 sm:px-4">
           {mobileHeader}
           <div className="ml-auto shrink-0">{importButton}</div>
         </div>
@@ -118,7 +123,11 @@ export function LearningPage() {
         value="emoji"
         className="mt-0 min-h-0 flex-1 overflow-hidden max-lg:overflow-y-auto"
       >
-        <EmojiManagementPage browserTabs={folderTabs} />
+        <EmojiManagementPage
+          browserTabs={folderTabs}
+          uploadOpen={uploadOpen}
+          onUploadOpenChange={setUploadOpen}
+        />
       </TabsContent>
       <LearningImportDialog
         open={importOpen}

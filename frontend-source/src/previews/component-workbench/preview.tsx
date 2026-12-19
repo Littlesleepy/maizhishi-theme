@@ -3,11 +3,15 @@ import { createRoot } from 'react-dom/client'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router'
 
 import '@/dashboard-styles'
 import './preview.css'
-import { WorkbenchProvider } from '@/components/orchis/workbench/Workbench'
 import { AnnouncerProvider } from '@/components/ui/announcer'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { installMillenniumIconStyle } from '@/components/ui/millennium-icon-set'
@@ -23,7 +27,8 @@ import { readLocation } from './location'
 
 const initial = readLocation(window.location.search)
 const example = getExample(initial.item)
-const state = example?.states.find(candidate => candidate.id === initial.state) ?? example?.states[0]
+const state =
+  example?.states.find((candidate) => candidate.id === initial.state) ?? example?.states[0]
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 })
@@ -49,7 +54,10 @@ function Sandbox() {
   const [mode, setMode] = useState(initial.mode)
   const [themeConfig, setConfig] = useState(() => makeConfig(initial.style))
   const [animations, setAnimations] = useState(true)
-  useLayoutEffect(() => applyDashboardAppearance(themeConfig, mode, 'departure', 'default'), [themeConfig, mode])
+  useLayoutEffect(
+    () => applyDashboardAppearance(themeConfig, mode, 'departure', 'default'),
+    [themeConfig, mode]
+  )
   useLayoutEffect(() => {
     document.documentElement.classList.toggle('no-animations', !animations)
   }, [animations])
@@ -57,19 +65,34 @@ function Sandbox() {
     theme: mode,
     resolvedTheme: mode,
     themeConfig,
-    setTheme: value => setMode(value === 'dark' ? 'dark' : 'light'),
-    updateThemeConfig: partial => setConfig(current => ({ ...current, ...partial })),
-    resetTheme: () => { setMode(initial.mode); setConfig(makeConfig(initial.style)) },
+    setTheme: (value) => setMode(value === 'dark' ? 'dark' : 'light'),
+    updateThemeConfig: (partial) => setConfig((current) => ({ ...current, ...partial })),
+    resetTheme: () => {
+      setMode(initial.mode)
+      setConfig(makeConfig(initial.style))
+    },
   }
   const Example = state?.render
   return (
     <ThemeProviderContext value={theme}>
-      <AnimationContext value={{ enableAnimations: animations, setEnableAnimations: setAnimations }}>
-        <WorkbenchProvider value={themeConfig.dashboardStyle === 'orchis'}>
-          <main className="min-h-dvh min-w-0 px-4 py-5 sm:px-7 sm:py-7" data-workbench-preview={example?.id}>
-            {Example ? <Example /> : <p role="status">找不到这个组件。<a className="underline" href="./component-workbench.html">返回组件目录</a></p>}
-          </main>
-        </WorkbenchProvider>
+      <AnimationContext
+        value={{ enableAnimations: animations, setEnableAnimations: setAnimations }}
+      >
+        <main
+          className="min-h-dvh min-w-0 px-4 py-5 sm:px-7 sm:py-7"
+          data-workbench-preview={example?.id}
+        >
+          {Example ? (
+            <Example />
+          ) : (
+            <p role="status">
+              找不到这个组件。
+              <a className="underline" href="./component-workbench.html">
+                返回组件目录
+              </a>
+            </p>
+          )}
+        </main>
         <Toaster />
       </AnimationContext>
     </ThemeProviderContext>
@@ -94,5 +117,5 @@ createRoot(document.getElementById('root')!).render(
         </QueryClientProvider>
       </I18nextProvider>
     </ErrorBoundary>
-  </StrictMode>,
+  </StrictMode>
 )

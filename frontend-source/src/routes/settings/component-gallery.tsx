@@ -1,12 +1,17 @@
 import { useState, type ReactNode } from 'react'
-
 import { useTheme } from '@/components/use-theme'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { SwitchField } from '@/components/ui/switch'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { ComponentGalleryCanvas } from './component-gallery-canvas'
-import { publicComponentExamples } from './component-gallery-examples'
+import { publicComponentExamples as allExamples } from './component-gallery-examples'
 
 const categories = ['基础', '表单', '布局', '浮层', '反馈', '图表', '图标', '无障碍', '辅助模块']
 
@@ -16,7 +21,7 @@ export default function ComponentGallery({ heading }: { heading?: ReactNode }) {
   const [category, setCategory] = useState('全部')
   const [showInfo, setShowInfo] = useState(false)
   const normalizedQuery = query.trim().toLowerCase()
-  const filtered = publicComponentExamples.filter(
+  const filtered = allExamples.filter(
     (example) =>
       (category === '全部' || example.category === category) &&
       `${example.name} ${example.description} ${example.file}`
@@ -34,7 +39,7 @@ export default function ComponentGallery({ heading }: { heading?: ReactNode }) {
       toolbar={
         <>
           {heading}
-          <div role="group" aria-label="界面风格" className="flex items-center gap-1">
+          <div role="group" aria-label="界面风格" className="flex flex-wrap items-center gap-1">
             {(
               [
                 { value: 'modern', label: '现代' },
@@ -88,7 +93,7 @@ export default function ComponentGallery({ heading }: { heading?: ReactNode }) {
             role="status"
             aria-label="组件数量"
           >
-            {filtered.length}/{publicComponentExamples.length}
+            {filtered.length}/{allExamples.length}
           </span>
           {filtered.length === 0 && (
             <>
@@ -125,7 +130,7 @@ export default function ComponentGallery({ heading }: { heading?: ReactNode }) {
           >
             {group.examples.map((example) => (
               <section
-                key={example.file}
+                key={example.name}
                 data-gallery-item
                 aria-label={example.name}
                 className="mb-4 inline-block w-full break-inside-avoid align-top"

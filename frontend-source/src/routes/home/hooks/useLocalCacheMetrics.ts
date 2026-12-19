@@ -10,19 +10,10 @@ import { getLocalCacheStats, type LocalCacheStats } from '@/lib/system-api'
 const LOCAL_CACHE_STATS_CACHE_TTL = 15 * 60_000
 
 // 模块级缓存（跨组件实例存活）
-let localCacheStatsCache: { timestamp: number; data: LocalCacheStats } | null = null
+const statsByBot = new Map<string, { timestamp: number; data: LocalCacheStats }>()
 
-function getCachedLocalCacheStats(): LocalCacheStats | null {
-  if (
-    !localCacheStatsCache ||
-    Date.now() - localCacheStatsCache.timestamp > LOCAL_CACHE_STATS_CACHE_TTL
-  ) {
-    return null
-  }
-  return localCacheStatsCache.data
-}
-
-export function useLocalCacheMetrics() {
+export function useLocalCacheMetrics(scope = '') {
+  const localCacheStatsCache = statsByBot.get(scope)
   const [localCacheStats, setLocalCacheStats] = useState<LocalCacheStats | null>(
     localCacheStatsCache?.data ?? null
   )
@@ -37,48 +28,55 @@ export function useLocalCacheMetrics() {
     }
   }, [])
 
-  const fetchLocalCacheStats = useCallback(async () => {
-    const cachedStats = getCachedLocalCacheStats()
-    if (cachedStats) {
-      setLocalCacheStats(cachedStats)
-      setIsLocalCacheStatsLoading(false)
-      return
-    }
-
-    setIsLocalCacheStatsLoading(true)
-    try {
-      const stats = await getLocalCacheStats()
-      if (
-        !Array.isArray(stats?.directories) ||
-        !stats.database ||
-        !Number.isFinite(stats.database.total_size) ||
-        !Array.isArray(stats.database.files) ||
-        !Array.isArray(stats.database.tables) ||
-        !stats.directories.every(
-          (entry) =>
-            typeof entry?.key === 'string' &&
-            Number.isFinite(entry.total_size) &&
-            Number.isFinite(entry.file_count) &&
-            Number.isFinite(entry.db_records)
-        )
-      ) {
-        throw new Error('存储统计响应缺少首页所需的数据')
-      }
-      if (isMountedRef.current) {
-        localCacheStatsCache = { timestamp: Date.now(), data: stats }
-        setLocalCacheStats(stats)
-      }
-    } catch (error) {
-      console.error('获取本地存储占用失败:', error)
-      if (isMountedRef.current && !localCacheStatsCache) {
-        setLocalCacheStats(null)
-      }
-    } finally {
-      if (isMountedRef.current) {
+  const fetchLocalCacheStats = useCallback(
+    async (force = false) => {
+      const cached = statsByBot.get(scope)
+      const cachedStats =
+        !force && cached && Date.now() - cached.timestamp <= LOCAL_CACHE_STATS_CACHE_TTL
+          ? cached.data
+          : null
+      if (cachedStats) {
+        setLocalCacheStats(cachedStats)
         setIsLocalCacheStatsLoading(false)
+        return
       }
-    }
-  }, [])
+
+      setIsLocalCacheStatsLoading(true)
+      try {
+        const stats = await getLocalCacheStats()
+        if (
+          !Array.isArray(stats?.directories) ||
+          !stats.database ||
+          !Number.isFinite(stats.database.total_size) ||
+          !Array.isArray(stats.database.files) ||
+          !Array.isArray(stats.database.tables) ||
+          !stats.directories.every(
+            (entry) =>
+              typeof entry?.key === 'string' &&
+              Number.isFinite(entry.total_size) &&
+              Number.isFinite(entry.file_count) &&
+              Number.isFinite(entry.db_records)
+          )
+        ) {
+          throw new Error('存储统计响应缺少首页所需的数据')
+        }
+        if (isMountedRef.current) {
+          statsByBot.set(scope, { timestamp: Date.now(), data: stats })
+          setLocalCacheStats(stats)
+        }
+      } catch (error) {
+        console.error('获取本地存储占用失败:', error)
+        if (isMountedRef.current && !statsByBot.has(scope)) {
+          setLocalCacheStats(null)
+        }
+      } finally {
+        if (isMountedRef.current) {
+          setIsLocalCacheStatsLoading(false)
+        }
+      }
+    },
+    [scope]
+  )
 
   return {
     localCacheStats,

@@ -9,8 +9,8 @@ import zipfile
 
 
 BUILD_INPUTS = {
-    'package.json': '{"name":"source-fixture","scripts":{"build":"tsc -b && vite build"}}',
-    'package-lock.json': '{}',
+    'package.json': '{"version":"1.10.11","name":"source-fixture","scripts":{"build":"tsc -b && vite build"}}',
+    'bun.lock': '{}',
     'index.html': '<div id="root"></div>',
     'app-version.ts': 'export const dashboardVersionDefine = {}',
     'vite.config.ts': 'import { dashboardVersionDefine } from "./app-version"',
@@ -27,7 +27,7 @@ def write_build_inputs(source):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, 'utf-8')
     manifest = {name: hashlib.sha256((source / name).read_bytes()).hexdigest() for name in BUILD_INPUTS}
-    (source / 'source-manifest.json').write_text(json.dumps({'files': manifest}), 'utf-8')
+    (source / 'source-manifest.json').write_text(json.dumps({'dashboard_version': '1.10.11', 'files': manifest}), 'utf-8')
 
 
 def make_project(root):
@@ -38,9 +38,17 @@ def make_project(root):
     (root / 'tools').mkdir()
     shutil.copyfile(repo / 'tools/build_package.py', root / 'tools/build_package.py')
     write_build_inputs(root / 'frontend-source')
+    (root / 'maizhishi_patch').mkdir()
+    baseline = {'index.html': hashlib.sha256(b'official').hexdigest()}
+    pin = hashlib.sha256(json.dumps(baseline, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    (root / 'maizhishi_patch/target.json').write_text(json.dumps({
+        'version': '0.3.0', 'host': '1.4.11', 'sdk': '2.24.0', 'dashboard': '1.10.11', 'baseline_sha256': pin,
+    }), 'utf-8')
     (root / 'payload').mkdir()
     (root / 'payload/index.html').write_bytes(b'<html>fixture</html>')
     (root / 'payload/patch-manifest.json').write_text(json.dumps({
+        'dashboard_version': '1.10.11', 'baseline': baseline,
+        'source_sha256': hashlib.sha256((root / 'frontend-source/source-manifest.json').read_bytes()).hexdigest(),
         'files': {'index.html': '3ec85d118c49f07362673b7837c60410d3f39e6fa73414a7c6fcd58094f87eb4'}
     }), 'utf-8')
 
@@ -51,21 +59,28 @@ class PackageTests(unittest.TestCase):
         repo = Path(__file__).resolve().parents[1]
         with TemporaryDirectory(dir=repo / '.test-tmp') as directory:
             root = Path(directory)
-            source = root / 'frontend'
-            write_build_inputs(source)
+            make_project(root)
+            source = root / 'frontend-source'
+            shutil.copyfile(repo / 'maizhishi_patch/__main__.py', root / 'maizhishi_patch/__main__.py')
             (source / '.env.local').write_text('TEST_TOKEN=must-not-ship', 'utf-8')
             (source / 'private.pem').write_text('must-not-ship', 'utf-8')
             first = root / 'first.zip'
             second = root / 'second.zip'
-            build_archive(first, source)
-            build_archive(second, source)
+            (source / 'dist-component-workbench').mkdir()
+            (source / 'dist-component-workbench/private.json').write_text('{}')
+            with patch('tools.build_package.REPO', root):
+                build_archive(first, source)
+                build_archive(second, source)
             self.assertEqual(first.read_bytes(), second.read_bytes())
             with zipfile.ZipFile(first) as archive:
                 names = archive.namelist()
                 manifest = json.loads(archive.read('_manifest.json'))
-                self.assertEqual(manifest['host_application'], {'min_version': '1.4.3', 'max_version': '1.4.3'})
-                self.assertEqual(manifest['sdk'], {'min_version': '2.22.1', 'max_version': '2.22.1'})
-                self.assertIn({'type': 'python_package', 'name': 'maibot-dashboard', 'version_spec': '==1.10.3'}, manifest['dependencies'])
+                self.assertEqual(manifest['host_application'], {'min_version': '1.4.11', 'max_version': '1.4.11'})
+                self.assertEqual(manifest['sdk'], {'min_version': '2.24.0', 'max_version': '2.24.0'})
+                self.assertIn({'type': 'python_package', 'name': 'maibot-dashboard', 'version_spec': '==1.10.11'}, manifest['dependencies'])
+                self.assertIn('frontend-source/bun.lock', names)
+                self.assertIn('maizhishi_patch/target.json', names)
+                self.assertNotIn('frontend-source/dist-component-workbench/private.json', names)
                 self.assertIn('frontend-source/package.json', names)
                 self.assertNotIn('frontend-source/.env.local', names)
                 self.assertNotIn('frontend-source/private.pem', names)
@@ -155,6 +170,49 @@ class PackageTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'overwrite'):
                     build_package.build_archive(output, root / 'frontend-source')
             self.assertEqual(output.read_bytes(), original)
+
+    def test_release_refuses_mismatched_bindings_or_unlisted_payload(self):
+        from tools import build_package
+        repo = Path(__file__).resolve().parents[1]
+        for name, mutation in [
+            ('requirements.txt', lambda p: p.write_text('maibot-plugin-sdk==2.22.1')),
+            ('_manifest.json', lambda p: p.write_text(p.read_text('utf8').replace('1.4.11','1.4.3'), 'utf8')),
+            ('maizhishi_patch/target.json', lambda p: p.write_text(p.read_text().replace('2.24.0','2.22.1'))),
+            ('payload/patch-manifest.json', lambda p: p.write_text(p.read_text().replace('1.10.11','1.10.3'))),
+            ('payload/unlisted.js', lambda p: p.write_bytes(b'unverified')),
+            ('payload/patch-manifest.json', lambda p: p.write_text(p.read_text().replace('baseline','notBaseline'))),
+            ('frontend-source/source-manifest.json', lambda p: p.write_bytes(p.read_bytes() + b' ')),
+        ]:
+            with self.subTest(name=name), TemporaryDirectory(dir=repo / '.test-tmp') as directory:
+                root = Path(directory)
+                make_project(root)
+                mutation(root / name)
+                with patch.object(build_package, 'REPO', root), self.assertRaises(ValueError):
+                    build_package.build_archive(root / 'invalid.zip')
+                self.assertFalse((root / 'invalid.zip').exists())
+
+    def test_refresh_uses_clean_wheel_and_keeps_previous_payload_on_bad_input(self):
+        from tools import build_package
+        repo = Path(__file__).resolve().parents[1]
+        with TemporaryDirectory(dir=repo / '.test-tmp') as directory:
+            root = Path(directory)
+            make_project(root)
+            dist = root / 'frontend-source/dist'
+            dist.mkdir()
+            (dist / 'index.html').write_bytes(b'new entry')
+            wheel = root / 'official.whl'
+            with zipfile.ZipFile(wheel, 'w') as z:
+                z.writestr('maibot_dashboard/dist/index.html', b'official')
+            with patch.object(build_package, 'REPO', root):
+                build_package.refresh_payload(wheel)
+                self.assertEqual((root / 'payload/index.html').read_bytes(), b'new entry')
+                build_package.build_archive(root / 'fresh.zip')
+                (dist / 'index.html').write_bytes(b'not verified')
+                with zipfile.ZipFile(wheel, 'w') as z:
+                    z.writestr('maibot_dashboard/dist/index.html', b'wrong')
+                with self.assertRaises(ValueError):
+                    build_package.refresh_payload(wheel)
+                self.assertEqual((root / 'payload/index.html').read_bytes(), b'new entry')
 
     def test_corrupt_payload_does_not_create_archive(self):
         from tools import build_package

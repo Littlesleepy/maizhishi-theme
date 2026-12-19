@@ -117,7 +117,9 @@ describe('useFeatureStatus', () => {
     getBotConfigCachedMock.mockResolvedValue({ config: null })
     getModelConfigCachedMock.mockResolvedValue({ config: [] } as never)
     const { result } = renderHook(() => useFeatureStatus())
-    await act(async () => { await result.current.fetchFeatureStatus() })
+    await act(async () => {
+      await result.current.fetchFeatureStatus()
+    })
     expect(result.current.featureStatus).toEqual({ memoryEnabled: null, visualEnabled: null })
   })
 

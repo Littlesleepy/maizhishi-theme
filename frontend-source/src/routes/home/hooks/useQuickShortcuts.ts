@@ -11,7 +11,16 @@
  *   handleRestart / isRestarting / uncheckedCount / onOpenReviewer，hook 负责编排其余全部逻辑。
  * - 插件快捷入口的纯函数 helper（id 编解码、schema 解析等）随 hook 一并下沉。
  */
-import { BookOpen, ClipboardCheck, FileText, HardDrive, MessageSquare, Puzzle, RotateCcw, Settings } from 'lucide-react'
+import {
+  BookOpen,
+  ClipboardCheck,
+  FileText,
+  HardDrive,
+  MessageSquare,
+  Puzzle,
+  RotateCcw,
+  Settings,
+} from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -56,7 +65,8 @@ const SIDEBAR_REDUNDANT_SHORTCUT_IDS = new Set([
 ])
 
 function loadQuickShortcutIds(orchis = false, legacyIds = DEFAULT_QUICK_SHORTCUT_IDS): string[] {
-  const customized = legacyIds.length !== DEFAULT_QUICK_SHORTCUT_IDS.length ||
+  const customized =
+    legacyIds.length !== DEFAULT_QUICK_SHORTCUT_IDS.length ||
     legacyIds.some((id, index) => id !== DEFAULT_QUICK_SHORTCUT_IDS[index])
   const fallback = [...(orchis && !customized ? ORCHIS_SHORTCUT_IDS : legacyIds)]
   const storageKey = orchis ? ORCHIS_SHORTCUT_STORAGE_KEY : QUICK_SHORTCUT_STORAGE_KEY
@@ -64,7 +74,12 @@ function loadQuickShortcutIds(orchis = false, legacyIds = DEFAULT_QUICK_SHORTCUT
     return fallback
   }
 
-  const stored = localStorage.getItem(storageKey)
+  let stored: string | null
+  try {
+    stored = localStorage.getItem(storageKey)
+  } catch {
+    return fallback
+  }
   if (!stored) {
     return fallback
   }
@@ -77,7 +92,8 @@ function loadQuickShortcutIds(orchis = false, legacyIds = DEFAULT_QUICK_SHORTCUT
       )
       const uniqueIds = Array.from(new Set(ids))
       const filteredIds = uniqueIds.filter((id) => !SIDEBAR_REDUNDANT_SHORTCUT_IDS.has(id))
-      const normalizedIds = filteredIds.length > 0 || (orchis && parsed.length === 0) ? filteredIds : fallback
+      const normalizedIds =
+        filteredIds.length > 0 || (orchis && parsed.length === 0) ? filteredIds : fallback
       if (
         normalizedIds.length !== uniqueIds.length ||
         normalizedIds.some((id, index) => id !== uniqueIds[index])
@@ -94,7 +110,11 @@ function loadQuickShortcutIds(orchis = false, legacyIds = DEFAULT_QUICK_SHORTCUT
 }
 
 function saveQuickShortcutIds(ids: string[], storageKey: string): void {
-  localStorage.setItem(storageKey, JSON.stringify(Array.from(new Set(ids))))
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(Array.from(new Set(ids))))
+  } catch {
+    /* 本次会话内仍可使用 */
+  }
 }
 
 function getPluginShortcutId(pluginId: string, tabId?: string): string {
@@ -369,21 +389,25 @@ export function useQuickShortcuts({
         icon: MessageSquare,
         href: '/chat',
       },
-      ...(orchis ? [{
-        id: 'route:resources',
-        category: 'resource' as const,
-        label: t('sidebar.groups.botResources', '资源管理'),
-        description: t('home.quickActions.descriptions.emojiManagement'),
-        icon: HardDrive,
-        href: '/resource/learning?tab=emoji',
-      }] : []),
+      ...(orchis
+        ? [
+            {
+              id: 'route:resources',
+              category: 'resource' as const,
+              label: t('sidebar.groups.botResources', '资源管理'),
+              description: t('home.quickActions.descriptions.emojiManagement'),
+              icon: HardDrive,
+              href: '/resource/learning?tab=emoji',
+            },
+          ]
+        : []),
       {
         id: 'external:docs',
         category: 'external',
         label: t('home.quickActions.docs'),
         description: t('home.quickActions.descriptions.docs'),
         icon: BookOpen,
-        href: 'https://docs.mai-mai.org',
+        href: 'https://docs.maibot.chat/',
         external: true,
       },
       ...(['replyer', 'planner', 'reasoning'] as const).map((stage) => ({
@@ -429,7 +453,16 @@ export function useQuickShortcuts({
       },
       ...pluginShortcuts,
     ],
-    [configShortcuts, handleRestart, isRestarting, onOpenReviewer, orchis, pluginShortcuts, t, uncheckedCount]
+    [
+      configShortcuts,
+      handleRestart,
+      isRestarting,
+      onOpenReviewer,
+      orchis,
+      pluginShortcuts,
+      t,
+      uncheckedCount,
+    ]
   )
 
   const quickShortcutMap = useMemo(
@@ -456,12 +489,18 @@ export function useQuickShortcuts({
     )
   }, [quickShortcutOptions, quickShortcutSearch])
 
-  const updateQuickShortcutIds = useCallback((nextIds: string[]) => {
-    const normalizedIds = Array.from(new Set(nextIds))
-    if (orchis) setOrchisIds(normalizedIds)
-    else setClassicIds(normalizedIds)
-    saveQuickShortcutIds(normalizedIds, orchis ? ORCHIS_SHORTCUT_STORAGE_KEY : QUICK_SHORTCUT_STORAGE_KEY)
-  }, [orchis])
+  const updateQuickShortcutIds = useCallback(
+    (nextIds: string[]) => {
+      const normalizedIds = Array.from(new Set(nextIds))
+      if (orchis) setOrchisIds(normalizedIds)
+      else setClassicIds(normalizedIds)
+      saveQuickShortcutIds(
+        normalizedIds,
+        orchis ? ORCHIS_SHORTCUT_STORAGE_KEY : QUICK_SHORTCUT_STORAGE_KEY
+      )
+    },
+    [orchis]
+  )
 
   const toggleQuickShortcut = useCallback(
     (id: string, checked: boolean) => {

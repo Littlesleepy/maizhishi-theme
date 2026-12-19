@@ -1,5 +1,4 @@
-import type { ReactNode } from 'react'
-import { getOrchisIconTone } from './OrchisGameIcon'
+import { getOrchisIconTone } from './icon-tone'
 
 const images: Record<string, string> = {
   home: 'glyph-home',
@@ -39,7 +38,12 @@ export function OrchisIcon({ name }: { name: string }) {
       aria-hidden="true"
     />
   ) : (
-    <svg className="semantic-icon" data-orchis-icon-tone="line" viewBox="0 0 24 24" aria-hidden="true">
+    <svg
+      className="semantic-icon"
+      data-orchis-icon-tone="line"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
       <path d={lines[name] || lines.settings} />
     </svg>
   )
@@ -52,70 +56,4 @@ export function OrchisFrame({ family }: { family: FrameFamily }) {
       {family === 'panel' && <i className="frame-markers" aria-hidden="true" />}
     </>
   )
-}
-export function OrchisPanel({
-  family = 'utility',
-  title,
-  icon,
-  actions,
-  children,
-  className = '',
-}: {
-  family?: FrameFamily
-  title: string
-  icon?: string
-  actions?: ReactNode
-  children: ReactNode
-  className?: string
-}) {
-  return (
-    <section className={`card ${className}`} data-frame={family}>
-      <OrchisFrame family={family} />
-      <div className="card-heading">
-        <h2>
-          {icon && <OrchisIcon name={icon} />} {title}
-        </h2>
-        {actions}
-      </div>
-      {children}
-    </section>
-  )
-}
-export function NativePeriods({
-  hours,
-  onChange,
-  label,
-}: {
-  hours: number
-  onChange: (value: number) => void
-  label: string
-}) {
-  return (
-    <div className="periods" aria-label={label}>
-      {[
-        [24, '24小时'],
-        [168, '7天'],
-        [720, '30天'],
-      ].map(([value, text]) => (
-        <button
-          type="button"
-          key={value}
-          className={hours === value ? 'active' : ''}
-          aria-pressed={hours === value}
-          onClick={() => {
-            if (hours !== value) onChange(Number(value))
-          }}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  )
-}
-export function compactNative(value: number) {
-  return value >= 1e6
-    ? `${(value / 1e6).toFixed(2)}M`
-    : value >= 1000
-      ? `${(value / 1000).toFixed(2)}K`
-      : value.toLocaleString('zh-CN')
 }
