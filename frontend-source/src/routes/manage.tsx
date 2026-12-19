@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import type { HTMLAttributes, ReactNode } from 'react'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { OrchisGameIcon } from '@/components/orchis/OrchisGameIcon'
 import { useTheme } from '@/components/use-theme'
-import { OrchisNavIcon } from '@/components/orchis/OrchisNavIcon'
 import { MOBILE_EXTRA_MANAGE_SECTIONS } from '@/components/layout/mobile-manage-sections'
 import { useMobileNav } from '@/components/layout/mobile-nav-context'
 import type { MenuItem, MenuSection } from '@/components/layout/types'
@@ -58,7 +58,7 @@ export function ManagePage() {
   const itemLabel = (item: MenuItem) => (item.literalLabel ? item.label : t(item.label))
 
   return (
-    <div data-manage-page="true" className="mx-auto w-full max-w-2xl space-y-6 p-4 sm:p-6">
+    <div data-manage-page="true" data-orchis-workspace="manage" className="mx-auto w-full max-w-2xl space-y-6 p-4 sm:p-6">
       <h1 data-mobile-large-title="true" className="px-1 text-3xl font-bold tracking-tight">
         {t('mobileNav.manage')}
       </h1>
@@ -69,7 +69,7 @@ export function ManagePage() {
         onClick={openSearch}
         className="bg-muted text-muted-foreground flex h-10 w-full items-center gap-2 rounded-xl px-3 text-left text-base"
       >
-        <Search className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
+        {orchis ? <OrchisGameIcon name="search" className="size-[17px] shrink-0 object-contain" /> : <Search className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />}
         <span className="truncate">{t('manage.searchPlaceholder')}</span>
       </button>
 
@@ -112,11 +112,10 @@ export function ManagePage() {
                     <li key={item.path}>
                       <ManageItemLink
                         item={item}
-                        data-dashboard-nav-item={orchis ? 'true' : undefined}
                         className="active:bg-muted flex h-[54px] items-center gap-3.5 pl-4 transition-colors"
                       >
                         {orchis ? (
-                          <OrchisNavIcon path={item.path} fallback={Icon} />
+                          <OrchisGameIcon name={item.path} fallback={Icon} className="size-[22px] shrink-0 object-contain" />
                         ) : (
                           <Icon className="text-foreground h-[22px] w-[22px] shrink-0" size={22} />
                         )}

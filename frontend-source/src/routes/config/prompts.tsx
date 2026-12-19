@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 
 import { CodeEditor } from '@/components/CodeEditor'
+import { OrchisResourceHeading } from '@/components/orchis/OrchisResourceHeading'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -633,7 +634,8 @@ export function PromptManagementPage() {
   useMobileTitleOverride(mobileEditorOpen ? filename.replace(/\.prompt$/, '') : null)
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 p-3 sm:gap-4 sm:p-6">
+    <div data-orchis-workspace="prompts" data-orchis-resource="prompts" className="flex h-full min-h-0 flex-col gap-3 p-3 sm:gap-4 sm:p-6">
+      <OrchisResourceHeading title="Prompt 管理" icon="/config/prompts" />
       {/* 手机页头右上角：编辑页返回文件列表 */}
       {mobileEditorOpen && (
         <MobileHeaderActions>
@@ -667,10 +669,10 @@ export function PromptManagementPage() {
           </button>
         </div>
       )}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div data-orchis-prompt-toolbar="true" className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center justify-between gap-2">
           {/* 手机页头已经显示标题 */}
-          <h1 className="text-xl font-bold max-lg:hidden sm:text-2xl md:text-3xl">Prompt管理</h1>
+          <h1 data-orchis-original-title="true" className="text-xl font-bold max-lg:hidden sm:text-2xl md:text-3xl">Prompt管理</h1>
         </div>
         <div className="flex min-w-0 items-center gap-1.5 sm:flex-wrap sm:gap-2">
           <Select value={language} onValueChange={handleLanguageChange} disabled={loadingCatalog}>
@@ -738,6 +740,7 @@ export function PromptManagementPage() {
       <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-3 max-lg:grid-rows-1 lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-1 lg:gap-4">
         {/* 手机上文件列表与编辑器分成两级页面 */}
         <Card
+          data-orchis-prompt-files="true"
           className={cn(
             'flex max-h-52 min-h-0 flex-col overflow-hidden max-lg:max-h-none sm:max-h-none',
             isMobileViewport && mobileEditing && 'hidden'
@@ -771,6 +774,8 @@ export function PromptManagementPage() {
                   <button
                     key={file.name}
                     type="button"
+                    data-orchis-prompt-file="true"
+                    data-orchis-selected={filename === file.name}
                     onClick={() => {
                       setFilename(file.name)
                       setMobileEditing(true)
@@ -824,6 +829,7 @@ export function PromptManagementPage() {
         </Card>
 
         <Card
+          data-orchis-prompt-editor="true"
           className={cn(
             'flex min-h-0 flex-col overflow-hidden',
             isMobileViewport && !mobileEditing && 'hidden'
@@ -942,14 +948,14 @@ export function PromptManagementPage() {
             </div>
 
             {diffMode && (
-              <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-                <Badge variant="outline" className="border-green-500/50 bg-green-500/10 text-green-700">
+              <div data-orchis-prompt-diff-summary="true" className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+                <Badge data-orchis-diff="added" variant="outline" className="border-green-500/50 bg-green-500/10 text-green-700">
                   新增 {diffState.added}
                 </Badge>
-                <Badge variant="outline" className="border-red-500/50 bg-red-500/10 text-red-700">
+                <Badge data-orchis-diff="removed" variant="outline" className="border-red-500/50 bg-red-500/10 text-red-700">
                   删除 {diffState.removed}
                 </Badge>
-                <Badge variant="outline" className="border-amber-500/50 bg-amber-500/10 text-amber-700">
+                <Badge data-orchis-diff="changed" variant="outline" className="border-amber-500/50 bg-amber-500/10 text-amber-700">
                   修改 {diffState.changed}
                 </Badge>
               </div>
@@ -1013,7 +1019,7 @@ export function PromptManagementPage() {
       </div>
 
       <AlertDialog open={deleteVersionDialogOpen} onOpenChange={setDeleteVersionDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent data-orchis-workspace-dialog="resource">
           <AlertDialogHeader>
             <AlertDialogTitle>确认删除 Prompt 版本</AlertDialogTitle>
             <AlertDialogDescription>
@@ -1036,7 +1042,7 @@ export function PromptManagementPage() {
       </AlertDialog>
 
       <Dialog open={defaultPromptOpen} onOpenChange={setDefaultPromptOpen}>
-        <DialogContent className="h-[calc(100dvh-2rem)] max-w-[min(96vw,1100px)]">
+        <DialogContent data-orchis-workspace-dialog="resource" data-orchis-prompt-dialog="true" className="h-[calc(100dvh-2rem)] max-w-[min(96vw,1100px)]">
           <DialogHeader>
             <DialogTitle>默认 Prompt</DialogTitle>
             <DialogDescription>

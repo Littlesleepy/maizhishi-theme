@@ -1,22 +1,25 @@
-import { Card } from '@/components/ui/card'
+import { WorkbenchInset } from '@/components/orchis/workbench/WorkbenchSettings'
+import { WorkbenchCard as Card, useWorkbench } from '@/components/orchis/workbench/Workbench'
 import { AlertTriangle, Database, Download, HardDrive, RefreshCw, RotateCcw, Trash2, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from '@tanstack/react-router'
 
 import { cn } from '@/lib/utils'
-import { ApiError, backendApi } from '@/lib/http'
-import { Button } from '@/components/ui/button'
+import { ApiError, authApi } from '@/lib/http'
+import { WorkbenchButton as Button } from '@/components/orchis/workbench/WorkbenchControls'
 import { Label } from '@/components/ui/label'
-import { Slider } from '@/components/ui/slider'
-import { Switch } from '@/components/ui/switch'
+import { WorkbenchSlider as Slider } from '@/components/orchis/workbench/WorkbenchSettings'
+import { WorkbenchSwitch as Switch } from '@/components/orchis/workbench/WorkbenchControls'
 import { useToast } from '@/hooks/use-toast'
-import { clearLocalCache, DEFAULT_SETTINGS, exportSettings, formatBytes, getSetting, getStorageUsage, importSettings, resetAllGuidesAndNotices, resetAllSettings, setSetting } from '@/lib/settings-manager'
+import { clearLocalCache, DEFAULT_SETTINGS, exportSettings, formatBytes, getSetting, getStorageUsage, importSettings, resetAllGuidesAndNotices, resetAllNotificationStates, resetAllSettings, setSetting } from '@/lib/settings-manager'
 import { logWebSocket } from '@/lib/log-websocket'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import { AlertDialog, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import { WorkbenchAlertDialogAction as AlertDialogAction, WorkbenchAlertDialogCancel as AlertDialogCancel, WorkbenchAlertDialogContent as AlertDialogContent, WorkbenchAlertDialogFooter as AlertDialogFooter, WorkbenchAlertDialogHeader as AlertDialogHeader } from '@/components/orchis/workbench/WorkbenchFeedback'
 
 // 其他设置标签页
 export function OtherTab() {
+  const workbench = useWorkbench()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { toast } = useToast()
@@ -225,12 +228,21 @@ export function OtherTab() {
     })
   }
 
+  const handleResetNotificationStates = () => {
+    const clearedCount = resetAllNotificationStates()
+    refreshStorageUsage()
+    toast({
+      title: t('settings.other.notificationsResetDone'),
+      description: t('settings.other.notificationsResetDoneDesc', { count: clearedCount }),
+    })
+  }
+
   const handleResetSetup = async () => {
     setIsResetting(true)
 
     try {
       // 同一个请求重置向导和可选的密码；后端会续上当前浏览器的登录 Cookie。
-      const data = await backendApi.post<{ success: boolean; message?: string }>(
+      const data = await authApi.post<{ success: boolean; message?: string }>(
         '/api/webui/setup/reset',
         {
           body: { reset_password: resetSetupPassword },
@@ -278,7 +290,7 @@ export function OtherTab() {
         <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">
           {t('settings.other.display')}
         </h3>
-        <div className="flex items-start justify-between gap-4 rounded-lg bg-muted/50 p-3 sm:p-4">
+        <WorkbenchInset className="flex items-start justify-between gap-4 p-3 sm:p-4" legacyClassName="rounded-lg bg-muted/50">
           <div className="min-w-0 space-y-1">
             <Label htmlFor="enable-avatar-fetch" className="text-sm font-medium">
               {t('settings.other.enableAvatarFetch')}
@@ -293,7 +305,7 @@ export function OtherTab() {
             onCheckedChange={handleAvatarFetchChange}
             aria-label={t('settings.other.enableAvatarFetch')}
           />
-        </div>
+        </WorkbenchInset>
       </Card>
 
       {/* 引导与提示 */}
@@ -321,7 +333,7 @@ export function OtherTab() {
         </h3>
         <div className="space-y-4 sm:space-y-5">
           {/* 存储使用情况 */}
-          <div className="rounded-lg bg-muted/50 p-3 sm:p-4">
+          <WorkbenchInset className="p-3 sm:p-4" legacyClassName="rounded-lg bg-muted/50">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-medium flex items-center gap-2">
                 <HardDrive className="h-4 w-4" />
@@ -333,7 +345,7 @@ export function OtherTab() {
             </div>
             <div className="text-2xl font-bold text-primary">{formatBytes(storageUsage.used)}</div>
             <p className="text-xs text-muted-foreground mt-1">{t('settings.other.storageItems', { count: storageUsage.items })}</p>
-          </div>
+          </WorkbenchInset>
 
           {/* 日志缓存大小 */}
           <div className="space-y-2">
@@ -534,7 +546,7 @@ export function OtherTab() {
                   {t('settings.other.confirmRerunSetupDesc')}
                 </AlertDialogDescription>
               </AlertDialogHeader>
-              <div className="flex items-start justify-between gap-4 rounded-md border p-4">
+              <WorkbenchInset className="flex items-start justify-between gap-4 p-4" legacyClassName="rounded-md border">
                 <div className="space-y-2">
                   <Label htmlFor="reset-setup-password">{t('settings.other.resetSetupPassword')}</Label>
                   <p id="reset-setup-password-description" className="text-sm text-muted-foreground">
@@ -548,7 +560,7 @@ export function OtherTab() {
                   aria-describedby="reset-setup-password-description"
                   disabled={isResetting}
                 />
-              </div>
+              </WorkbenchInset>
               <AlertDialogFooter>
                 <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                 <AlertDialogAction onClick={handleResetSetup} disabled={isResetting}>
@@ -561,9 +573,9 @@ export function OtherTab() {
       </Card>
 
       {/* 开发者工具 */}
-      <div className="rounded-lg border border-dashed border-yellow-500/50 bg-yellow-500/5 p-4 sm:p-6">
+      <WorkbenchInset className="p-4 sm:p-6" legacyClassName="rounded-lg border border-dashed border-yellow-500/50 bg-yellow-500/5" tone="warning">
         <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4 flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5 text-yellow-500" />
+          <AlertTriangle className={cn('h-5 w-5', !workbench && 'text-yellow-500')} />
           {t('settings.other.devTools')}
         </h3>
         <div className="space-y-3 sm:space-y-4">
@@ -572,7 +584,7 @@ export function OtherTab() {
               {t('settings.other.devToolsDesc')}
             </p>
           </div>
-          <div className="flex items-start justify-between gap-4 rounded-lg bg-muted/50 p-3 sm:p-4">
+          <WorkbenchInset className="flex items-start justify-between gap-4 p-3 sm:p-4" legacyClassName="rounded-lg bg-muted/50">
             <div className="min-w-0 space-y-1">
               <Label htmlFor="always-show-update-notice" className="text-sm font-medium">
                 {t('settings.other.alwaysShowUpdateNotice')}
@@ -587,8 +599,8 @@ export function OtherTab() {
               onCheckedChange={handleAlwaysShowUpdateNoticeChange}
               aria-label={t('settings.other.alwaysShowUpdateNotice')}
             />
-          </div>
-          <div className="flex items-start justify-between gap-4 rounded-lg bg-muted/50 p-3 sm:p-4">
+          </WorkbenchInset>
+          <WorkbenchInset className="flex items-start justify-between gap-4 p-3 sm:p-4" legacyClassName="rounded-lg bg-muted/50">
             <div className="min-w-0 space-y-1">
               <Label htmlFor="always-show-update-button" className="text-sm font-medium">
                 {t('settings.other.alwaysShowUpdateButton')}
@@ -606,7 +618,19 @@ export function OtherTab() {
               }}
               aria-label={t('settings.other.alwaysShowUpdateButton')}
             />
-          </div>
+          </WorkbenchInset>
+          <WorkbenchInset className="flex items-start justify-between gap-4 p-3 sm:p-4" legacyClassName="rounded-lg bg-muted/50">
+            <div className="min-w-0 space-y-1">
+              <p className="text-sm font-medium">{t('settings.other.resetNotificationStates')}</p>
+              <p className="text-xs text-muted-foreground">
+                {t('settings.other.resetNotificationStatesDesc')}
+              </p>
+            </div>
+            <Button variant="outline" size="sm" onClick={handleResetNotificationStates} className="shrink-0 gap-2">
+              <RotateCcw className="h-4 w-4" />
+              {t('settings.other.resetNotificationStatesAction')}
+            </Button>
+          </WorkbenchInset>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button variant="destructive" className="gap-2">
@@ -633,7 +657,7 @@ export function OtherTab() {
             </AlertDialogContent>
           </AlertDialog>
         </div>
-      </div>
+      </WorkbenchInset>
     </div>
   )
 }

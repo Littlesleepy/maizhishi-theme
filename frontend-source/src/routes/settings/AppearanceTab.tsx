@@ -1,4 +1,8 @@
-import { Card } from '@/components/ui/card'
+import {
+  WorkbenchSection,
+  useWorkbench,
+} from '@/components/orchis/workbench/Workbench'
+import { WorkbenchCard as Card } from '@/components/orchis/workbench/Workbench'
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -18,19 +22,28 @@ import { useAnimation } from '@/hooks/use-animation'
 import { useTheme } from '@/components/use-theme'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
+import { getSetting, setSetting } from '@/lib/settings-manager'
+import type { LayoutVersion } from '@/lib/layout-version'
 import { buildFutureRetroTexture } from '@/lib/theme/future-retro'
-import { Button } from '@/components/ui/button'
+import { WorkbenchButton as Button } from '@/components/orchis/workbench/WorkbenchControls'
 import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
-import { Switch } from '@/components/ui/switch'
-import { Slider } from '@/components/ui/slider'
+import { WorkbenchInput as Input } from '@/components/orchis/workbench/WorkbenchControls'
+import { WorkbenchSwitch as Switch } from '@/components/orchis/workbench/WorkbenchControls'
+import { WorkbenchSlider as Slider } from '@/components/orchis/workbench/WorkbenchSettings'
 import { applyThemePipeline, getComputedTokens } from '@/lib/theme/pipeline'
-import { DEFAULT_ACCENT_COLOR_HEX, DEFAULT_ACCENT_COLOR_HSL, hexToHSL } from '@/lib/theme/palette'
+import { maizhishiDefaultPrimary } from '@/lib/theme/maizhishi-palette'
+import {
+  DEFAULT_ACCENT_COLOR_HEX,
+  DEFAULT_ACCENT_COLOR_HSL,
+  hexToHSL,
+  isDefaultAccentColor,
+} from '@/lib/theme/palette'
 import {
   DEFAULT_FUTURE_RETRO_STYLE_CONFIG,
   defaultBackgroundConfig,
   defaultBackgroundEffects,
   defaultLightTokens,
+  usesModernLayout,
 } from '@/lib/theme/tokens'
 import { exportThemeJSON, importThemeJSON } from '@/lib/theme/storage'
 import {
@@ -39,7 +52,10 @@ import {
   saveMillenniumCjkFont,
   saveMillenniumFont,
 } from '@/lib/theme/millennium-font'
-import type { MillenniumCjkFont, MillenniumFont } from '@/lib/theme/millennium-font'
+import type {
+  MillenniumCjkFont,
+  MillenniumFont,
+} from '@/lib/theme/millennium-font'
 import type {
   BackgroundConfigMap,
   BackgroundEffects,
@@ -48,38 +64,33 @@ import type {
   FutureRetroTextureStyle,
   ThemeTokens,
   TypographyTokens,
+  UserThemeConfig,
 } from '@/lib/theme/tokens'
+import { Accordion } from '@/components/ui/accordion'
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion'
+  WorkbenchAccordionContent as AccordionContent,
+  WorkbenchAccordionItem as AccordionItem,
+  WorkbenchAccordionTrigger as AccordionTrigger,
+} from '@/components/orchis/workbench/WorkbenchAccordion'
 import { CodeEditor } from '@/components/CodeEditor'
 import { BackgroundEffectsControls } from '@/components/background-effects-controls'
 import { BackgroundUploader } from '@/components/background-uploader'
 import { ComponentCSSEditor } from '@/components/component-css-editor'
 import { sanitizeCSS } from '@/lib/theme/sanitizer'
+import { AlertDialog, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import { WorkbenchAlertDialogAction as AlertDialogAction, WorkbenchAlertDialogCancel as AlertDialogCancel, WorkbenchAlertDialogContent as AlertDialogContent, WorkbenchAlertDialogFooter as AlertDialogFooter, WorkbenchAlertDialogHeader as AlertDialogHeader } from '@/components/orchis/workbench/WorkbenchFeedback'
+import { Select, SelectValue } from '@/components/ui/select'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
+  WorkbenchSelectContent as SelectContent,
+  WorkbenchSelectItem as SelectItem,
+  WorkbenchSelectTrigger as SelectTrigger,
+} from '@/components/orchis/workbench/WorkbenchControls'
+import { WorkbenchSegmentedControl as SegmentedControl } from '@/components/orchis/workbench/WorkbenchControls'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { SegmentedControl } from '@/components/ui/management'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+  WorkbenchTabsList as TabsList,
+  WorkbenchTabsTrigger as TabsTrigger,
+} from '@/components/orchis/workbench/WorkbenchControls'
 
 import { hslToHex } from './types'
 
@@ -136,7 +147,12 @@ function MillenniumFontCard({
   selected,
   onSelect,
 }: {
-  option: { label: string; description: string; fontFamily: string; sample: string }
+  option: {
+    label: string
+    description: string
+    fontFamily: string
+    sample: string
+  }
   selected: boolean
   onSelect: () => void
 }) {
@@ -147,11 +163,14 @@ function MillenniumFontCard({
       onClick={onSelect}
       className={cn(
         'bg-card hover:border-primary/70 hover:bg-accent/40 rounded-lg border p-4 text-left transition-all',
-        selected && 'border-primary bg-primary/10 shadow-sm'
+        selected && 'border-primary bg-primary/10 shadow-sm',
       )}
     >
       <div className="font-semibold">{option.label}</div>
-      <div className="mt-2 text-2xl leading-tight" style={{ fontFamily: option.fontFamily }}>
+      <div
+        className="mt-2 text-2xl leading-tight"
+        style={{ fontFamily: option.fontFamily }}
+      >
         {option.sample}
       </div>
       <p className="text-muted-foreground mt-1 text-sm">{option.description}</p>
@@ -180,13 +199,15 @@ const dashboardStyleOptions: Array<{
   {
     value: 'millennium',
     label: '千禧',
-    description: '米黄塑料机壳、键帽按钮和下沉屏幕，夜间模式是关灯后的炭灰机壳。',
+    description:
+      '米黄塑料机壳、键帽按钮和下沉屏幕，夜间模式是关灯后的炭灰机壳。',
     icon: Keyboard,
   },
   {
     value: 'orchis',
     label: '麦之诗',
-    description: '以《影之诗：超凡世界》的美术风格装点界面，淡金边框搭配青白与夜蓝两套配色。',
+    description:
+      '以《影之诗》的美术风格装点界面，淡金边框搭配青白与夜蓝两套配色。',
     icon: '/themes/orchis/native/assets/hd/glyph-card.png',
   },
 ]
@@ -239,16 +260,18 @@ function getTokenValue<T>(
   overrides: Partial<ThemeTokens> | undefined,
   section: keyof ThemeTokens,
   key: string,
-  defaultValue: T
+  defaultValue: T,
 ): T {
   if (!overrides || !overrides[section]) return defaultValue
-  const sectionTokens = overrides[section] as Record<string, unknown> | undefined
+  const sectionTokens = overrides[section] as
+    | Record<string, unknown>
+    | undefined
   if (!sectionTokens || !(key in sectionTokens)) return defaultValue
   return (sectionTokens[key] ?? defaultValue) as T
 }
 
 function buildFontSizeTokens(
-  basePx: number
+  basePx: number,
 ): Pick<
   TypographyTokens,
   | 'font-size-xs'
@@ -270,36 +293,64 @@ function buildFontSizeTokens(
   }
 }
 export function AppearanceTab() {
-  const { theme, setTheme, themeConfig, updateThemeConfig, resolvedTheme, resetTheme } = useTheme()
+  const workbench = useWorkbench()
+  const {
+    theme,
+    setTheme,
+    themeConfig,
+    updateThemeConfig,
+    resolvedTheme,
+    resetTheme,
+  } = useTheme()
   const { enableAnimations, setEnableAnimations } = useAnimation()
   const { toast } = useToast()
   const { t } = useTranslation()
+  const [layoutVersion, setLayoutVersion] = useState<LayoutVersion>(() =>
+    getSetting('layoutVersion'),
+  )
   const dashboardStyle = themeConfig.dashboardStyle
-  const supportsCustomization = dashboardStyle === 'modern' || dashboardStyle === 'orchis'
+  const isOrchis = dashboardStyle === 'orchis'
+  const activeAccentColor = isOrchis
+    ? themeConfig.styleConfig.orchisAccentColor
+    : themeConfig.accentColor
+  const defaultAccentHex = isOrchis
+    ? hslToHex(maizhishiDefaultPrimary(resolvedTheme === 'dark'))
+    : DEFAULT_ACCENT_COLOR_HEX
+  const hasOrchisAccent = Boolean(
+    activeAccentColor && !isDefaultAccentColor(activeAccentColor),
+  )
+  const savedAccentHex =
+    activeAccentColor && (!isOrchis || hasOrchisAccent)
+      ? hslToHex(activeAccentColor)
+      : defaultAccentHex
+  const accentUpdate = useCallback(
+    (accentColor: string): Partial<UserThemeConfig> =>
+      dashboardStyle === 'orchis'
+        ? {
+            styleConfig: {
+              ...themeConfig.styleConfig,
+              orchisAccentColor: accentColor,
+            },
+          }
+        : { accentColor },
+    [dashboardStyle, themeConfig.styleConfig],
+  )
   const activeCustomCSS = themeConfig.styleCustomCSS?.[dashboardStyle] ?? ''
   const activeBackgroundConfig = useMemo(
     () => themeConfig.styleBackgroundConfig?.[dashboardStyle] ?? {},
-    [dashboardStyle, themeConfig.styleBackgroundConfig]
+    [dashboardStyle, themeConfig.styleBackgroundConfig],
   )
 
   const [millenniumFont, setMillenniumFont] = useState(loadMillenniumFont)
-  const [millenniumCjkFont, setMillenniumCjkFont] = useState(loadMillenniumCjkFont)
+  const [millenniumCjkFont, setMillenniumCjkFont] = useState(
+    loadMillenniumCjkFont,
+  )
   const [localCSS, setLocalCSS] = useState(activeCustomCSS)
-  const [accentInputValue, setAccentInputValue] = useState(() => {
-    if (themeConfig.accentColor) {
-      return hslToHex(themeConfig.accentColor)
-    }
-
-    return DEFAULT_ACCENT_COLOR_HEX
-  })
-  const [accentPreviewHex, setAccentPreviewHex] = useState(() => {
-    if (themeConfig.accentColor) {
-      return hslToHex(themeConfig.accentColor)
-    }
-
-    return DEFAULT_ACCENT_COLOR_HEX
-  })
-  const [bgDraftConfig, setBgDraftConfig] = useState<BackgroundConfigMap>(activeBackgroundConfig)
+  const [accentInputValue, setAccentInputValue] = useState(savedAccentHex)
+  const [accentPreviewHex, setAccentPreviewHex] = useState(savedAccentHex)
+  const [bgDraftConfig, setBgDraftConfig] = useState<BackgroundConfigMap>(
+    activeBackgroundConfig,
+  )
   const [cssWarnings, setCssWarnings] = useState<string[]>([])
   const accentDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const cssDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -311,12 +362,13 @@ export function AppearanceTab() {
       ...DEFAULT_FUTURE_RETRO_STYLE_CONFIG,
       ...themeConfig.styleConfig?.futureRetro,
     }),
-    [themeConfig.styleConfig?.futureRetro]
+    [themeConfig.styleConfig?.futureRetro],
   )
-  const defaultSidebarWidthRem = themeConfig.dashboardStyle === 'future-retro' ? 11 : 13
+  const defaultSidebarWidthRem =
+    themeConfig.dashboardStyle === 'future-retro' ? 11 : 13
   const activeTokenOverrides = useMemo(
     () => themeConfig.styleTokenOverrides?.[themeConfig.dashboardStyle] ?? {},
-    [themeConfig.dashboardStyle, themeConfig.styleTokenOverrides]
+    [themeConfig.dashboardStyle, themeConfig.styleTokenOverrides],
   )
 
   const updateFutureRetroConfig = useCallback(
@@ -332,24 +384,34 @@ export function AppearanceTab() {
         },
       })
     },
-    [themeConfig.styleConfig, updateThemeConfig]
+    [themeConfig.styleConfig, updateThemeConfig],
   )
 
-  const isValidHexColor = useCallback((value: string) => /^#[0-9A-F]{6}$/i.test(value), [])
+  const isValidHexColor = useCallback(
+    (value: string) => /^#[0-9A-F]{6}$/i.test(value),
+    [],
+  )
 
   const persistAccentColor = useCallback(
     (hex: string) => {
       if (accentDebounceRef.current) clearTimeout(accentDebounceRef.current)
 
       accentDebounceRef.current = setTimeout(() => {
-        updateThemeConfig({ accentColor: hexToHSL(hex) })
+        const color =
+          isOrchis && hex.toUpperCase() === defaultAccentHex.toUpperCase()
+            ? DEFAULT_ACCENT_COLOR_HSL
+            : hexToHSL(hex)
+        updateThemeConfig(accentUpdate(color))
       }, 160)
     },
-    [updateThemeConfig]
+    [accentUpdate, defaultAccentHex, isOrchis, updateThemeConfig],
   )
 
   const updateTokenSection = useCallback(
-    <K extends keyof ThemeTokens>(section: K, partial: Partial<ThemeTokens[K]>) => {
+    <K extends keyof ThemeTokens>(
+      section: K,
+      partial: Partial<ThemeTokens[K]>,
+    ) => {
       const nextStyleOverrides = {
         ...activeTokenOverrides,
         [section]: {
@@ -370,7 +432,7 @@ export function AppearanceTab() {
       themeConfig.dashboardStyle,
       themeConfig.styleTokenOverrides,
       updateThemeConfig,
-    ]
+    ],
   )
 
   const resetTokenSection = useCallback(
@@ -389,7 +451,7 @@ export function AppearanceTab() {
       themeConfig.dashboardStyle,
       themeConfig.styleTokenOverrides,
       updateThemeConfig,
-    ]
+    ],
   )
 
   const handleCSSChange = useCallback(
@@ -408,32 +470,40 @@ export function AppearanceTab() {
         })
       }, 500)
     },
-    [dashboardStyle, themeConfig.styleCustomCSS, updateThemeConfig]
+    [dashboardStyle, themeConfig.styleCustomCSS, updateThemeConfig],
   )
 
   const previewAccentHSL = useMemo(() => {
+    if (
+      isOrchis &&
+      accentPreviewHex.toUpperCase() === defaultAccentHex.toUpperCase()
+    ) {
+      return DEFAULT_ACCENT_COLOR_HSL
+    }
     if (isValidHexColor(accentPreviewHex)) {
       return hexToHSL(accentPreviewHex)
     }
 
-    return themeConfig.accentColor || DEFAULT_ACCENT_COLOR_HSL
-  }, [accentPreviewHex, isValidHexColor, themeConfig.accentColor])
+    return activeAccentColor || DEFAULT_ACCENT_COLOR_HSL
+  }, [
+    accentPreviewHex,
+    isValidHexColor,
+    activeAccentColor,
+    defaultAccentHex,
+    isOrchis,
+  ])
 
   const previewThemeConfig = useMemo(() => {
     return {
       ...themeConfig,
-      accentColor: previewAccentHSL,
+      ...accentUpdate(previewAccentHSL),
     }
-  }, [previewAccentHSL, themeConfig])
+  }, [accentUpdate, previewAccentHSL, themeConfig])
 
   useEffect(() => {
-    const persistedHex = themeConfig.accentColor
-      ? hslToHex(themeConfig.accentColor)
-      : DEFAULT_ACCENT_COLOR_HEX
-
-    setAccentInputValue(persistedHex)
-    setAccentPreviewHex(persistedHex)
-  }, [themeConfig.accentColor])
+    setAccentInputValue(savedAccentHex)
+    setAccentPreviewHex(savedAccentHex)
+  }, [savedAccentHex])
 
   useEffect(() => {
     setBgDraftConfig(activeBackgroundConfig)
@@ -478,9 +548,9 @@ export function AppearanceTab() {
   const handleResetAccent = () => {
     if (accentDebounceRef.current) clearTimeout(accentDebounceRef.current)
 
-    setAccentInputValue(DEFAULT_ACCENT_COLOR_HEX)
-    setAccentPreviewHex(DEFAULT_ACCENT_COLOR_HEX)
-    updateThemeConfig({ accentColor: DEFAULT_ACCENT_COLOR_HSL })
+    setAccentInputValue(defaultAccentHex)
+    setAccentPreviewHex(defaultAccentHex)
+    updateThemeConfig(accentUpdate(DEFAULT_ACCENT_COLOR_HSL))
   }
 
   const handleExport = () => {
@@ -540,8 +610,8 @@ export function AppearanceTab() {
         activeTokenOverrides,
         'typography',
         'font-size-base',
-        computedTokens.typography['font-size-base']
-      )
+        computedTokens.typography['font-size-base'],
+      ),
     ) * 16
 
   const previewTokens = computedTokens.color
@@ -560,10 +630,13 @@ export function AppearanceTab() {
         })
       }, 180)
     },
-    [dashboardStyle, themeConfig.styleBackgroundConfig, updateThemeConfig]
+    [dashboardStyle, themeConfig.styleBackgroundConfig, updateThemeConfig],
   )
 
-  const handleBgAssetChange = (layerId: keyof BackgroundConfigMap, assetId: string | undefined) => {
+  const handleBgAssetChange = (
+    layerId: keyof BackgroundConfigMap,
+    assetId: string | undefined,
+  ) => {
     const current = bgConfig[layerId] ?? defaultBackgroundConfig
     const newMap: BackgroundConfigMap = {
       ...bgConfig,
@@ -575,109 +648,223 @@ export function AppearanceTab() {
 
   const handleBgEffectsChange = (
     layerId: keyof BackgroundConfigMap,
-    effects: BackgroundEffects
+    effects: BackgroundEffects,
   ) => {
     const current = bgConfig[layerId] ?? defaultBackgroundConfig
-    const newMap: BackgroundConfigMap = { ...bgConfig, [layerId]: { ...current, effects } }
+    const newMap: BackgroundConfigMap = {
+      ...bgConfig,
+      [layerId]: { ...current, effects },
+    }
     setBgDraftConfig(newMap)
     scheduleBackgroundConfigPersist(newMap)
   }
 
-  const handleBgCSSChange = (layerId: keyof BackgroundConfigMap, css: string) => {
+  const handleBgCSSChange = (
+    layerId: keyof BackgroundConfigMap,
+    css: string,
+  ) => {
     const current = bgConfig[layerId] ?? defaultBackgroundConfig
-    const newMap: BackgroundConfigMap = { ...bgConfig, [layerId]: { ...current, customCSS: css } }
+    const newMap: BackgroundConfigMap = {
+      ...bgConfig,
+      [layerId]: { ...current, customCSS: css },
+    }
     setBgDraftConfig(newMap)
     scheduleBackgroundConfigPersist(newMap)
   }
 
-  const handleBgInheritChange = (layerId: keyof BackgroundConfigMap, inherit: boolean) => {
+  const handleBgInheritChange = (
+    layerId: keyof BackgroundConfigMap,
+    inherit: boolean,
+  ) => {
     const current = bgConfig[layerId] ?? defaultBackgroundConfig
-    const newMap: BackgroundConfigMap = { ...bgConfig, [layerId]: { ...current, inherit } }
+    const newMap: BackgroundConfigMap = {
+      ...bgConfig,
+      [layerId]: { ...current, inherit },
+    }
     setBgDraftConfig(newMap)
     scheduleBackgroundConfigPersist(newMap)
   }
 
-  return (
-    <div className="space-y-6 sm:space-y-8">
-      {/* 主题模式 */}
-      <div>
-        <h3 className="mb-3 text-base font-semibold sm:mb-4 sm:text-lg">
-          {t('settings.appearance.themeMode')}
-        </h3>
-        <SegmentedControl
-          aria-label={t('settings.appearance.themeMode')}
-          value={theme}
-          onValueChange={(value) => {
-            const option = themeModeOptions.find((item) => item.value === value)
-            if (option) setTheme(option.value)
-          }}
-          options={themeModeOptions.map((option) => {
-            const Icon = option.icon
-            return {
-              value: option.value,
-              label: <span className="inline-flex items-center gap-2" title={t(option.descriptionKey)}><Icon />{t(option.labelKey)}</span>,
-            }
-          })}
-        />
-      </div>
-
-      {/* 界面风格 */}
-      <div>
-        <h3 className="mb-3 text-base font-semibold sm:mb-4 sm:text-lg">界面风格</h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-          {dashboardStyleOptions.map((option) => {
-            const Icon = option.icon
-            const selected = themeConfig.dashboardStyle === option.value
-
+  const modeSection = (
+    <WorkbenchSection
+      key="mode"
+      title={<>{t('settings.appearance.themeMode')}</>}
+      legacyHeader={
+        <>
+          <h3 className="mb-3 text-base font-semibold sm:mb-4 sm:text-lg">
+            {t('settings.appearance.themeMode')}
+          </h3>
+        </>
+      }
+      data-settings-section="mode"
+    >
+      <SegmentedControl
+        aria-label={t('settings.appearance.themeMode')}
+        value={theme}
+        onValueChange={(value) => {
+          const option = themeModeOptions.find((item) => item.value === value)
+          if (option) setTheme(option.value)
+        }}
+        options={themeModeOptions.map((option) => {
+          const Icon = option.icon
+          return {
+            value: option.value,
+            label: (
+              <span
+                className="inline-flex items-center gap-2"
+                title={t(option.descriptionKey)}
+              >
+                <Icon />
+                {t(option.labelKey)}
+              </span>
+            ),
+          }
+        })}
+      />
+    </WorkbenchSection>
+  )
+  const layoutSection = (
+    <WorkbenchSection
+      key="layout"
+      title={<>{t('settings.appearance.layoutVersion')}</>}
+      description={<>{t('settings.appearance.layoutVersionDesc')}</>}
+      legacyHeader={
+        <>
+          <h3 className="mb-1 text-base font-semibold sm:text-lg">
+            {t('settings.appearance.layoutVersion')}
+          </h3>
+          <p className="text-muted-foreground mb-3 text-sm">
+            {t('settings.appearance.layoutVersionDesc')}
+          </p>
+        </>
+      }
+      data-settings-section="layout"
+    >
+      <SegmentedControl
+        aria-label={t('settings.appearance.layoutVersion')}
+        value={layoutVersion}
+        onValueChange={(value) => {
+          const next = value === 'observation' ? 'observation' : 'classic'
+          setLayoutVersion(next)
+          setSetting('layoutVersion', next)
+        }}
+        options={[
+          { value: 'classic', label: t('settings.appearance.layoutClassic') },
+          {
+            value: 'observation',
+            label: t('settings.appearance.layoutObservation'),
+          },
+        ]}
+      />
+    </WorkbenchSection>
+  )
+  const styleSection = (
+    <WorkbenchSection
+      key="style"
+      title={<>界面风格</>}
+      legacyHeader={
+        <>
+          <h3 className="mb-3 text-base font-semibold sm:mb-4 sm:text-lg">
+            界面风格
+          </h3>
+        </>
+      }
+      data-settings-section="style"
+    >
+      <div
+        className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
+      >
+        {dashboardStyleOptions.map((option) => {
+          const Icon = option.icon
+          const selected = themeConfig.dashboardStyle === option.value
+          if (workbench)
             return (
               <button
                 key={option.value}
                 type="button"
+                className="mzs-style-choice"
                 aria-pressed={selected}
-                onClick={() => updateThemeConfig({ dashboardStyle: option.value })}
-                className={cn(
-                  'bg-card hover:border-primary/70 hover:bg-accent/40 rounded-lg border p-4 text-left transition-all',
-                  selected && 'border-primary bg-primary/10 shadow-sm'
-                )}
+                onClick={() =>
+                  updateThemeConfig({ dashboardStyle: option.value })
+                }
               >
-                <div className="flex items-start gap-3">
-                  <div
-                    className={cn(
-                      'bg-background text-muted-foreground rounded-md border p-2',
-                      typeof Icon === 'string' && 'shrink-0',
-                      selected && 'border-primary bg-primary text-primary-foreground'
-                    )}
-                  >
-                    {typeof Icon === 'string' ? (
-                      <span
-                        aria-hidden="true"
-                        className="block h-5 w-5 scale-[1.75] bg-current"
-                        style={{
-                          maskImage: `url('${Icon}')`,
-                          maskSize: 'contain',
-                          maskPosition: 'center',
-                          maskRepeat: 'no-repeat',
-                        }}
-                      />
-                    ) : (
-                      <Icon className="h-5 w-5" />
-                    )}
-                  </div>
-                  <div className="space-y-1">
-                    <div className="font-semibold">{option.label}</div>
-                    <p className="text-muted-foreground text-sm">{option.description}</p>
-                  </div>
-                </div>
+                <span className="mzs-style-choice-icon">
+                  {typeof Icon === 'string' ? (
+                    <img src={Icon} alt="" data-orchis-icon-tone="flat" />
+                  ) : (
+                    <Icon />
+                  )}
+                </span>
+                <span>
+                  <span className="mzs-style-choice-title">{option.label}</span>
+                  <p>{option.description}</p>
+                </span>
               </button>
             )
-          })}
-        </div>
+
+          return (
+            <button
+              key={option.value}
+              type="button"
+              data-orchis-style-option=""
+              aria-pressed={selected}
+              onClick={() =>
+                updateThemeConfig({ dashboardStyle: option.value })
+              }
+              className={cn(
+                'bg-card hover:border-primary/70 hover:bg-accent/40 rounded-lg border p-4 text-left transition-all',
+                selected && 'border-primary bg-primary/10 shadow-sm',
+              )}
+            >
+              <div className="flex items-start gap-3">
+                <div
+                  data-orchis-style-icon=""
+                  className={cn(
+                    'bg-background text-muted-foreground rounded-md border p-2',
+                    selected &&
+                      'border-primary bg-primary text-primary-foreground',
+                  )}
+                >
+                  {typeof Icon === 'string' ? (
+                    <img
+                      src={Icon}
+                      alt=""
+                      data-orchis-icon-tone="flat"
+                      className="h-5 w-5 object-contain"
+                    />
+                  ) : (
+                    <Icon className="h-5 w-5" />
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <div className="font-semibold">{option.label}</div>
+                  <p className="text-muted-foreground text-sm">
+                    {option.description}
+                  </p>
+                </div>
+              </div>
+            </button>
+          )
+        })}
       </div>
+    </WorkbenchSection>
+  )
+
+  return (
+    <div className="space-y-6 sm:space-y-8">
+      {/* 主题模式 */}
+      {[modeSection, layoutSection, styleSection]}
+
+      {/* 布局：经典布局与麦麦观察布局互相独立，切换后立即生效 */}
+
+      {/* 界面风格 */}
 
       {themeConfig.dashboardStyle === 'millennium' && (
         <div className="space-y-6">
           <div>
-            <h3 className="mb-1 text-base font-semibold sm:text-lg">像素字体 · 英文与数字</h3>
+            <h3 className="mb-1 text-base font-semibold sm:text-lg">
+              像素字体 · 英文与数字
+            </h3>
             <p className="text-muted-foreground mb-3 text-sm sm:mb-4">
               千禧风格里英文和数字使用的字体，切换后立即生效。
             </p>
@@ -696,7 +883,9 @@ export function AppearanceTab() {
             </div>
           </div>
           <div>
-            <h3 className="mb-1 text-base font-semibold sm:text-lg">像素字体 · 中文</h3>
+            <h3 className="mb-1 text-base font-semibold sm:text-lg">
+              像素字体 · 中文
+            </h3>
             <p className="text-muted-foreground mb-3 text-sm sm:mb-4">
               千禧风格里中文使用的字体，切换后立即生效。
             </p>
@@ -717,29 +906,59 @@ export function AppearanceTab() {
         </div>
       )}
 
-      {supportsCustomization && (
+      {usesModernLayout(dashboardStyle) && (
         <>
           {/* 主题色配置 */}
-          <div>
-            <div className="mb-3 flex items-center justify-between sm:mb-4">
-              <h3 className="text-base font-semibold sm:text-lg">
-                {t('settings.appearance.accentColor')}
-              </h3>
+          <WorkbenchSection
+            title={<>{t('settings.appearance.accentColor')}</>}
+            actions={
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleResetAccent}
-                disabled={themeConfig.accentColor === DEFAULT_ACCENT_COLOR_HSL}
+                disabled={
+                  isOrchis
+                    ? !hasOrchisAccent
+                    : themeConfig.accentColor === DEFAULT_ACCENT_COLOR_HSL
+                }
                 className="h-8"
               >
                 <RotateCcw className="mr-2 h-3.5 w-3.5" />
                 {t('settings.appearance.resetDefault')}
               </Button>
-            </div>
-
+            }
+            legacyHeader={
+              <>
+                <div className="mb-3 flex items-center justify-between sm:mb-4">
+                  <h3 className="text-base font-semibold sm:text-lg">
+                    {t('settings.appearance.accentColor')}
+                  </h3>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleResetAccent}
+                    disabled={
+                      isOrchis
+                        ? !hasOrchisAccent
+                        : themeConfig.accentColor === DEFAULT_ACCENT_COLOR_HSL
+                    }
+                    className="h-8"
+                  >
+                    <RotateCcw className="mr-2 h-3.5 w-3.5" />
+                    {t('settings.appearance.resetDefault')}
+                  </Button>
+                </div>
+              </>
+            }
+            data-settings-section="accent"
+          >
             <div className="space-y-6">
               {/* 颜色选择器 */}
-              <Card className="flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center">
+              <Card
+                variant={isOrchis ? 'flat' : undefined}
+                data-orchis-accent-input=""
+                className="flex flex-col items-start gap-4 p-4 sm:flex-row sm:items-center"
+              >
                 <div className="flex items-center gap-3">
                   <div className="border-border relative h-10 w-10 overflow-hidden rounded-full border-2 shadow-sm">
                     <input
@@ -776,7 +995,9 @@ export function AppearanceTab() {
                 <h4 className="text-muted-foreground text-sm font-medium">
                   {t('settings.appearance.colorPreview')}
                 </h4>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-8">
+                <div
+                  className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-8"
+                >
                   <ColorTokenPreview
                     name="primary"
                     value={previewTokens.primary}
@@ -814,22 +1035,33 @@ export function AppearanceTab() {
                     foreground={previewTokens['card-foreground']}
                     border
                   />
-                  <ColorTokenPreview name="border" value={previewTokens.border} />
+                  <ColorTokenPreview
+                    name="border"
+                    value={previewTokens.border}
+                  />
                 </div>
               </div>
             </div>
-          </div>
+          </WorkbenchSection>
 
           {/* 样式微调 */}
-          <div>
-            <h3 className="mb-3 text-base font-semibold sm:mb-4 sm:text-lg">
-              {t('settings.appearance.styleTweaks')}
-            </h3>
-
+          <WorkbenchSection
+            title={<>{t('settings.appearance.styleTweaks')}</>}
+            legacyHeader={
+              <>
+                <h3 className="mb-3 text-base font-semibold sm:mb-4 sm:text-lg">
+                  {t('settings.appearance.styleTweaks')}
+                </h3>
+              </>
+            }
+            data-settings-section="tweaks"
+          >
             <Accordion type="single" collapsible className="w-full">
               {/* 1. 字体排版 (Typography) */}
               <AccordionItem value="typography">
-                <AccordionTrigger>{t('settings.appearance.typographyGroup')}</AccordionTrigger>
+                <AccordionTrigger>
+                  {t('settings.appearance.typographyGroup')}
+                </AccordionTrigger>
                 <AccordionContent>
                   <div className="space-y-4 pt-2">
                     <div className="flex justify-end">
@@ -853,7 +1085,7 @@ export function AppearanceTab() {
                             activeTokenOverrides,
                             'typography',
                             'font-family-base',
-                            computedTokens.typography['font-family-base']
+                            computedTokens.typography['font-family-base'],
                           )
                           if (fontFamily.includes('ui-serif')) return 'serif'
                           if (fontFamily.includes('ui-monospace')) return 'mono'
@@ -861,9 +1093,11 @@ export function AppearanceTab() {
                           return 'system'
                         })()}
                         onValueChange={(val) => {
-                          let fontVal = defaultLightTokens.typography['font-family-base']
+                          let fontVal =
+                            defaultLightTokens.typography['font-family-base']
                           if (val === 'serif')
-                            fontVal = 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif'
+                            fontVal =
+                              'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif'
                           else if (val === 'mono')
                             fontVal =
                               'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace'
@@ -878,7 +1112,9 @@ export function AppearanceTab() {
                       >
                         <SelectTrigger>
                           <SelectValue
-                            placeholder={t('settings.appearance.fontFamilyPlaceholder')}
+                            placeholder={t(
+                              'settings.appearance.fontFamilyPlaceholder',
+                            )}
                           />
                         </SelectTrigger>
                         <SelectContent>
@@ -901,7 +1137,9 @@ export function AppearanceTab() {
                     <div className="space-y-4">
                       <div className="flex justify-between">
                         <Label>{t('settings.appearance.baseFontSize')}</Label>
-                        <span className="text-muted-foreground text-sm">{baseFontSizePx}px</span>
+                        <span className="text-muted-foreground text-sm">
+                          {baseFontSizePx}px
+                        </span>
                       </div>
                       <Slider
                         defaultValue={[16]}
@@ -925,8 +1163,8 @@ export function AppearanceTab() {
                             activeTokenOverrides,
                             'typography',
                             'line-height-normal',
-                            computedTokens.typography['line-height-normal']
-                          )
+                            computedTokens.typography['line-height-normal'],
+                          ),
                         )}
                         onValueChange={(val) => {
                           updateTokenSection('typography', {
@@ -936,7 +1174,9 @@ export function AppearanceTab() {
                       >
                         <SelectTrigger>
                           <SelectValue
-                            placeholder={t('settings.appearance.lineHeightPlaceholder')}
+                            placeholder={t(
+                              'settings.appearance.lineHeightPlaceholder',
+                            )}
                           />
                         </SelectTrigger>
                         <SelectContent>
@@ -958,7 +1198,9 @@ export function AppearanceTab() {
 
               {/* 2. 视觉效果 (Visual) */}
               <AccordionItem value="visual">
-                <AccordionTrigger>{t('settings.appearance.visualGroup')}</AccordionTrigger>
+                <AccordionTrigger>
+                  {t('settings.appearance.visualGroup')}
+                </AccordionTrigger>
                 <AccordionContent>
                   <div className="space-y-4 pt-2">
                     <div className="flex justify-end">
@@ -976,7 +1218,9 @@ export function AppearanceTab() {
 
                     <div className="space-y-4">
                       <div className="flex justify-between">
-                        <Label>{t('settings.appearance.borderRadiusLabel')}</Label>
+                        <Label>
+                          {t('settings.appearance.borderRadiusLabel')}
+                        </Label>
                         <span className="text-muted-foreground text-sm">
                           {Math.round(
                             parseFloat(
@@ -984,9 +1228,9 @@ export function AppearanceTab() {
                                 activeTokenOverrides,
                                 'visual',
                                 'radius-md',
-                                computedTokens.visual['radius-md']
-                              )
-                            ) * 16
+                                computedTokens.visual['radius-md'],
+                              ),
+                            ) * 16,
                           )}
                           px
                         </span>
@@ -1000,9 +1244,9 @@ export function AppearanceTab() {
                                 activeTokenOverrides,
                                 'visual',
                                 'radius-md',
-                                computedTokens.visual['radius-md']
-                              )
-                            ) * 16
+                                computedTokens.visual['radius-md'],
+                              ),
+                            ) * 16,
                           ),
                         ]}
                         min={0}
@@ -1025,21 +1269,33 @@ export function AppearanceTab() {
                               activeTokenOverrides,
                               'visual',
                               'shadow-md',
-                              computedTokens.visual['shadow-md']
-                            )
+                              computedTokens.visual['shadow-md'],
+                            ),
                           )
                           if (shadowMd === 'none') return 'none'
-                          if (shadowMd === defaultLightTokens.visual['shadow-sm']) return 'sm'
-                          if (shadowMd === defaultLightTokens.visual['shadow-lg']) return 'lg'
-                          if (shadowMd === defaultLightTokens.visual['shadow-xl']) return 'xl'
+                          if (
+                            shadowMd === defaultLightTokens.visual['shadow-sm']
+                          )
+                            return 'sm'
+                          if (
+                            shadowMd === defaultLightTokens.visual['shadow-lg']
+                          )
+                            return 'lg'
+                          if (
+                            shadowMd === defaultLightTokens.visual['shadow-xl']
+                          )
+                            return 'xl'
                           return 'md'
                         })()}
                         onValueChange={(val) => {
                           let shadowVal = defaultLightTokens.visual['shadow-md']
                           if (val === 'none') shadowVal = 'none'
-                          else if (val === 'sm') shadowVal = defaultLightTokens.visual['shadow-sm']
-                          else if (val === 'lg') shadowVal = defaultLightTokens.visual['shadow-lg']
-                          else if (val === 'xl') shadowVal = defaultLightTokens.visual['shadow-xl']
+                          else if (val === 'sm')
+                            shadowVal = defaultLightTokens.visual['shadow-sm']
+                          else if (val === 'lg')
+                            shadowVal = defaultLightTokens.visual['shadow-lg']
+                          else if (val === 'xl')
+                            shadowVal = defaultLightTokens.visual['shadow-xl']
 
                           updateTokenSection('visual', {
                             'shadow-md': shadowVal,
@@ -1047,22 +1303,36 @@ export function AppearanceTab() {
                         }}
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder={t('settings.appearance.shadowPlaceholder')} />
+                          <SelectValue
+                            placeholder={t(
+                              'settings.appearance.shadowPlaceholder',
+                            )}
+                          />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="none">
                             {t('settings.appearance.shadowNone')}
                           </SelectItem>
-                          <SelectItem value="sm">{t('settings.appearance.shadowSm')}</SelectItem>
-                          <SelectItem value="md">{t('settings.appearance.shadowMd')}</SelectItem>
-                          <SelectItem value="lg">{t('settings.appearance.shadowLg')}</SelectItem>
-                          <SelectItem value="xl">{t('settings.appearance.shadowXl')}</SelectItem>
+                          <SelectItem value="sm">
+                            {t('settings.appearance.shadowSm')}
+                          </SelectItem>
+                          <SelectItem value="md">
+                            {t('settings.appearance.shadowMd')}
+                          </SelectItem>
+                          <SelectItem value="lg">
+                            {t('settings.appearance.shadowLg')}
+                          </SelectItem>
+                          <SelectItem value="xl">
+                            {t('settings.appearance.shadowXl')}
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
 
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="blur-switch">{t('settings.appearance.blurLabel')}</Label>
+                      <Label htmlFor="blur-switch">
+                        {t('settings.appearance.blurLabel')}
+                      </Label>
                       <Switch
                         id="blur-switch"
                         checked={
@@ -1070,12 +1340,14 @@ export function AppearanceTab() {
                             activeTokenOverrides,
                             'visual',
                             'blur-md',
-                            computedTokens.visual['blur-md']
+                            computedTokens.visual['blur-md'],
                           ) !== '0px'
                         }
                         onCheckedChange={(checked) => {
                           updateTokenSection('visual', {
-                            'blur-md': checked ? defaultLightTokens.visual['blur-md'] : '0px',
+                            'blur-md': checked
+                              ? defaultLightTokens.visual['blur-md']
+                              : '0px',
                           })
                         }}
                       />
@@ -1086,7 +1358,9 @@ export function AppearanceTab() {
 
               {/* 3. 布局 (Layout) */}
               <AccordionItem value="layout">
-                <AccordionTrigger>{t('settings.appearance.layoutGroup')}</AccordionTrigger>
+                <AccordionTrigger>
+                  {t('settings.appearance.layoutGroup')}
+                </AccordionTrigger>
                 <AccordionContent>
                   <div className="space-y-4 pt-2">
                     <div className="flex justify-end">
@@ -1104,13 +1378,15 @@ export function AppearanceTab() {
 
                     <div className="space-y-4">
                       <div className="flex justify-between">
-                        <Label>{t('settings.appearance.sidebarWidthLabel')}</Label>
+                        <Label>
+                          {t('settings.appearance.sidebarWidthLabel')}
+                        </Label>
                         <span className="text-muted-foreground text-sm">
                           {getTokenValue(
                             activeTokenOverrides,
                             'layout',
                             'sidebar-width',
-                            computedTokens.layout['sidebar-width']
+                            computedTokens.layout['sidebar-width'],
                           )}
                         </span>
                       </div>
@@ -1122,8 +1398,8 @@ export function AppearanceTab() {
                               activeTokenOverrides,
                               'layout',
                               'sidebar-width',
-                              computedTokens.layout['sidebar-width']
-                            )
+                              computedTokens.layout['sidebar-width'],
+                            ),
                           ),
                         ]}
                         min={8}
@@ -1142,7 +1418,9 @@ export function AppearanceTab() {
 
               {/* 4. 动画 (Animation) */}
               <AccordionItem value="animation">
-                <AccordionTrigger>{t('settings.appearance.animationGroup')}</AccordionTrigger>
+                <AccordionTrigger>
+                  {t('settings.appearance.animationGroup')}
+                </AccordionTrigger>
                 <AccordionContent>
                   <div className="space-y-4 pt-2">
                     <div className="flex justify-end">
@@ -1159,7 +1437,9 @@ export function AppearanceTab() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label>{t('settings.appearance.animationSpeedLabel')}</Label>
+                      <Label>
+                        {t('settings.appearance.animationSpeedLabel')}
+                      </Label>
                       <Select
                         value={(() => {
                           const duration = String(
@@ -1167,8 +1447,8 @@ export function AppearanceTab() {
                               activeTokenOverrides,
                               'animation',
                               'anim-duration-normal',
-                              computedTokens.animation['anim-duration-normal']
-                            )
+                              computedTokens.animation['anim-duration-normal'],
+                            ),
                           )
                           if (duration === '100ms') return 'fast'
                           if (duration === '500ms') return 'slow'
@@ -1195,7 +1475,9 @@ export function AppearanceTab() {
                       >
                         <SelectTrigger>
                           <SelectValue
-                            placeholder={t('settings.appearance.animationSpeedPlaceholder')}
+                            placeholder={t(
+                              'settings.appearance.animationSpeedPlaceholder',
+                            )}
                           />
                         </SelectTrigger>
                         <SelectContent>
@@ -1220,12 +1502,16 @@ export function AppearanceTab() {
 
               {/* 5. 背景设置 (Backgrounds) */}
               <AccordionItem value="backgrounds">
-                <AccordionTrigger>{t('settings.appearance.backgroundGroup')}</AccordionTrigger>
+                <AccordionTrigger>
+                  {t('settings.appearance.backgroundGroup')}
+                </AccordionTrigger>
                 <AccordionContent>
                   <div className="pt-2">
                     <Tabs defaultValue="page">
                       <TabsList className="grid w-full grid-cols-5">
-                        <TabsTrigger value="page">{t('settings.appearance.bgPage')}</TabsTrigger>
+                        <TabsTrigger value="page">
+                          {t('settings.appearance.bgPage')}
+                        </TabsTrigger>
                         <TabsTrigger value="sidebar">
                           {t('settings.appearance.bgSidebar')}
                         </TabsTrigger>
@@ -1234,8 +1520,14 @@ export function AppearanceTab() {
                         <TabsTrigger value="dialog">Dialog</TabsTrigger>
                       </TabsList>
 
-                      {(['page', 'sidebar', 'header', 'card', 'dialog'] as const).map((layerId) => (
-                        <TabsContent key={layerId} value={layerId} className="mt-4 space-y-4">
+                      {(
+                        ['page', 'sidebar', 'header', 'card', 'dialog'] as const
+                      ).map((layerId) => (
+                        <TabsContent
+                          key={layerId}
+                          value={layerId}
+                          className="mt-4 space-y-4"
+                        >
                           {(() => {
                             const isInheritedLayer =
                               (layerId === 'sidebar' || layerId === 'header') &&
@@ -1247,37 +1539,55 @@ export function AppearanceTab() {
                                   <div className="bg-muted/30 flex items-center justify-between rounded-lg border px-4 py-3">
                                     <div className="space-y-0.5">
                                       <Label className="text-sm font-medium">
-                                        {t('settings.appearance.inheritParentBg')}
+                                        {t(
+                                          'settings.appearance.inheritParentBg',
+                                        )}
                                       </Label>
                                       <p className="text-muted-foreground text-xs">
-                                        {t('settings.appearance.inheritParentBgDesc')}
+                                        {t(
+                                          'settings.appearance.inheritParentBgDesc',
+                                        )}
                                       </p>
                                     </div>
                                     <Switch
-                                      checked={bgConfig[layerId]?.inherit ?? false}
-                                      onCheckedChange={(v) => handleBgInheritChange(layerId, v)}
+                                      checked={
+                                        bgConfig[layerId]?.inherit ?? false
+                                      }
+                                      onCheckedChange={(v) =>
+                                        handleBgInheritChange(layerId, v)
+                                      }
                                     />
                                   </div>
                                 )}
                                 {isInheritedLayer && (
                                   <div className="bg-muted/30 text-muted-foreground rounded-lg border px-4 py-3 text-sm">
-                                    该层当前直接继承界面背景，下面的资源、效果和 CSS 调节已禁用。
+                                    该层当前直接继承界面背景，下面的资源、效果和
+                                    CSS 调节已禁用。
                                   </div>
                                 )}
                                 <BackgroundUploader
                                   assetId={bgConfig[layerId]?.assetId}
-                                  onAssetSelect={(id) => handleBgAssetChange(layerId, id)}
+                                  onAssetSelect={(id) =>
+                                    handleBgAssetChange(layerId, id)
+                                  }
                                   disabled={isInheritedLayer}
                                 />
                                 <BackgroundEffectsControls
-                                  effects={bgConfig[layerId]?.effects ?? defaultBackgroundEffects}
-                                  onChange={(effects) => handleBgEffectsChange(layerId, effects)}
+                                  effects={
+                                    bgConfig[layerId]?.effects ??
+                                    defaultBackgroundEffects
+                                  }
+                                  onChange={(effects) =>
+                                    handleBgEffectsChange(layerId, effects)
+                                  }
                                   disabled={isInheritedLayer}
                                 />
                                 <ComponentCSSEditor
                                   componentId={layerId}
                                   value={bgConfig[layerId]?.customCSS ?? ''}
-                                  onChange={(css) => handleBgCSSChange(layerId, css)}
+                                  onChange={(css) =>
+                                    handleBgCSSChange(layerId, css)
+                                  }
                                   disabled={isInheritedLayer}
                                 />
                               </>
@@ -1290,7 +1600,7 @@ export function AppearanceTab() {
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
-          </div>
+          </WorkbenchSection>
         </>
       )}
 
@@ -1319,10 +1629,12 @@ export function AppearanceTab() {
             </Button>
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
-            <Card className="p-3 sm:p-4">
+            <Card variant={isOrchis ? 'flat' : undefined} className="p-3 sm:p-4">
               <div className="mb-3 flex items-center justify-between">
                 <Label>{t('settings.appearance.baseFontSize')}</Label>
-                <span className="text-muted-foreground text-sm">{baseFontSizePx}px</span>
+                <span className="text-muted-foreground text-sm">
+                  {baseFontSizePx}px
+                </span>
               </div>
               <Slider
                 aria-label={t('settings.appearance.baseFontSize')}
@@ -1338,7 +1650,7 @@ export function AppearanceTab() {
               />
             </Card>
 
-            <Card className="p-3 sm:p-4">
+            <Card variant={isOrchis ? 'flat' : undefined} className="p-3 sm:p-4">
               <div className="mb-3 flex items-center justify-between">
                 <div>
                   <Label>{t('settings.appearance.retroPaperWarmth')}</Label>
@@ -1356,7 +1668,9 @@ export function AppearanceTab() {
                 min={0}
                 max={100}
                 step={1}
-                onValueChange={([paperWarmth]) => updateFutureRetroConfig({ paperWarmth })}
+                onValueChange={([paperWarmth]) =>
+                  updateFutureRetroConfig({ paperWarmth })
+                }
               />
               <div className="text-muted-foreground mt-2 flex justify-between text-[11px]">
                 <span>{t('settings.appearance.retroPaperWhite')}</span>
@@ -1365,7 +1679,7 @@ export function AppearanceTab() {
             </Card>
           </div>
 
-          <Card className="mt-3 p-3 sm:p-4">
+          <Card variant={isOrchis ? 'flat' : undefined} className="mt-3 p-3 sm:p-4">
             <div>
               <Label>{t('settings.appearance.retroTexture')}</Label>
               <p className="text-muted-foreground mt-0.5 text-xs">
@@ -1386,22 +1700,25 @@ export function AppearanceTab() {
                       'overflow-hidden rounded-md border text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                       selected
                         ? 'border-primary ring-primary/25 ring-2'
-                        : 'border-border hover:border-primary/50'
+                        : 'border-border hover:border-primary/50',
                     )}
-                    onClick={() => updateFutureRetroConfig({ textureStyle: option.value })}
+                    onClick={() =>
+                      updateFutureRetroConfig({ textureStyle: option.value })
+                    }
                   >
                     <span
                       aria-hidden
                       className="block h-12 border-b"
                       style={{
-                        backgroundColor: resolvedTheme === 'dark' ? '#110906' : '#f3e3cc',
+                        backgroundColor:
+                          resolvedTheme === 'dark' ? '#110906' : '#f3e3cc',
                         backgroundImage:
                           option.value === 'none'
                             ? 'none'
                             : buildFutureRetroTexture(
                                 option.value,
                                 futureRetroConfig.textureIntensity,
-                                resolvedTheme === 'dark'
+                                resolvedTheme === 'dark',
                               ),
                       }}
                     />
@@ -1434,7 +1751,7 @@ export function AppearanceTab() {
             </div>
           </Card>
 
-          <Card className="mt-3 p-3 sm:p-4">
+          <Card variant={isOrchis ? 'flat' : undefined} className="mt-3 p-3 sm:p-4">
             <div className="mb-3 flex items-center justify-between">
               <div>
                 <Label>{t('settings.appearance.retroPanelDepth')}</Label>
@@ -1452,23 +1769,19 @@ export function AppearanceTab() {
               min={0}
               max={100}
               step={1}
-              onValueChange={([panelDepth]) => updateFutureRetroConfig({ panelDepth })}
+              onValueChange={([panelDepth]) =>
+                updateFutureRetroConfig({ panelDepth })
+              }
             />
           </Card>
         </div>
       )}
 
-      {supportsCustomization && (
-        <div>
-          <div className="mb-3 flex items-center justify-between sm:mb-4">
-            <div>
-              <h3 className="text-base font-semibold sm:text-lg">
-                {t('settings.appearance.customCss')}
-              </h3>
-              <p className="text-muted-foreground mt-1 text-sm">
-                {t('settings.appearance.cssDescription')}
-              </p>
-            </div>
+      {usesModernLayout(dashboardStyle) && (
+        <WorkbenchSection
+          title={<>{t('settings.appearance.customCss')}</>}
+          description={<>{t('settings.appearance.cssDescription')}</>}
+          actions={
             <Button
               variant="outline"
               size="sm"
@@ -1487,9 +1800,42 @@ export function AppearanceTab() {
               <Trash2 className="mr-1 h-4 w-4" />
               {t('settings.appearance.clearCss')}
             </Button>
-          </div>
-
-          <Card className="space-y-3 p-3 sm:p-4">
+          }
+          legacyHeader={
+            <>
+              <div className="mb-3 flex items-center justify-between sm:mb-4">
+                <div>
+                  <h3 className="text-base font-semibold sm:text-lg">
+                    {t('settings.appearance.customCss')}
+                  </h3>
+                  <p className="text-muted-foreground mt-1 text-sm">
+                    {t('settings.appearance.cssDescription')}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setLocalCSS('')
+                    updateThemeConfig({
+                      styleCustomCSS: {
+                        ...themeConfig.styleCustomCSS,
+                        [dashboardStyle]: '',
+                      },
+                    })
+                    setCssWarnings([])
+                  }}
+                  disabled={!activeCustomCSS}
+                >
+                  <Trash2 className="mr-1 h-4 w-4" />
+                  {t('settings.appearance.clearCss')}
+                </Button>
+              </div>
+            </>
+          }
+          data-settings-section="css"
+        >
+          <Card variant={isOrchis ? 'flat' : undefined} className="space-y-3 p-3 sm:p-4">
             <CodeEditor
               value={localCSS}
               language="css"
@@ -1512,20 +1858,30 @@ export function AppearanceTab() {
               </div>
             )}
           </Card>
-        </div>
+        </WorkbenchSection>
       )}
 
       {/* 动效设置 */}
-      <div>
-        <h3 className="mb-3 text-base font-semibold sm:mb-4 sm:text-lg">
-          {t('settings.appearance.animationEffect')}
-        </h3>
+      <WorkbenchSection
+        title={<>{t('settings.appearance.animationEffect')}</>}
+        legacyHeader={
+          <>
+            <h3 className="mb-3 text-base font-semibold sm:mb-4 sm:text-lg">
+              {t('settings.appearance.animationEffect')}
+            </h3>
+          </>
+        }
+        data-settings-section="motion"
+      >
         <div className="space-y-2 sm:space-y-3">
           {/* 全局动画开关 */}
-          <Card className="p-3 sm:p-4">
+          <Card variant={isOrchis ? 'flat' : undefined} className="p-3 sm:p-4">
             <div className="flex items-center justify-between">
               <div className="flex-1 space-y-0.5">
-                <Label htmlFor="animations" className="cursor-pointer text-base font-medium">
+                <Label
+                  htmlFor="animations"
+                  className="cursor-pointer text-base font-medium"
+                >
                   {t('settings.appearance.enableAnimations')}
                 </Label>
                 <p className="text-muted-foreground text-sm">
@@ -1540,18 +1896,29 @@ export function AppearanceTab() {
             </div>
           </Card>
         </div>
-      </div>
+      </WorkbenchSection>
 
       {/* 主题导入/导出 */}
-      {supportsCustomization && (
-        <div>
-          <h3 className="mb-3 text-base font-semibold sm:mb-4 sm:text-lg">
-            {t('settings.appearance.importExportTheme')}
-          </h3>
-          <Card className="space-y-3 p-3 sm:p-4">
+      {usesModernLayout(dashboardStyle) && (
+        <WorkbenchSection
+          title={<>{t('settings.appearance.importExportTheme')}</>}
+          legacyHeader={
+            <>
+              <h3 className="mb-3 text-base font-semibold sm:mb-4 sm:text-lg">
+                {t('settings.appearance.importExportTheme')}
+              </h3>
+            </>
+          }
+          data-settings-section="transfer"
+        >
+          <Card variant={isOrchis ? 'flat' : undefined} className="space-y-3 p-3 sm:p-4">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {/* 导出按钮 */}
-              <Button onClick={handleExport} variant="outline" className="gap-2">
+              <Button
+                onClick={handleExport}
+                variant="outline"
+                className="gap-2"
+              >
                 <Download className="h-4 w-4" />
                 {t('settings.appearance.exportTheme')}
               </Button>
@@ -1602,9 +1969,11 @@ export function AppearanceTab() {
               className="hidden"
             />
 
-            <p className="text-muted-foreground text-xs">{t('settings.appearance.exportDesc')}</p>
+            <p className="text-muted-foreground text-xs">
+              {t('settings.appearance.exportDesc')}
+            </p>
           </Card>
-        </div>
+        </WorkbenchSection>
       )}
     </div>
   )
@@ -1622,11 +1991,11 @@ function ColorTokenPreview({
   border?: boolean
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div data-orchis-swatch="" className="flex flex-col gap-1.5">
       <div
         className={cn(
           'flex h-16 items-center justify-center rounded-md text-xs font-medium shadow-sm',
-          border && 'border-border border'
+          border && 'border-border border',
         )}
         style={{
           backgroundColor: `hsl(${value})`,
@@ -1635,7 +2004,10 @@ function ColorTokenPreview({
       >
         Aa
       </div>
-      <div className="text-muted-foreground truncate text-center text-xs" title={name}>
+      <div
+        className="text-muted-foreground truncate text-center text-xs"
+        title={name}
+      >
         {name}
       </div>
     </div>

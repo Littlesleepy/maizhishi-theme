@@ -122,7 +122,7 @@ export function ImportTaskDetailDialog({ open, onOpenChange, queue }: ImportTask
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto [--dialog-width:56rem]">
+      <DialogContent data-orchis-workspace-dialog="resource" className="max-h-[85vh] overflow-y-auto [--dialog-width:56rem]">
         <DialogHeader className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <DialogTitle className="flex flex-wrap items-center gap-2">

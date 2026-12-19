@@ -890,8 +890,8 @@ export function KnowledgeGraphPage({ embedded = false, initialParagraphHash = ''
   }, [navigate, onOpenConsole])
 
   return (
-    <div className="flex h-full flex-col">
-      <div className={embedded ? 'flex-none border-b bg-card/60 px-4 py-3 backdrop-blur' : 'flex-none border-b bg-card/60 px-6 py-4 backdrop-blur'}>
+    <div data-orchis-workspace="graph" className="flex h-full flex-col">
+      <div data-orchis-utility-heading="true" className={embedded ? 'flex-none border-b bg-card/60 px-4 py-3 backdrop-blur' : 'flex-none border-b bg-card/60 px-6 py-4 backdrop-blur'}>
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {!embedded && (
             <div>
@@ -1025,7 +1025,7 @@ export function KnowledgeGraphPage({ embedded = false, initialParagraphHash = ''
           />
         ) : (
           <div className="flex h-full items-center justify-center">
-            <div className="max-w-xl rounded-xl border bg-background p-8 text-center shadow-sm">
+            <div data-orchis-utility-panel="true" className="max-w-xl rounded-xl border bg-background p-8 text-center shadow-sm">
               {viewMode === 'entity' ? (
                 <>
                   <h2 className="text-lg font-semibold">还没有可展示的长期记忆图谱</h2>

@@ -8,9 +8,10 @@ import type {
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useContext } from 'react'
+import { ThemeProviderContext } from '@/lib/theme-context'
 
 import { Header } from './Header'
-import type { WebUIExtension } from '@/lib/plugin-webui'
 
 const mocks = vi.hoisted(() => ({
   pathname: '/',
@@ -106,6 +107,7 @@ vi.mock('motion/react', async () => {
   )
 
   return {
+    AnimatePresence: ({ children }: { children: ReactNode }) => <>{children}</>,
     LayoutGroup: ({ children }: { children: ReactNode }) => <>{children}</>,
     motion: {
       div: MotionDiv,
@@ -114,6 +116,13 @@ vi.mock('motion/react', async () => {
     },
   }
 })
+
+vi.mock('@/components/orchis/OrchisTopbarMascot', () => ({
+  ORCHIS_CHIBI_SRC: '/themes/orchis/native/assets/orchis-chibi.png',
+  OrchisTopbarMascot: ({ label, onExpand }: { label: string; onExpand: () => void }) => (
+    <button type="button" data-testid="orchis-mascot" onClick={onExpand}>{label}</button>
+  ),
+}))
 
 vi.mock('@/components/background-layer', () => ({
   BackgroundLayer: ({ layerId }: { layerId: string }) => (
@@ -246,28 +255,16 @@ function makeProps(
   }
 }
 
-describe('Header', () => {
-  it('插件顶部标签保留原始标题并通过宿主工作区切换导航', () => {
-    const extension: WebUIExtension = { schema_version: 2, plugin_id: 'test.plugin', workspace_title: '消息统计', pages: [{
-      id: 'overview', mode: 'declarative', title: '概览', description: '', placement: 'workspace', icon: 'chart', queries: {}, actions: {}, content: [],
-    }] }
-    const props = makeProps({ extensions: [extension] })
-    render(<Header {...props} />)
-    fireEvent.click(screen.getByRole('tab', { name: '消息统计' }))
-    expect(props.onWorkspaceNavigate).toHaveBeenCalledWith('/extensions/test.plugin/overview')
-    expect(mocks.t).not.toHaveBeenCalledWith('消息统计')
-  })
+function ThemedHeader({ style, ...props }: Parameters<typeof Header>[0] & { style: 'orchis' | 'modern' | 'millennium' }) {
+  const theme = useContext(ThemeProviderContext)
+  return (
+    <ThemeProviderContext.Provider value={{ ...theme, themeConfig: { ...theme.themeConfig, dashboardStyle: style } }}>
+      <Header {...props} />
+    </ThemeProviderContext.Provider>
+  )
+}
 
-  it('最多展示两个插件工作区，当前工作区保持可见，其余进入更多菜单', () => {
-    const extensions: WebUIExtension[] = ['first', 'second', 'third'].map((plugin_id) => ({ schema_version: 2, plugin_id, workspace_title: plugin_id, pages: [{
-      id: 'overview', mode: 'declarative', title: 'Overview', description: '', placement: 'workspace', icon: 'puzzle', queries: {}, actions: {}, content: [],
-    }] }))
-    render(<Header {...makeProps({ extensions, workspaceMode: 'plugin:third' })} />)
-    expect(screen.getByRole('tab', { name: 'first' })).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'third' })).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'second' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'pluginWebUI.more' })).toBeInTheDocument()
-  })
+describe('Header', () => {
   beforeEach(() => {
     mocks.pathname = '/'
     mocks.electron = false
@@ -290,26 +287,37 @@ describe('Header', () => {
     vi.useRealTimers()
   })
 
-  it('触发顶栏主要操作、工作区切换、语言和主题变更', async () => {
+  it('uses a single evolution control in the classic Maizhishi header', () => {
     const props = makeProps()
-    render(<Header {...props} />)
+    const { rerender } = render(<ThemedHeader style="orchis" {...props} />)
+    expect(screen.getByRole('button', { name: /进化立绘/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'header.switchToLight' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'header.collapseTopbar' }))
+    expect(props.onTopbarToggle).toHaveBeenCalledOnce()
+    rerender(<ThemedHeader style="orchis" {...props} topbarCollapsed />)
+    fireEvent.click(screen.getByTestId('orchis-mascot'))
+    expect(props.onTopbarToggle).toHaveBeenCalledTimes(2)
+  })
+
+  it('触发顶栏主要操作、工作区切换和主题变更', () => {
+    const props = makeProps()
+    const { container } = render(<ThemedHeader style="millennium" {...props} />)
 
     expect(screen.getByTestId('background-header')).toBeInTheDocument()
     expect(document.querySelector('[data-dashboard-header="true"]')).toHaveClass('bg-background')
     expect(document.querySelector('[data-dashboard-header="true"]')).not.toHaveClass('bg-card/80')
 
-    fireEvent.click(screen.getByRole('button', { name: 'a11y.closeMenu' }))
     const sidebarModeButton = screen.getByRole('button', {
       name: 'header.switchSidebarToHover',
     })
     expect(sidebarModeButton.querySelector('svg')).toHaveClass('lucide-chevron-left', 'h-5', 'w-5')
     fireEvent.click(sidebarModeButton)
-    fireEvent.click(screen.getByRole('button', { name: 'header.collapseTopbar' }))
+    const collapseKey = container.querySelector('[data-dashboard-topbar-collapse-key]')!
+    expect(collapseKey).toHaveAccessibleName('header.collapseTopbar')
+    fireEvent.click(collapseKey)
     fireEvent.click(screen.getByRole('button', { name: 'header.searchPlaceholder' }))
     fireEvent.click(screen.getByRole('button', { name: 'header.viewDocs' }))
     fireEvent.click(screen.getAllByRole('button', { name: 'header.switchToLight' })[0])
-    fireEvent.click(screen.getAllByRole('button', { name: 'English' })[0])
-    fireEvent.click(screen.getByRole('button', { name: 'header.logout' }))
     fireEvent.click(screen.getByRole('tab', { name: 'workspace.logs' }))
 
     expect(props.onSidebarToggle).toHaveBeenCalledOnce()
@@ -317,8 +325,6 @@ describe('Header', () => {
     expect(props.onSearchOpenChange).toHaveBeenCalledWith(true)
     expect(window.open).toHaveBeenCalledWith('https://docs.mai-mai.org', '_blank')
     expect(mocks.toggleTheme).toHaveBeenCalledWith('light', props.onThemeChange, expect.anything())
-    expect(mocks.changeLanguage).toHaveBeenCalledWith('en')
-    expect(mocks.logout).toHaveBeenCalledOnce()
     expect(props.onWorkspaceNavigate).toHaveBeenCalledWith('/logs')
   })
 
@@ -372,32 +378,23 @@ describe('Header', () => {
     expect(document.querySelectorAll('[data-layout-id="topbar-selection-pill"]')).toHaveLength(1)
   })
 
-  it('语言菜单打开时高亮语言按钮，并支持日韩切换', () => {
+  it('桌面和手机更多菜单均指向设置页', () => {
     render(<Header {...makeProps()} />)
 
-    fireEvent.click(screen.getByRole('button', { name: '打开语言菜单' }))
-    expect(document.querySelector('[data-header-action-highlighted="true"]')).toHaveAttribute(
-      'aria-label',
-      'header.switchLanguage'
-    )
-
-    fireEvent.click(screen.getAllByRole('button', { name: '日本語' })[0])
-    fireEvent.click(screen.getAllByRole('button', { name: '한국어' })[0])
-    expect(mocks.changeLanguage).toHaveBeenCalledWith('ja')
-    expect(mocks.changeLanguage).toHaveBeenCalledWith('ko')
+    const settingsLinks = screen.getAllByRole('link', { name: 'sidebar.menu.settings' })
+    expect(settingsLinks).toHaveLength(2)
+    for (const link of settingsLinks) expect(link).toHaveAttribute('href', '/settings')
   })
 
-  it('亮色主题走夜间切换，移动端更多菜单也能改主题并登出', () => {
+  it('亮色主题下顶栏和移动端更多菜单均可切换到深色', () => {
     const props = makeProps({ actualTheme: 'light' })
     render(<Header {...props} />)
 
     fireEvent.click(screen.getAllByRole('button', { name: 'header.switchToDark' })[0])
     fireEvent.click(screen.getAllByRole('button', { name: 'header.switchToDark' })[1])
-    fireEvent.click(screen.getByRole('button', { name: 'header.logoutLabel' }))
 
     expect(mocks.toggleTheme).toHaveBeenCalledTimes(2)
     expect(mocks.toggleTheme).toHaveBeenNthCalledWith(1, 'dark', props.onThemeChange, expect.anything())
-    expect(mocks.logout).toHaveBeenCalledOnce()
     expect(screen.getByRole('button', { name: 'header.moreActions' })).toBeInTheDocument()
   })
 
@@ -535,7 +532,7 @@ describe('Header', () => {
     switcher.dataset.logViewerSwitcherCompact = 'true'
     document.body.appendChild(switcher)
 
-    const { rerender, unmount } = render(<Header {...makeProps({ workspaceMode: 'logs' })} />)
+    const { rerender, unmount } = render(<ThemedHeader style="modern" {...makeProps({ workspaceMode: 'logs' })} />)
     const tabs = document.querySelector('[data-dashboard-workspace-tabs="true"]') as HTMLElement
     const measure = document.querySelector(
       '[data-dashboard-workspace-tabs-measure="true"]'
@@ -598,7 +595,7 @@ describe('Header', () => {
     })
     expect(logsTab).toHaveClass('px-2')
 
-    rerender(<Header {...makeProps({ workspaceMode: 'settings' })} />)
+    rerender(<ThemedHeader style="modern" {...makeProps({ workspaceMode: 'settings' })} />)
     act(() => {
       vi.advanceTimersByTime(0)
     })
@@ -662,16 +659,14 @@ describe('Header', () => {
     })
   })
 
-  it('顶栏按钮悬停定时器可被再次进入打断，并触发工作区/语言/文档等剩余回调', () => {
+  it('顶栏按钮悬停定时器可被再次进入打断，文档按钮可打开文档', () => {
     vi.useFakeTimers()
     const props = makeProps()
     render(<Header {...props} />)
 
     const settingsAction = screen.getByTitle('sidebar.menu.settings')
     const docsButton = screen.getByRole('button', { name: 'header.viewDocs' })
-    const languageButton = screen.getByRole('button', { name: 'header.switchLanguage' })
     const themeButton = screen.getAllByRole('button', { name: 'header.switchToLight' })[0]
-    const logoutButton = screen.getByRole('button', { name: 'header.logout' })
     const settingsLink = screen.getByRole('tab', { name: 'workspace.settings' })
 
     fireEvent.pointerEnter(settingsAction)
@@ -686,17 +681,13 @@ describe('Header', () => {
 
     fireEvent.pointerEnter(docsButton)
     fireEvent.pointerLeave(docsButton)
-    fireEvent.pointerEnter(languageButton)
-    fireEvent.click(languageButton)
+    fireEvent.click(docsButton)
     fireEvent.pointerEnter(themeButton)
     fireEvent.pointerLeave(themeButton)
-    fireEvent.pointerEnter(logoutButton)
-    fireEvent.pointerLeave(logoutButton)
     fireEvent.click(settingsLink)
-    fireEvent.click(screen.getAllByRole('button', { name: 'English' })[1])
 
     expect(settingsLink).toHaveAttribute('href', '/')
-    expect(mocks.changeLanguage).toHaveBeenCalledWith('en')
+    expect(window.open).toHaveBeenCalledWith('https://docs.mai-mai.org', '_blank')
 
     act(() => {
       vi.advanceTimersByTime(600)
@@ -749,11 +740,9 @@ describe('Header', () => {
     )
   })
 
-  it('语言代码为空时回退中文并勾选中文项', () => {
-    mocks.language = ''
-    render(<Header {...makeProps()} />)
-    const zhItem = screen.getAllByRole('button', { name: /中文/ })[0]
-    expect(zhItem.querySelector('svg')).toBeTruthy()
+  it('千禧布局的日志工作区保留完整标签', () => {
+    render(<ThemedHeader style="millennium" {...makeProps({ workspaceMode: 'logs' })} />)
+    expect(screen.getByRole('tab', { name: 'workspace.logs' })).toHaveClass('px-2')
   })
 })
 

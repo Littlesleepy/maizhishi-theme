@@ -1,0 +1,1 @@
+[data-dashboard-main=true]:has([data-component-library-page]){overflow:hidden}[data-dashboard-workspace-content=true]:has([data-component-library-page]){height:100%;min-height:0}[data-dashboard-workspace-content=true]>div:has([data-component-library-page]){flex:1;min-height:0}

@@ -113,7 +113,7 @@ export function useDashboardData() {
     [timeRangeState]
   )
 
-  // 首页刷新让各统计卡保留各自范围并重新取数，不重挂载布局或清空聊天草稿。
+  // 首页刷新时保留各统计卡当前的时间范围。
   useEffect(() => {
     const refresh = () => { void fetchDashboardData(true) }
     window.addEventListener('maibot:dashboard-refresh', refresh)

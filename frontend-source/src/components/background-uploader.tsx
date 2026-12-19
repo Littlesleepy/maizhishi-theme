@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Loader2, Trash2, Upload } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { WorkbenchButton as Button } from '@/components/orchis/workbench/WorkbenchControls'
+import { WorkbenchInput as Input } from '@/components/orchis/workbench/WorkbenchControls'
 import { Label } from '@/components/ui/label'
 import { addAsset, getAsset } from '@/lib/asset-store'
 import { useAssetStore } from '@/lib/asset-store-context'

@@ -147,9 +147,9 @@ export default function PackMarketPage() {
   const currentSort = SORT_OPTIONS.find(o => o.value === list.filters.sortBy) || SORT_OPTIONS[0]
   
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col p-4 sm:p-6">
+    <div data-orchis-workspace="packs" data-orchis-resource="packs" className="h-[calc(100vh-4rem)] flex flex-col p-4 sm:p-6">
       {/* 页面标题 */}
-      <div className="mb-4 sm:mb-6">
+      <div data-orchis-utility-heading="true" className="mb-4 sm:mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">

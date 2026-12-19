@@ -1,4 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useMediaQuery } from '@/hooks/use-media-query'
+import { MOBILE_LAYOUT_MEDIA_QUERY, useLayoutVersionSetting } from '@/lib/layout-version'
+import { OrchisObservationMetrics } from './OrchisObservationMetrics'
 import { ZoomableChart } from '@/components/ui/zoomable-chart'
 import { useDashboardData } from '@/routes/home/hooks/useDashboardData'
 import { selectChartTimeSeries } from '@/routes/home/statistics-chart-utils'
@@ -11,8 +14,19 @@ export function useNativeDashboard() {
   }, [state.fetchDashboardData])
   return state
 }
+
+type NativeStatistics = Pick<ReturnType<typeof useNativeDashboard>,
+  'dashboardData' | 'error' | 'loading' | 'timeRange' | 'setTimeRange'>
+
 export function OrchisNativeMetrics() {
-  const { dashboardData: data, error, loading, timeRange, setTimeRange } = useNativeDashboard()
+  const compact = useMediaQuery(MOBILE_LAYOUT_MEDIA_QUERY)
+  const layout = useLayoutVersionSetting()
+  return <OrchisNativeMetricsView {...useNativeDashboard()} observation={compact && layout === 'observation'} />
+}
+
+export function OrchisNativeMetricsView({
+  dashboardData: data, error, loading, timeRange, setTimeRange, observation = false,
+}: NativeStatistics & { observation?: boolean }) {
   const [updated, setUpdated] = useState(() => new Date())
   useEffect(() => {
     if (data) setUpdated(new Date())
@@ -36,12 +50,15 @@ export function OrchisNativeMetrics() {
     <section className="card stats-card wide" data-frame="hud" aria-label="统计概览">
       <h2 className="visually-hidden">统计概览</h2>
       {!s ? (
-        <p className="detail-note" role="status">
-          {loading ? '正在读取统计…' : error || '暂无统计'}
-        </p>
+        <div className="stats-foot">
+          <p className="detail-note" role="status">
+            {loading ? '正在读取统计…' : error || '暂无统计'}
+          </p>
+          <NativePeriods hours={timeRange} onChange={setTimeRange} label="统计概况时间范围" />
+        </div>
       ) : (
         <>
-          <div className="stats-strip">
+          {observation ? <div data-orchis-compact-metrics="true"><OrchisObservationMetrics summary={s} pending="—" /></div> : <div className="stats-strip">
             {entries.map(([icon, label, value, unit]) => (
               <div className="stat" key={label}>
                 <span className="stat-label">
@@ -54,7 +71,7 @@ export function OrchisNativeMetrics() {
                 </strong>
               </div>
             ))}
-          </div>
+          </div>}
           <div className="stats-foot">
             <span>
               <i className="status-led" /> 数据更新于{' '}
@@ -65,6 +82,7 @@ export function OrchisNativeMetrics() {
               <div className="native-detail-popover">
                 <dl>
                   {[
+                    ...(observation ? [['缓存命中', s.cache_hit_rate === null ? '—' : `${Math.round(s.cache_hit_rate * 100)}%`]] : []),
                     ['平均响应', `${s.avg_response_time.toFixed(2)}s`],
                     ['处理消息', s.total_messages],
                     ['已回复', s.total_replies],
@@ -94,7 +112,12 @@ export function OrchisNativeMetrics() {
 
 type Kind = 'requests' | 'tokens' | 'cost'
 export function OrchisNativeChart({ kind }: { kind: Kind }) {
-  const { dashboardData: data, error, loading, timeRange, setTimeRange } = useNativeDashboard()
+  return <OrchisNativeChartView kind={kind} {...useNativeDashboard()} />
+}
+
+export function OrchisNativeChartView({
+  kind, dashboardData: data, error, loading, timeRange, setTimeRange,
+}: NativeStatistics & { kind: Kind }) {
   const [range, setRange] = useState<[number, number | null]>([0, null])
   const [hover, setHover] = useState<number | null>(null)
   const [resetKey, setResetKey] = useState(0)
@@ -208,7 +231,7 @@ export function OrchisNativeChart({ kind }: { kind: Kind }) {
           <ZoomableChart
             aria-label={`${title}，支持手势缩放`}
             className="chart-plot"
-            resetKey={resetKey}
+            key={resetKey}
           >
             <svg
               viewBox={`0 0 ${W} ${H}`}

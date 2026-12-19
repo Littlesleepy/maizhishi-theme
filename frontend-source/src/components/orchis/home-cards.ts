@@ -1,6 +1,7 @@
 import type { HomeCardDefinition } from '@/routes/home/HomeCardManager'
 import { NATIVE_CARD_ORDER } from './native-regions'
 
+export const ORCHIS_COMPACT_LAYOUT_KEY = 'maizhishi-observation-compact-layout-v1'
 export const ORCHIS_HOME_LAYOUT_KEY = 'maibot-orchis-full-home-layout-v1'
 
 /** Keep the original definitions (including render/edit actions and optional cards) intact. */

@@ -1,7 +1,7 @@
-import { Card } from '@/components/ui/card'
+import { WorkbenchCard as Card } from '@/components/orchis/workbench/Workbench'
 import { AlertTriangle, Trash2 } from 'lucide-react'
 
-import { Button } from '@/components/ui/button'
+import { WorkbenchButton as Button } from '@/components/orchis/workbench/WorkbenchControls'
 import { CodeEditor } from '@/components/CodeEditor'
 import { Label } from '@/components/ui/label'
 import { sanitizeCSS } from '@/lib/theme/sanitizer'

@@ -54,6 +54,7 @@ const baseItem: MenuItem = {
 
 function renderNavItem(overrides?: {
   item?: MenuItem
+  orchis?: boolean
   sidebarOpen?: boolean
   onMobileMenuClose?: () => void
 }) {
@@ -63,6 +64,7 @@ function renderNavItem(overrides?: {
       <ul>
         <NavItem
           item={overrides?.item ?? baseItem}
+          orchis={overrides?.orchis}
           sidebarOpen={overrides?.sidebarOpen ?? true}
           onMobileMenuClose={onMobileMenuClose}
         />
@@ -102,6 +104,19 @@ describe('NavItem', () => {
     expect(link).toHaveAttribute('data-active', 'true')
     expect(link).toHaveClass('bg-accent')
     expect(screen.getByTestId('nav-icon')).toHaveClass('text-primary')
+  })
+
+  it('麦之诗收起侧栏时仍用游戏素材，保留目标路由和激活状态', () => {
+    matchRouteMock.mockReturnValue({})
+    renderNavItem({ orchis: true, sidebarOpen: false })
+
+    const link = screen.getByRole('link', { name: 'sidebar.menu.modelManagement' })
+    expect(link).toHaveAttribute('href', '/config/model')
+    expect(link).toHaveAttribute('data-active', 'true')
+    expect(link.querySelector('img[data-orchis-game-icon]')).toHaveAttribute(
+      'src',
+      '/themes/orchis/native/assets/hd/glyph-card.png'
+    )
   })
 
   it('点击链接时触发 onMobileMenuClose 回调', () => {
@@ -155,13 +170,13 @@ describe('NavItem', () => {
       item: {
         external: true,
         icon: TestIcon,
-        label: 'sidebar.menu.statistics',
-        path: '/maibot_statistics.html',
+        label: 'sidebar.menu.docs',
+        path: 'https://example.com/docs',
       },
     })
 
-    const link = screen.getByRole('link', { name: 'sidebar.menu.statistics' })
-    expect(link).toHaveAttribute('href', '/maibot_statistics.html')
+    const link = screen.getByRole('link', { name: 'sidebar.menu.docs' })
+    expect(link).toHaveAttribute('href', 'https://example.com/docs')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     expect(link).toHaveAttribute('data-active', 'false')

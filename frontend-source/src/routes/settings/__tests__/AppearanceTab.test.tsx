@@ -203,6 +203,15 @@ afterEach(() => {
 })
 
 describe('AppearanceTab 主题模式与界面风格', () => {
+  it('保留三个内置风格并提供麦之诗选项', () => {
+    render(<AppearanceTab />)
+    for (const name of [/原版 Dashboard/, /未来复古/, /千禧/]) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+    fireEvent.click(screen.getByRole('button', { name: /麦之诗/ }))
+    expect(themeState.updateThemeConfig).toHaveBeenCalledWith({ dashboardStyle: 'orchis' })
+  })
+
   it('渲染三种主题模式并高亮当前选项，点击其他模式调用 setTheme', async () => {
     const user = userEvent.setup()
     render(<AppearanceTab />)

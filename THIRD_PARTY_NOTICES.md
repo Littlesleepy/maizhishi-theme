@@ -18,6 +18,8 @@
 
 继承前端的 JetBrains Mono、Jersey 20、Departure Mono、Ark Pixel 字体独立按其上游字体许可处理，声明及原文收集于 docs/licenses/。KaTeX 字体与相关说明随依赖声明收录。
 
+麦之诗标题字体 Maizhishi Serif 取自 [Google Fonts 的 Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc)（字体服务版本 v36，字重 400 和 500），按 SIL Open Font License 1.1 提供。两个 WOFF2 文件保留常用简体中文及界面翻译所需字形，随附许可原文 `frontend-source/public/themes/orchis/fonts/OFL.txt`。
+
 JavaScript 依赖版本与完整性以 frontend-source/package-lock.json 为依据。原构建环境中的声明收录于 docs/licenses/NPM_LICENSES.txt，补充的上游原文、README 许可段及 vendor 声明保存在 docs/licenses/ 的独立文件；版本、源 URL、文件哈希和待核对项见 docs/dependency-licenses.json。403 个非开发依赖中，401 项已收集对应安装包或版本上游声明；html-parse-stringify 和 react-remove-scroll-bar 已补入当前上游 MIT 原文，但其指定旧版本的适用性仍待核对。发布前还须核对继承字体具体版本。该来源清单不把第三方许可证统一改为 AGPL。
 
 ## 发布状态

@@ -1,5 +1,6 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { useTheme } from '@/components/use-theme'
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
@@ -51,6 +52,7 @@ export function MobileRouteHeader({
   titleOverride = null,
 }: MobileRouteHeaderProps) {
   const { t } = useTranslation()
+  const { themeConfig } = useTheme()
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   if (SELF_HEADED_PATHS.has(pathname)) return null
@@ -61,6 +63,7 @@ export function MobileRouteHeader({
     // 「我的」从首页头像进入，返回首页
     return (
       <MobilePageHeader
+        skin={themeConfig.dashboardStyle === 'orchis' ? 'maizhishi' : undefined}
         title={t('sidebar.menu.settings')}
         back={{ to: '/', label: t('mobileNav.backHome') }}
         className="px-4 pt-3 pb-2"

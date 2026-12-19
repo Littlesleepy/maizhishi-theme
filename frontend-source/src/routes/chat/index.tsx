@@ -1,3 +1,4 @@
+import { AgentPage } from '@/routes/agent'
 import { ChatConversationHeader } from './ChatConversationHeader'
 import { PageFrame } from '@/components/ui/surface'
 import { ConversationTransition } from '@/components/ui/conversation'
@@ -15,6 +16,8 @@ import { MOBILE_GLASS_CLASS } from '@/components/layout/mobile-glass'
 import { useHideMobileTabBar } from '@/components/layout/mobile-nav-context'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
+import { useLayoutVersion } from '@/lib/layout-version'
+import { takeQuickChatMessage } from '@/lib/quick-chat'
 import { useToast } from '@/hooks/use-toast'
 import { Button } from '@/components/ui/button'
 import { uploadWebuiUserAvatar } from '@/lib/avatar-url'
@@ -34,8 +37,9 @@ import { loadUserEmojiPayload, type UserEmojiItem } from '@/lib/user-emoji-api'
 import { cn } from '@/lib/utils'
 import { MaisakaMonitor } from '@/routes/monitor/maisaka-monitor'
 import { StageStatusLabel } from '@/routes/monitor/StageStatusLabel'
-import { useMaisakaMonitorOverview, type SessionInfo } from '@/routes/monitor/use-maisaka-monitor'
+import { useMaisakaMonitorOverview } from '@/routes/monitor/use-maisaka-monitor'
 
+import { buildObservedSessions, isFocusFlowId } from './observed-sessions'
 import { ChatComposer } from './ChatComposer'
 import { ChatWorkspaceSidebar } from './ChatWorkspaceSidebar'
 import { MessageList } from './MessageList'
@@ -264,6 +268,13 @@ export function ChatPage() {
   const setupTrial = useRouterState({
     select: (state) => new URLSearchParams(state.location.searchStr).get('setupTrial') === 'true',
   })
+  const agentParam = useRouterState({
+    select: (state) => new URLSearchParams(state.location.searchStr).get('agent') === 'true',
+  })
+  // 麦麦观察布局的侧栏已经列出所有对话，聊天页不再显示自带的会话列表，选择完全跟随地址
+  const inObservationLayout = useLayoutVersion() === 'observation'
+  const [agentSelected, setAgentSelected] = useState(agentParam)
+  const [handledAgentParam, setHandledAgentParam] = useState(agentParam)
   const [trialReplied, setTrialReplied] = useState(false)
   const trialMessagePending = useRef(false)
   const canOpenMessagePlatform = typeof window.maibotDesktopHost?.openMessagePlatform === 'function'
@@ -294,27 +305,10 @@ export function ChatPage() {
     }
   }, [observedSessions, queryClient])
 
-  // 数据库中的真实聊天流为列表来源，实时监控事件只更新对应项的活动时间。
-  const knownSessions = useMemo(() => {
-    const sessions = new Map<string, SessionInfo>()
-    for (const chat of knownChatStreams) {
-      const live = observedSessions.get(chat.session_id)
-      sessions.set(chat.session_id, {
-        sessionId: chat.session_id,
-        sessionName: chat.display_name,
-        isGroupChat: chat.chat_type === 'group',
-        groupId: chat.group_id,
-        userId: chat.user_id,
-        platform: chat.platform,
-        lastActivity: Math.max(
-          chat.last_active_at ?? chat.created_at ?? 0,
-          live?.lastActivity ?? 0
-        ),
-        eventCount: live?.eventCount ?? 0,
-      })
-    }
-    return sessions
-  }, [knownChatStreams, observedSessions])
+  const { sessions: knownSessions, focusFlowByMember } = useMemo(
+    () => buildObservedSessions(knownChatStreams, observedSessions, observedStageStatuses),
+    [knownChatStreams, observedSessions, observedStageStatuses]
+  )
 
   // 最新消息由监控仓库增量维护，状态/Planner 更新不再触发扫描全部历史。
   const observedLatestMessages = useMemo(() => {
@@ -371,6 +365,11 @@ export function ChatPage() {
     getRequestedObservedSessionId
   )
 
+  useEffect(() => {
+    const flowId = activeObservedSessionId ? focusFlowByMember.get(activeObservedSessionId) : undefined
+    if (flowId) setActiveObservedSessionId(flowId)
+  }, [activeObservedSessionId, focusFlowByMember])
+
   const activeObservedSession = activeObservedSessionId
     ? knownSessions.get(activeObservedSessionId)
     : undefined
@@ -383,8 +382,13 @@ export function ChatPage() {
   // 手机端观察页的工具栏挂到悬浮顶栏里
   const [observedToolbarSlot, setObservedToolbarSlot] = useState<HTMLDivElement | null>(null)
   const [mobileRoomOpen, setMobileRoomOpen] = useState(
-    () => setupTrial || getRequestedObservedSessionId() !== null
+    () => setupTrial || agentParam || getRequestedObservedSessionId() !== null
   )
+  if (agentParam !== handledAgentParam) {
+    setHandledAgentParam(agentParam)
+    setAgentSelected(agentParam)
+    if (agentParam) setMobileRoomOpen(true)
+  }
   useHideMobileTabBar(isMobileChat && mobileRoomOpen)
 
   // 「麦麦实时」条等入口通过 ?observe= 直达某个聊天流；已在聊天页时也要跟着切换
@@ -395,8 +399,11 @@ export function ChatPage() {
   if (observeParam !== handledObserveParam) {
     setHandledObserveParam(observeParam)
     if (observeParam) {
+      setAgentSelected(false)
       setActiveObservedSessionId(observeParam)
       setMobileRoomOpen(true)
+    } else if (inObservationLayout) {
+      setActiveObservedSessionId(null)
     }
   }
 
@@ -407,6 +414,8 @@ export function ChatPage() {
   const [inputValue, setInputValue] = useState('')
   const [selectedImages, setSelectedImages] = useState<ChatImageAttachment[]>([])
   const { flags: featureFlags } = useFeatureFlags()
+  const agentEnabled = featureFlags?.agent === true
+  const agentActive = agentEnabled && agentSelected
   const filesEnabled = featureFlags?.files === true
   const [filesByTab, setFilesByTab] = useState<Record<string, StoredFile[]>>({})
   const [uploadingFiles, setUploadingFiles] = useState(false)
@@ -994,6 +1003,21 @@ export function ChatPage() {
     }
   }, [activeTab, activeTabId, addMessageToTab, inputValue, selectedImages, filesByTab, filesEnabled, uploadingFiles, setupTrial, t, toast, userName])
 
+  // 首页快速聊天：带着首页写下的消息进来，连上本地聊天室后自动发出
+  const [quickChatPending, setQuickChatPending] = useState(false)
+  useEffect(() => {
+    const message = takeQuickChatMessage()
+    if (!message) return
+    setInputValue(message)
+    setQuickChatPending(true)
+  }, [])
+  useEffect(() => {
+    if (!quickChatPending || activeObservedSessionId || agentActive) return
+    if (activeTabId !== 'webui-default' || !activeTab?.isConnected || !inputValue.trim()) return
+    setQuickChatPending(false)
+    void sendMessage()
+  }, [activeObservedSessionId, activeTab?.isConnected, activeTabId, agentActive, inputValue, quickChatPending, sendMessage])
+
   const handleAddFiles = async (files: FileList) => {
     if (!filesEnabled) return
     const sessionId = activeTab?.sessionInfo.session_id
@@ -1189,11 +1213,13 @@ export function ChatPage() {
 
   // 切换标签页
   const switchTab = useCallback((tabId: string) => {
+    setAgentSelected(false)
     setActiveObservedSessionId(null)
     setActiveTabId(tabId)
   }, [])
 
   const selectObservedSession = useCallback((sessionId: string) => {
+    setAgentSelected(false)
     setSelectedObservedSession(sessionId)
     setActiveObservedSessionId(sessionId)
   }, [setSelectedObservedSession])
@@ -1210,8 +1236,8 @@ export function ChatPage() {
 
   return (
     <div data-chat-workspace="true">
-      {/* 桌面端：左侧会话侧边栏 */}
-      <motion.div
+      {/* 桌面端：左侧会话侧边栏（麦麦观察布局由外壳侧栏提供） */}
+      {!inObservationLayout && <motion.div
         className="hidden shrink-0 md:block"
         variants={{
           initial: { opacity: 0, x: '-100%' },
@@ -1225,6 +1251,9 @@ export function ChatPage() {
         transition={{ type: 'spring', stiffness: 360, damping: 30, mass: 0.75 }}
       >
         <ChatWorkspaceSidebar
+          agentEnabled={agentEnabled}
+          agentActive={agentActive}
+          onSelectAgent={() => setAgentSelected(true)}
           tabs={tabs}
           activeTabId={activeTabId}
           activeObservedSessionId={activeObservedSessionId}
@@ -1237,12 +1266,17 @@ export function ChatPage() {
           onOpenObservedSettings={openObservedSettings}
           onClose={closeTab}
         />
-      </motion.div>
+      </motion.div>}
 
       {/* 移动端：会话列表（未进入对话时） */}
       {!mobileRoomOpen && (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col md:hidden">
           <MobileChatList
+            agentEnabled={agentEnabled}
+            onOpenAgent={() => {
+              setAgentSelected(true)
+              setMobileRoomOpen(true)
+            }}
             tabs={tabs}
             observedSessions={knownSessions}
             observedSessionsError={knownChatStreamsError}
@@ -1297,6 +1331,14 @@ export function ChatPage() {
             )}
           </section>
         )}
+        {agentActive ? (
+          <>
+            <div className="md:hidden">
+              <Button variant="ghost" onClick={() => setMobileRoomOpen(false)}>{t('chat.mobile.back')}</Button>
+            </div>
+            <div className="min-h-0 flex-1"><AgentPage /></div>
+          </>
+        ) : (
         <ConversationTransition mode={activeObservedSessionId ? 'observe' : 'chat'}>
         {/* 移动端对话页顶栏：返回列表、会话名片与单个操作；观察页的顶栏悬浮在时间线上方 */}
         <div className="md:hidden">
@@ -1323,7 +1365,6 @@ export function ChatPage() {
         {activeObservedSessionId ? (
           <div className="relative min-h-0 min-w-0 flex-1" data-chat-observed-session>
             <MaisakaMonitor sessionName={activeObservedSession?.sessionName}
-              embedded
               reasoningReturnTo={`/chat?observe=${encodeURIComponent(activeObservedSessionId)}`}
               floatingToolbarContainer={isMobileChat ? observedToolbarSlot : undefined}
             />
@@ -1345,7 +1386,7 @@ export function ChatPage() {
                     ) : null
                   }
                   onBack={() => setMobileRoomOpen(false)}
-                  onOpenSettings={() => openObservedSettings(activeObservedSessionId)}
+                  onOpenSettings={isFocusFlowId(activeObservedSessionId) ? undefined : () => openObservedSettings(activeObservedSessionId)}
                 />
                 <div
                   ref={setObservedToolbarSlot}
@@ -1368,6 +1409,7 @@ export function ChatPage() {
               isLoadingHistory={isLoadingHistory}
               botDisplayName={activeTab?.sessionInfo.bot_name || t('chat.botNameFallback')}
               botQq={activeTab?.sessionInfo.bot_qq}
+              localBotAvatar={activeTab?.type === 'webui'}
               userName={userName}
               userAvatarPlatform={
                 activeTab?.type === 'virtual'
@@ -1407,6 +1449,7 @@ export function ChatPage() {
           </>
         )}
         </ConversationTransition>
+        )}
       </motion.div></PageFrame>
 
       <ChatStreamSettingsDialog

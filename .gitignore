@@ -9,6 +9,7 @@
 **/__pycache__/
 /frontend-source/node_modules/
 /frontend-source/dist/
+/frontend-source/dist-component-workbench/
 /frontend-source/out/
 /frontend-source/dist-electron/
 *.tsbuildinfo

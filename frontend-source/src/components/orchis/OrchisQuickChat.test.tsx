@@ -7,6 +7,7 @@ import { NativeHomeContext, type NativeHomeBusiness } from './OrchisNativeCards'
 
 const listeners = vi.hoisted(() => ({
   message: null as null | ((data: Record<string, unknown>) => void),
+  connection: null as null | ((connected: boolean) => void),
 }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children }: { to: string; children: React.ReactNode }) => (
@@ -26,6 +27,7 @@ beforeEach(() => {
   vi.mocked(chatWsClient.openSession).mockResolvedValue()
   vi.mocked(chatWsClient.sendMessage).mockResolvedValue()
   vi.mocked(chatWsClient.onConnectionChange).mockImplementation((listener) => {
+    listeners.connection = listener
     listener(true)
     return () => {}
   })
@@ -39,6 +41,17 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('Orchis compact private chat', () => {
+  it('waits for the private session to reopen before enabling send after reconnect', async () => {
+    render(<OrchisQuickChat />)
+    fireEvent.change(screen.getByRole('textbox', { name: '输入消息' }), { target: { value: '尚未发送' } })
+    const send = screen.getByRole('button', { name: '发送消息' })
+    await waitFor(() => expect(send).toBeEnabled())
+    act(() => listeners.connection?.(false))
+    act(() => listeners.connection?.(true))
+    expect(send).toBeDisabled()
+    act(() => listeners.message?.({ type: 'session_info', bot_name: '麦麦' }))
+    expect(send).toBeEnabled()
+  })
   it('keeps the send pending across region moves until acknowledgment', async () => {
     let acknowledge!: () => void
     vi.mocked(chatWsClient.sendMessage).mockImplementationOnce(

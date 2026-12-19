@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { OrchisResourceHeading } from '@/components/orchis/OrchisResourceHeading'
 import {
   Activity,
   CheckCircle2,
@@ -960,7 +961,8 @@ export function KnowledgeBasePage() {
   }
 
   return (
-    <div data-memory-console-page="true" data-memory-fixed-page={isFixedMemoryPage ? 'true' : undefined} className="bg-background flex h-full min-h-0 min-w-0 flex-col">
+    <div data-orchis-workspace="memory" data-orchis-resource="memory" data-memory-console-page="true" data-memory-fixed-page={isFixedMemoryPage ? 'true' : undefined} className="bg-background flex h-full min-h-0 min-w-0 flex-col">
+      <OrchisResourceHeading title="记忆" icon="/resource/knowledge-base" />
       {/* 手机页头右上角：记忆状态（含运行自检） */}
       <MobileHeaderActions>
         <button
@@ -984,7 +986,7 @@ export function KnowledgeBasePage() {
             </Button>
           </div>
           <Dialog open={runtimeStatusDialogOpen} onOpenChange={setRuntimeStatusDialogOpen}>
-            <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
+            <DialogContent data-orchis-workspace-dialog="resource" className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
               <DialogHeader>
                 <DialogTitle>记忆状态</DialogTitle>
                 <DialogDescription>查看长期记忆运行状态、向量配置和数据目录。</DialogDescription>
@@ -1126,7 +1128,7 @@ export function KnowledgeBasePage() {
             open={memoryRuntime.vectorRebuildDialogOpen}
             onOpenChange={memoryRuntime.setVectorRebuildDialogOpen}
           >
-            <DialogContent>
+            <DialogContent data-orchis-workspace-dialog="resource">
               <DialogHeader>
                 <DialogTitle>重建全部向量</DialogTitle>
                 <DialogDescription>
@@ -1438,7 +1440,7 @@ export function KnowledgeBasePage() {
         open={memoryFeedback.feedbackRollbackDialogOpen}
         onOpenChange={memoryFeedback.setFeedbackRollbackDialogOpen}
       >
-        <DialogContent className="max-w-lg" confirmOnEnter>
+        <DialogContent data-orchis-workspace-dialog="resource" className="max-w-lg" confirmOnEnter>
           <DialogHeader>
             <DialogTitle>回退本次纠错</DialogTitle>
             <DialogDescription>

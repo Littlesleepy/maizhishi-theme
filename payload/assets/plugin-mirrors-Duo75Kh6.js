@@ -1,1 +1,0 @@
-import{b as t,r as a}from"./index-DWrU4h4I.js";function i({embedded:r=!1}){const e=t();return a.useEffect(()=>{e({to:r?"/plugins/embed":"/plugins",replace:!0})},[r,e]),null}export{i as PluginMirrorsPage};

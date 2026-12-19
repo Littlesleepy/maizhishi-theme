@@ -29,11 +29,11 @@ afterEach(() => {
 })
 
 describe('useFeatureStatus', () => {
-  it('初始功能灯均为关闭', () => {
+  it('初始功能灯均为未知', () => {
     const { result } = renderHook(() => useFeatureStatus())
     expect(result.current.featureStatus).toEqual({
-      memoryEnabled: false,
-      visualEnabled: false,
+      memoryEnabled: null,
+      visualEnabled: null,
     })
   })
 
@@ -113,7 +113,15 @@ describe('useFeatureStatus', () => {
     })
   })
 
-  it('模型配置失败时仍可根据主配置开启记忆，视觉关闭', async () => {
+  it('成功响应中缺少配置对象时保留未知', async () => {
+    getBotConfigCachedMock.mockResolvedValue({ config: null })
+    getModelConfigCachedMock.mockResolvedValue({ config: [] } as never)
+    const { result } = renderHook(() => useFeatureStatus())
+    await act(async () => { await result.current.fetchFeatureStatus() })
+    expect(result.current.featureStatus).toEqual({ memoryEnabled: null, visualEnabled: null })
+  })
+
+  it('模型配置失败时仅视觉未知', async () => {
     getBotConfigCachedMock.mockResolvedValue({
       a_memorix: { plugin: { enabled: true } },
     })
@@ -126,11 +134,11 @@ describe('useFeatureStatus', () => {
 
     expect(result.current.featureStatus).toEqual({
       memoryEnabled: true,
-      visualEnabled: false,
+      visualEnabled: null,
     })
   })
 
-  it('主配置失败时保持默认关闭，不读取模型结果', async () => {
+  it('主配置失败时记忆未知，视觉独立读取', async () => {
     getBotConfigCachedMock.mockRejectedValue(new Error('主配置不可用'))
     getModelConfigCachedMock.mockResolvedValue({
       model_task_config: { vlm: { model_list: ['gpt-4v'] } },
@@ -142,8 +150,8 @@ describe('useFeatureStatus', () => {
     })
 
     expect(result.current.featureStatus).toEqual({
-      memoryEnabled: false,
-      visualEnabled: false,
+      memoryEnabled: null,
+      visualEnabled: true,
     })
   })
 
@@ -162,8 +170,7 @@ describe('useFeatureStatus', () => {
     })
   })
 
-  it('解析过程抛错时回退到全部关闭', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+  it('无效主配置单独标记未知', async () => {
     getBotConfigCachedMock.mockResolvedValue(null as never)
     getModelConfigCachedMock.mockResolvedValue({})
     const { result } = renderHook(() => useFeatureStatus())
@@ -173,10 +180,9 @@ describe('useFeatureStatus', () => {
     })
 
     expect(result.current.featureStatus).toEqual({
-      memoryEnabled: false,
+      memoryEnabled: null,
       visualEnabled: false,
     })
-    expect(errorSpy).toHaveBeenCalledWith('获取功能启用状态失败:', expect.any(Error))
   })
 
   it('卸载后完成的请求不会回写状态', async () => {

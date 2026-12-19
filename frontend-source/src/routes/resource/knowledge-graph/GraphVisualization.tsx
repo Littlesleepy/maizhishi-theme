@@ -24,9 +24,9 @@ const EntityNode = memo(({ data }: { data: FlowNodeData }) => {
     ? 'line-clamp-2 max-w-[11.5rem] whitespace-normal break-words text-xs font-semibold leading-snug text-white'
     : 'max-w-[9rem] truncate text-xs font-semibold leading-tight text-white'
   return (
-    <div className={`flex cursor-grab items-center justify-center border border-blue-300/70 bg-blue-500/90 text-center shadow-[0_0_22px_rgba(37,99,235,0.26)] backdrop-blur active:cursor-grabbing ${evidenceClassName}`}>
+    <div data-knowledge-node="entity" className={`flex cursor-grab items-center justify-center border border-blue-300/70 bg-blue-500/90 text-center shadow-[0_0_22px_rgba(37,99,235,0.26)] backdrop-blur active:cursor-grabbing ${evidenceClassName}`}>
       <Handle className="opacity-0" type="target" position={Position.Top} />
-      <div className={textClassName} title={data.content}>
+      <div data-knowledge-node-label className={textClassName} title={data.content}>
         {data.label}
       </div>
       <Handle className="opacity-0" type="source" position={Position.Bottom} />
@@ -44,9 +44,9 @@ const ParagraphNode = memo(({ data }: { data: FlowNodeData }) => {
     ? 'line-clamp-2 max-w-[11.5rem] whitespace-normal break-words text-xs font-medium leading-snug text-white'
     : 'max-w-[8rem] truncate text-[11px] font-medium leading-tight text-white'
   return (
-    <div className={`flex cursor-grab items-center justify-center border border-emerald-300/70 bg-emerald-500/90 text-center shadow-[0_0_18px_rgba(16,185,129,0.22)] backdrop-blur active:cursor-grabbing ${evidenceClassName}`}>
+    <div data-knowledge-node="paragraph" className={`flex cursor-grab items-center justify-center border border-emerald-300/70 bg-emerald-500/90 text-center shadow-[0_0_18px_rgba(16,185,129,0.22)] backdrop-blur active:cursor-grabbing ${evidenceClassName}`}>
       <Handle className="opacity-0" type="target" position={Position.Top} />
-      <div className={textClassName} title={data.content}>
+      <div data-knowledge-node-label className={textClassName} title={data.content}>
         {data.label}
       </div>
       <Handle className="opacity-0" type="source" position={Position.Bottom} />
@@ -64,9 +64,9 @@ const RelationNode = memo(({ data }: { data: FlowNodeData }) => {
     ? 'line-clamp-2 max-w-[11.5rem] whitespace-normal break-words text-xs font-medium leading-snug text-white'
     : 'max-w-[9rem] truncate text-[11px] font-medium leading-tight text-white'
   return (
-    <div className={`flex cursor-grab items-center justify-center border border-orange-300/70 bg-orange-500/90 text-center shadow-[0_0_18px_rgba(249,115,22,0.24)] backdrop-blur active:cursor-grabbing ${evidenceClassName}`}>
+    <div data-knowledge-node="relation" className={`flex cursor-grab items-center justify-center border border-orange-300/70 bg-orange-500/90 text-center shadow-[0_0_18px_rgba(249,115,22,0.24)] backdrop-blur active:cursor-grabbing ${evidenceClassName}`}>
       <Handle className="opacity-0" type="target" position={Position.Top} />
-      <div className={textClassName} title={data.content}>
+      <div data-knowledge-node-label className={textClassName} title={data.content}>
         {data.label}
       </div>
       <Handle className="opacity-0" type="source" position={Position.Bottom} />
@@ -375,6 +375,7 @@ export function GraphVisualization({ graphData, onNodeClick, onEdgeClick, loadin
   return (
     <div
       style={{ touchAction: 'none' }}
+      data-knowledge-graph
       role="img"
       aria-label={`知识图谱可视化，共 ${nodeCount} 个节点，${flowEdges.length} 条关系`}
       className="w-full h-full"

@@ -1,0 +1,120 @@
+{
+  "origin": "Local Shadowverse game UI exports",
+  "files": [
+    {
+      "file": "icon_other_config.png",
+      "source": "maibot-orchis-wb-client-demo/assets/game/icon_other_config.png",
+      "sha256": "0b2728cae6e2d746f0e1a08e93aa91e6c3ddeaf8753ed536037a54b3b7f468d6"
+    },
+    {
+      "file": "icon_other_data_collection.png",
+      "source": "maibot-orchis-wb-client-demo/assets/game/icon_other_data_collection.png",
+      "sha256": "42137a6bc8e01b2564c6c83a20bcb256a1cbbf0fb2f089e9cea4c92f451658e7"
+    },
+    {
+      "file": "icon_other_help.png",
+      "source": "maibot-orchis-wb-client-demo/assets/game/icon_other_help.png",
+      "sha256": "7e21188b01d0f20dc5d3fd94375577b83fae384c8ecb317a1af1dd99374d4ff5"
+    },
+    {
+      "file": "icon_other_replay.png",
+      "source": "maibot-orchis-wb-client-demo/assets/game/icon_other_replay.png",
+      "sha256": "10f0c4b3d4ffb74b7609cda7976bebef6181c0385dc761b963cdc729eb36d642"
+    },
+    {
+      "file": "icon_other_resource.png",
+      "source": "maibot-orchis-wb-client-demo/assets/game/icon_other_resource.png",
+      "sha256": "a7bb7faf051427b55da82fcd096fb81e3aa435910c73455f10e14b76d1b7c3c6"
+    },
+    {
+      "file": "utx_btn_common_h148_v60_normal.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_btn_common_h148_v60_normal.png",
+      "sha256": "63c467468a140ee557694ac7861237224d91c1d0a207569f0c869c9797a5495f"
+    },
+    {
+      "file": "utx_btn_common_tab_01_on.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_btn_common_tab_01_on.png",
+      "sha256": "78915866fb292f64a52adfb45c76aa5cf7403e96398abfd8759539c2550a1c05"
+    },
+    {
+      "file": "utx_ic_close.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_ic_close.png",
+      "sha256": "d16b07c0eacf765fb9f07008e358f88ac900cfc8ec4888c730c4f93a31445279"
+    },
+    {
+      "file": "utx_ic_deckcheck.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_ic_deckcheck.png",
+      "sha256": "3d74097f900d643c4ec470b249448387c7dbee476ff3c11c01c3c5d2ef1993d1"
+    },
+    {
+      "file": "utx_ic_desc.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_ic_desc.png",
+      "sha256": "36cf98eebb43f0a66a145cabd8782afc954de1ee508ea8c880fa21297b1a67d3"
+    },
+    {
+      "file": "utx_ic_search.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_ic_search.png",
+      "sha256": "8f95d2bbe6ddba04b4da906974e5fcad3f0f33d30e3386a6fbf47fa117e71648"
+    },
+    {
+      "file": "utx_btn_common_square_01.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_btn_common_square_01.png",
+      "sha256": "678ac4559117e443d32bc3e52ead763189c7fe7bf360b93d24274e88f98edc87"
+    },
+    {
+      "file": "utx_btn_common_square_01_lightblue.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_btn_common_square_01_lightblue.png",
+      "sha256": "4fdd70a8c82c5e9733bdce68bb6d6bbd0786cb557a2f00743f3904efcdfd0f77"
+    },
+    {
+      "file": "utx_base_text_box_02.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_base_text_box_02.png",
+      "sha256": "8b723dee1ec51640818af60cf5367cfa7a390abbcfa652458d98111585a29cb9"
+    },
+    {
+      "file": "utx_btn_common_tab_00_on.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_btn_common_tab_00_on.png",
+      "sha256": "2f94e0ee2b68113de270e17565e7b77820fa4f5cf4e1cf1e9535ee95c68bcb06"
+    },
+    {
+      "file": "utx_ic_arrow_down.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_ic_arrow_down.png",
+      "sha256": "d07b51b53a876dde99d876eb6c79cfc822cb5520403075cebf504a406f4bb139"
+    },
+    {
+      "file": "utx_ic_arrow_up.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_ic_arrow_up.png",
+      "sha256": "feb9faa21a5a31b2e9022c8b569978b47d9cc49133c9ba39e0d7fbb5d5cb53ad"
+    },
+    {
+      "file": "utx_btn_common_tab_00_off.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_btn_common_tab_00_off.png",
+      "sha256": "6ad107e4b9b9e9b3b302234e52c1641e45a44095bad6509e10cd5a991672cd9d"
+    },
+    {
+      "file": "utx_btn_toggle_on.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_btn_toggle_on.png",
+      "sha256": "7568b98665f44ce5ce2155c90d15db81a5dbc8d574ac5e8998675e89df66d0a3"
+    },
+    {
+      "file": "utx_btn_slider_on.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_btn_slider_on.png",
+      "sha256": "5d541d29cd9db55dee3c2f695db209d13466386517f59120ca800357f306920b"
+    },
+    {
+      "file": "utx_base_toggle_on.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_base_toggle_on.png",
+      "sha256": "997cbe9c7880a16234d8f4b01a5672fac17d9187d42fed91ed8199157fe23b8d"
+    },
+    {
+      "file": "utx_base_toggle_off.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_base_toggle_off.png",
+      "sha256": "c75f6d1f12a84eeb9a633d2004640e1d58832cb178f547915416705211f1a75b"
+    },
+    {
+      "file": "utx_base_scenario_sliderbg_base.png",
+      "source": "maibot-orchis-hd-art-study/originals/utx_base_scenario_sliderbg_base.png",
+      "sha256": "5751c7c8d22f09d8ac05e5e1dc115b10c33250c05a13acf4b108f9fb078209fe"
+    }
+  ]
+}

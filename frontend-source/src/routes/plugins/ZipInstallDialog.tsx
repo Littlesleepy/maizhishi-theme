@@ -50,7 +50,7 @@ export function ZipInstallDialog({ open, onOpenChange, onInstalled }: ZipInstall
       setFile(null)
       setError(null)
     }}>
-      <DialogContent>
+      <DialogContent data-orchis-workspace-dialog="resource">
         <DialogHeader>
           <DialogTitle>从 ZIP 安装插件</DialogTitle>
           <DialogDescription>

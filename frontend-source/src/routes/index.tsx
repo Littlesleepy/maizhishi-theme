@@ -1,69 +1,43 @@
-import type { CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import { AlertCircle, ArrowRight, ExternalLink, Pencil, RefreshCw, Settings } from 'lucide-react'
-import { motion, useReducedMotion } from 'motion/react'
-import {
-  createContext,
-  lazy,
-  memo,
-  Suspense,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { createContext, lazy, memo, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { RestartOverlay } from '@/components/restart-overlay'
-import { Badge } from '@/components/ui/badge'
+import { OrchisActivity } from '@/components/orchis/OrchisActivity'
+import { OrchisDesktopPet } from '@/components/orchis/OrchisDesktopPet'
+import { OrchisHero } from '@/components/orchis/OrchisHero'
+import { NativeHomeContext, renderOrchisNativeCard } from '@/components/orchis/OrchisNativeCards'
+import { OrchisStatusFace, orchisRuntimeState } from '@/components/orchis/OrchisStatusFace'
+import { extendOrchisHomeCards, ORCHIS_HOME_LAYOUT_KEY, ORCHIS_COMPACT_LAYOUT_KEY } from '@/components/orchis/home-cards'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { CHART_INITIAL_DIMENSION } from '@/components/ui/chart'
-import { Checkbox } from '@/components/ui/checkbox'
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ThinkingIllustration } from '@/components/ui/thinking-illustration'
 import { MobilePageHeader } from '@/components/layout/MobilePageHeader'
+import type { NewsItem } from '@/lib/news-api'
 import { RestartProvider, useRestart } from '@/lib/restart-context'
 import { ThemeProviderContext } from '@/lib/theme-context'
+import { useLayoutVersionSetting } from '@/lib/layout-version'
 import { openUpdateNotice } from '@/lib/update-notice-events'
 import { cn } from '@/lib/utils'
 import { APP_VERSION } from '@/lib/version'
-import { OrchisHero } from '@/components/orchis/OrchisHero'
-import { NativeHomeContext, renderOrchisNativeCard } from '@/components/orchis/OrchisNativeCards'
-import { OrchisStatusFace } from '@/components/orchis/OrchisStatusFace'
-import { OrchisEvolutionButton } from '@/components/orchis/OrchisEvolutionButton'
-import { LloydDots } from '@/components/orchis/LloydDots'
-import { OrchisActivity } from '@/components/orchis/OrchisActivity'
-import { extendOrchisHomeCards, ORCHIS_HOME_LAYOUT_KEY } from '@/components/orchis/home-cards'
-const OrchisQuickChat = lazy(() =>
-  import('@/components/orchis/OrchisQuickChat').then((module) => ({
-    default: module.OrchisQuickChat,
-  }))
-)
 
 import { useBotStatus } from './home/hooks/useBotStatus'
 import { useDashboardData } from './home/hooks/useDashboardData'
 import { useFeatureStatus } from './home/hooks/useFeatureStatus'
 import { useLocalCacheMetrics } from './home/hooks/useLocalCacheMetrics'
 import { useMaibotVersion } from './home/hooks/useMaibotVersion'
+import { QuickShortcutsDialog } from './home/QuickShortcutsDialog'
+import { OnlineStatusFlipCard } from './home/OnlineStatusFlipCard'
 import { HitokotoEditorDialog } from './home/HitokotoEditorDialog'
 import { HomeCardManager, type HomeCardDefinition } from './home/HomeCardManager'
-import { NewsCard } from './home/NewsCard'
+import { NewsCard, NewsDialog } from './home/NewsCard'
+import { useNews } from './home/hooks/useNews'
+import { useNewsReadState } from './home/hooks/useNewsReadState'
+import { NewsStrip } from './home/NewsStrip'
 import { usePluginHomeCards } from './home/hooks/usePluginHomeCards'
 import { useQuickShortcuts } from './home/hooks/useQuickShortcuts'
 import { useReviewStats } from './home/hooks/useReviewStats'
@@ -77,42 +51,40 @@ import {
   StatisticsOverviewCard,
   TokenTrendCard,
 } from './home/StatisticsCards'
-import type { BotStatus, TimeSeriesData } from './home/types'
+import type { TimeSeriesData } from './home/types'
 
 const ExpressionReviewer = lazy(() =>
   import('@/components/expression-reviewer').then((module) => ({
     default: module.ExpressionReviewer,
   }))
 )
+const OrchisQuickChat = lazy(() =>
+  import('@/components/orchis/OrchisQuickChat').then((module) => ({ default: module.OrchisQuickChat }))
+)
 
-const BotRuntimeContext = createContext<{
-  botStatus: BotStatus | null
-  isBotStatusLoading: boolean
-}>({
+const BotRuntimeContext = createContext<Pick<ReturnType<typeof useBotStatus>, 'botStatus' | 'isBotStatusLoading' | 'botStatusRequestFailed' | 'botStatusUpdatedAt'>>({
   botStatus: null,
+  botStatusRequestFailed: false,
+  botStatusUpdatedAt: null,
   isBotStatusLoading: true,
 })
 
 // 运行状态单独订阅；轮询只更新状态卡，版本变化才通知首页其余部分。
 // 主导出组件：包装 RestartProvider
 export function IndexPage() {
-  return (
-    <RestartProvider>
-      <HomeRuntime />
-    </RestartProvider>
-  )
+  return <RestartProvider><HomeRuntime /></RestartProvider>
 }
 
 // 轮询必须在 RestartProvider 内部，避免同时重建重启上下文、唤醒首页订阅者。
 function HomeRuntime() {
-  const { botStatus, isBotStatusLoading, fetchBotStatus } = useBotStatus()
+  const { botStatus, isBotStatusLoading, botStatusRequestFailed, botStatusUpdatedAt, fetchBotStatus } = useBotStatus()
+  useEffect(() => { void fetchBotStatus(true) }, [fetchBotStatus])
   useEffect(() => {
-    void fetchBotStatus(true)
+    const refresh = () => { void fetchBotStatus(true) }
+    window.addEventListener('maibot:dashboard-refresh', refresh)
+    return () => window.removeEventListener('maibot:dashboard-refresh', refresh)
   }, [fetchBotStatus])
-  const runtime = useMemo(
-    () => ({ botStatus, isBotStatusLoading }),
-    [botStatus, isBotStatusLoading]
-  )
+  const runtime = useMemo(() => ({ botStatus, isBotStatusLoading, botStatusRequestFailed, botStatusUpdatedAt }), [botStatus, isBotStatusLoading, botStatusRequestFailed, botStatusUpdatedAt])
   return (
     <BotRuntimeContext.Provider value={runtime}>
       <IndexPageContent botVersion={botStatus?.version} />
@@ -124,11 +96,6 @@ function HomeRuntime() {
 type BotRuntimeState = 'loading' | 'running' | 'stopped' | 'unknown'
 
 function BotActivityOrbit({ state }: { state: BotRuntimeState }) {
-  const { themeConfig, resolvedTheme } = useContext(ThemeProviderContext)
-  if (themeConfig.dashboardStyle === 'orchis') {
-    return <LloydDots evolved={resolvedTheme === 'dark'} state={state} />
-  }
-
   return (
     <div
       aria-hidden="true"
@@ -179,235 +146,97 @@ function BotStatusFlipCard({
   onlineData,
   visualEnabled,
 }: {
-  memoryEnabled: boolean
+  memoryEnabled: boolean | null
   onlineData: TimeSeriesData[]
-  visualEnabled: boolean
+  visualEnabled: boolean | null
 }) {
-  const { i18n, t } = useTranslation()
-  const { themeConfig, resolvedTheme } = useContext(ThemeProviderContext)
-  const prefersReducedMotion = useReducedMotion()
-  const [isFlipped, setIsFlipped] = useState(false)
-  const [isFlipping, setIsFlipping] = useState(false)
-  const { botStatus, isBotStatusLoading } = useContext(BotRuntimeContext)
+  const { t } = useTranslation()
+  const { resolvedTheme, themeConfig } = useContext(ThemeProviderContext)
+  const { botStatus, isBotStatusLoading, botStatusRequestFailed, botStatusUpdatedAt } = useContext(BotRuntimeContext)
   const botRuntimeState: BotRuntimeState =
-    isBotStatusLoading && !botStatus
-      ? 'loading'
-      : botStatus?.running === true
-        ? 'running'
-        : botStatus
-          ? 'stopped'
-          : 'unknown'
+    isBotStatusLoading && !botStatus ? 'loading'
+      : botStatus?.running === true ? 'running' : botStatus ? 'stopped' : 'unknown'
   const botRuntimeLabel = t(`home.botStatus.${botRuntimeState}`)
-  const uptime = botStatus
-    ? t('home.botStatus.uptime', {
-        time: t('home.time.hoursMinutes', {
-          hours: Math.floor(botStatus.uptime / 3600),
-          minutes: Math.floor((botStatus.uptime % 3600) / 60),
-        }),
-      })
-    : null
-  // 状态轮询不改变在线曲线的数据引用，避免重新启动图表动画。
-  const recentOnlineData = useMemo(() => onlineData.slice(-24), [onlineData])
-  const recentOnlineSeconds = recentOnlineData.reduce(
-    (total, item) => total + item.online_seconds,
-    0
-  )
-  const formatOnlineTime = (seconds: number) => {
-    const totalMinutes = Math.round(seconds / 60)
-    const hours = Math.floor(totalMinutes / 60)
-    const minutes = totalMinutes % 60
-    return t('home.time.hoursMinutes', { hours, minutes })
-  }
-  const faceClassName =
-    'absolute inset-0 isolate h-full overflow-visible rounded-lg [backface-visibility:hidden] [will-change:transform]'
+  const uptime = botStatus ? t('home.botStatus.uptime', {
+    time: t('home.time.hoursMinutes', {
+      hours: Math.floor(botStatus.uptime / 3600),
+      minutes: Math.floor((botStatus.uptime % 3600) / 60),
+    }),
+  }) : null
   const cardClassName =
     'relative z-10 h-full overflow-hidden transition-[border-color,background-color,box-shadow] duration-300'
-
+  if (themeConfig.dashboardStyle === 'orchis') {
+    return <div data-orchis-status-scope="true">
+      <OnlineStatusFlipCard retainAcrossLayouts onlineData={onlineData} className="orchis-observation-status-flip">
+        <OrchisStatusFace
+          state={orchisRuntimeState(botStatus?.running, isBotStatusLoading, botStatusRequestFailed)}
+          evolved={resolvedTheme === 'dark'} uptime={botStatus?.uptime ?? null} updatedAt={botStatusUpdatedAt}
+          memory={memoryEnabled} visual={visualEnabled}
+        />
+      </OnlineStatusFlipCard>
+    </div>
+  }
   return (
-    <button
-      type="button"
-      data-maibot-status-flip-card="true"
-      aria-label={t(isFlipped ? 'home.botStatus.showStatus' : 'home.botStatus.showRecentOnline')}
-      aria-pressed={isFlipped}
-      className="group focus-visible:ring-primary/55 focus-visible:ring-offset-background relative isolate block h-full min-h-[136px] w-full overflow-visible rounded-lg text-left [perspective:900px] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
-      onClick={() => {
-        setIsFlipping(!prefersReducedMotion)
-        setIsFlipped((current) => !current)
-      }}
-    >
-      <motion.div
-        data-maibot-status-rotor="true"
-        className="relative z-10 h-full min-h-[136px] w-full [will-change:transform] [transform-style:preserve-3d]"
-        animate={{ rotateY: prefersReducedMotion ? 0 : isFlipped ? 180 : 0 }}
-        transition={{ duration: prefersReducedMotion ? 0 : 0.46, ease: [0.22, 1, 0.36, 1] }}
-        onAnimationComplete={() => setIsFlipping(false)}
-      >
-        <motion.div
-          data-maibot-status-face="front"
-          aria-hidden={isFlipped}
-          inert={isFlipped || isFlipping}
-          className={faceClassName}
-          animate={{ opacity: prefersReducedMotion && isFlipped ? 0 : 1 }}
-          transition={{ duration: prefersReducedMotion ? 0.12 : 0 }}
+    <OnlineStatusFlipCard onlineData={onlineData}>
+      <span
+        aria-hidden="true"
+        data-maibot-status-glow="true"
+        className="pointer-events-none absolute -inset-4 z-0 rounded-[1.5rem]"
+      />
+      <Card data-maibot-status-surface="true" className={cardClassName}>
+        <CardContent
+          data-home-titleless-content="true"
+          data-maibot-status-card-content="true"
+          className="p-3 sm:p-3"
         >
-          <span
-            aria-hidden="true"
-            data-maibot-status-glow="true"
-            className="pointer-events-none absolute -inset-4 z-0 rounded-[1.5rem]"
-          />
-          {themeConfig.dashboardStyle === 'orchis' ? (
-            <OrchisStatusFace
-              state={botRuntimeState}
-              evolved={resolvedTheme === 'dark'}
-              uptime={botStatus?.uptime ?? null}
-              memory={memoryEnabled}
-              visual={visualEnabled}
-            />
-          ) : (
-            <Card data-maibot-status-surface="true" className={cardClassName}>
-              <CardContent
-                data-home-titleless-content="true"
-                data-maibot-status-card-content="true"
-                className="p-3 sm:p-3"
-              >
-                <div className="space-y-2">
-                  <div data-maibot-runtime-status="true" className="flex items-center gap-2.5">
-                    <BotActivityOrbit state={botRuntimeState} />
-                    <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-                      <div
-                        data-maibot-runtime-label="true"
-                        className={cn(
-                          'min-w-0 text-[32px] leading-none font-black tracking-[-0.05em] whitespace-nowrap',
-                          botRuntimeState === 'running' && 'text-primary',
-                          botRuntimeState === 'stopped' && 'text-destructive',
-                          botRuntimeState !== 'running' &&
-                            botRuntimeState !== 'stopped' &&
-                            'text-muted-foreground'
-                        )}
-                      >
-                        {botRuntimeLabel}
-                      </div>
-                      {uptime && (
-                        <div
-                          data-maibot-runtime-uptime="true"
-                          className="text-muted-foreground shrink-0 text-left text-xs font-bold tracking-tight whitespace-nowrap tabular-nums"
-                        >
-                          {uptime}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div
-                    data-maibot-feature-lights="true"
-                    className="grid grid-cols-2 gap-2 border-t pt-2"
-                  >
-                    <FeatureStatusLight
-                      disabledLabel={t('home.botStatus.disabled')}
-                      enabled={visualEnabled}
-                      enabledLabel={t('home.botStatus.enabled')}
-                      label={t('home.botStatus.visualEnabled')}
-                    />
-                    <FeatureStatusLight
-                      disabledLabel={t('home.botStatus.disabled')}
-                      enabled={memoryEnabled}
-                      enabledLabel={t('home.botStatus.enabled')}
-                      label={t('home.botStatus.memoryEnabled')}
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </motion.div>
-
-        <motion.div
-          data-maibot-status-face="back"
-          aria-hidden={!isFlipped}
-          inert={!isFlipped || isFlipping}
-          className={faceClassName}
-          style={{ transform: prefersReducedMotion ? 'none' : 'rotateY(180deg)' }}
-          animate={{ opacity: prefersReducedMotion && !isFlipped ? 0 : 1 }}
-          transition={{ duration: prefersReducedMotion ? 0.12 : 0 }}
-        >
-          <Card data-maibot-status-surface="true" className={cardClassName}>
-            <CardContent
-              data-home-titleless-content="true"
-              className="flex h-full flex-col px-3 pt-2.5 pb-2"
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <div className="text-sm font-black tracking-tight">
-                  {t('home.botStatus.recentOnline')}
-                </div>
-                <div className="text-muted-foreground text-[10px] font-semibold tracking-wide">
-                  {t('home.botStatus.recentOnlineRange')}
-                </div>
-              </div>
-              <div
-                role="img"
-                aria-label={t('home.botStatus.recentOnlineChart')}
-                className="mt-1 min-h-0 flex-1"
-              >
-                <ResponsiveContainer
-                  width="100%"
-                  height="100%"
-                  initialDimension={CHART_INITIAL_DIMENSION}
+          <div className="space-y-2">
+            <div data-maibot-runtime-status="true" className="flex items-center gap-2.5">
+              <BotActivityOrbit state={botRuntimeState} />
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+                <div
+                  data-maibot-runtime-label="true"
+                  className={cn(
+                    'min-w-0 text-[32px] leading-none font-black tracking-[-0.05em] whitespace-nowrap',
+                    botRuntimeState === 'running' && 'text-primary',
+                    botRuntimeState === 'stopped' && 'text-destructive',
+                    botRuntimeState !== 'running' &&
+                      botRuntimeState !== 'stopped' &&
+                      'text-muted-foreground'
+                  )}
                 >
-                  <BarChart
-                    data={recentOnlineData}
-                    margin={{ top: 5, right: 0, bottom: 0, left: 0 }}
+                  {botRuntimeLabel}
+                </div>
+                {uptime && (
+                  <div
+                    data-maibot-runtime-uptime="true"
+                    className="text-muted-foreground shrink-0 text-left text-xs font-bold tracking-tight whitespace-nowrap tabular-nums"
                   >
-                    <XAxis dataKey="timestamp" hide />
-                    <YAxis domain={[0, 3600]} hide />
-                    {/* Tooltip 按变换后的 DOM 尺寸反复测量、定位，3D 翻转中会形成更新循环。
-                        只在背面翻转完成后挂载；active=false 仍会测量，不能阻止循环。 */}
-                    {isFlipped && !isFlipping && (
-                      <Tooltip
-                        cursor={{ fill: 'hsl(var(--muted) / 0.32)' }}
-                        contentStyle={{
-                          background: 'hsl(var(--popover))',
-                          border: '1px solid hsl(var(--border))',
-                          borderRadius: 8,
-                          color: 'hsl(var(--popover-foreground))',
-                          fontSize: 11,
-                        }}
-                        formatter={(value) => [
-                          formatOnlineTime(Number(value)),
-                          t('home.botStatus.online'),
-                        ]}
-                        labelFormatter={(value) =>
-                          new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          }).format(new Date(String(value)))
-                        }
-                      />
-                    )}
-                    <Bar
-                      dataKey="online_seconds"
-                      fill="hsl(var(--primary) / 0.68)"
-                      maxBarSize={7}
-                      radius={[3, 3, 1, 1]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="flex items-center justify-between gap-2 border-t pt-1.5">
-                {themeConfig.dashboardStyle !== 'orchis' && (
-                  <span className="text-muted-foreground text-[10px]">
-                    {t('home.botStatus.clickToReturn')}
-                  </span>
+                    {uptime}
+                  </div>
                 )}
-                <span className="text-xs font-bold tabular-nums">
-                  {t('home.botStatus.recentOnlineTotal', {
-                    time: formatOnlineTime(recentOnlineSeconds),
-                  })}
-                </span>
               </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </motion.div>
-    </button>
+            </div>
+            <div
+              data-maibot-feature-lights="true"
+              className="grid grid-cols-2 gap-2 border-t pt-2"
+            >
+              <FeatureStatusLight
+                disabledLabel={t('home.botStatus.disabled')}
+                enabled={visualEnabled === true}
+                enabledLabel={t('home.botStatus.enabled')}
+                label={t('home.botStatus.visualEnabled')}
+              />
+              <FeatureStatusLight
+                disabledLabel={t('home.botStatus.disabled')}
+                enabled={memoryEnabled === true}
+                enabledLabel={t('home.botStatus.enabled')}
+                label={t('home.botStatus.memoryEnabled')}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </OnlineStatusFlipCard>
   )
 }
 
@@ -421,13 +250,15 @@ function formatStorageBytes(bytes: number): string {
   return `${value.toFixed(value >= 10 || unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`
 }
 
-const IndexPageContent = memo(function IndexPageContent({
-  botVersion,
-}: {
-  botVersion: string | undefined
-}) {
+const IndexPageContent = memo(function IndexPageContent({ botVersion }: { botVersion: string | undefined }) {
   const { i18n, t } = useTranslation()
   const { themeConfig, resolvedTheme } = useContext(ThemeProviderContext)
+  const isOrchis = themeConfig.dashboardStyle === 'orchis'
+  const layoutVersion = useLayoutVersionSetting()
+  const nativeLayoutKey = layoutVersion === 'observation' ? ORCHIS_COMPACT_LAYOUT_KEY : ORCHIS_HOME_LAYOUT_KEY
+  const [chatDraft, setChatDraft] = useState('')
+  const [chatPending, setChatPending] = useState(false)
+  const chatDraftRevision = useRef(0)
   const { triggerRestart, isRestarting } = useRestart()
 
   // 各数据源领域 hook（页面逻辑下沉，主文件退化为薄渲染层）
@@ -450,12 +281,16 @@ const IndexPageContent = memo(function IndexPageContent({
     saveHitokotoSettings,
   } = useMaibotVersion()
   const { pluginHomeCards } = usePluginHomeCards()
+  const newsState = useNews()
+  const newsReadState = useNewsReadState()
+  const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null)
+  const openNews = (item: NewsItem) => {
+    newsReadState.markRead(item)
+    setSelectedNews(item)
+  }
 
   const [isReviewerOpen, setIsReviewerOpen] = useState(false)
   const [hitokotoEditorOpen, setHitokotoEditorOpen] = useState(false)
-  const [nativeChatDraft, setNativeChatDraft] = useState('')
-  const [nativeChatPending, setNativeChatPending] = useState(false)
-  const nativeChatDraftRevision = useRef(0)
   const [storageDisplayMode, setStorageDisplayMode] = useState<'size' | 'count'>('size')
 
   const handleRestart = useCallback(async () => {
@@ -464,23 +299,13 @@ const IndexPageContent = memo(function IndexPageContent({
 
   const openReviewer = useCallback(() => setIsReviewerOpen(true), [])
 
-  const {
-    quickShortcutIds,
-    quickShortcutDialogOpen,
-    setQuickShortcutDialogOpen,
-    quickShortcutSearch,
-    setQuickShortcutSearch,
-    isPluginShortcutsLoading,
-    selectedQuickShortcuts,
-    filteredQuickShortcutOptions,
-    toggleQuickShortcut,
-    resetQuickShortcuts,
-  } = useQuickShortcuts({
+  const quickShortcuts = useQuickShortcuts({
     isRestarting,
     handleRestart,
     uncheckedCount,
     onOpenReviewer: openReviewer,
   })
+  const { selectedQuickShortcuts, setQuickShortcutDialogOpen } = quickShortcuts
 
   // 初始加载各数据源
   useEffect(() => {
@@ -591,7 +416,6 @@ const IndexPageContent = memo(function IndexPageContent({
       title: t('home.botStatus.title'),
       width: 'small',
       category: 'status',
-      preferredHeight: themeConfig.dashboardStyle === 'orchis' ? 'low' : undefined,
       source: 'builtin',
       render: () => (
         <BotStatusFlipCard
@@ -606,7 +430,6 @@ const IndexPageContent = memo(function IndexPageContent({
       title: t('home.quickActions.title'),
       width: 'medium',
       category: 'status',
-      preferredHeight: themeConfig.dashboardStyle === 'orchis' ? 'low' : undefined,
       editLabel: t('home.quickActions.customize'),
       onEdit: () => setQuickShortcutDialogOpen(true),
       source: 'builtin',
@@ -724,13 +547,13 @@ const IndexPageContent = memo(function IndexPageContent({
       preferredHeight: 'low',
       category: 'status',
       source: 'builtin',
-      render: () => <NewsCard />,
+      render: () => <NewsCard newsState={newsState} readState={newsReadState} onOpen={openNews} />,
     },
     {
       id: 'builtin:prompt-cache',
       title: t('home.cache.title'),
       description: t('home.cache.description'),
-      width: themeConfig.dashboardStyle === 'orchis' ? 'large' : 'medium',
+      width: 'medium',
       allowedWidths: ['medium', 'large'],
       preferredHeight: 'low',
       category: 'statistics',
@@ -812,7 +635,6 @@ const IndexPageContent = memo(function IndexPageContent({
       title: t('home.storage.title'),
       width: 'large',
       category: 'status',
-      preferredHeight: themeConfig.dashboardStyle === 'orchis' ? 'low' : undefined,
       source: 'builtin',
       render: () => (
         <Card className="h-full xl:self-stretch">
@@ -909,11 +731,7 @@ const IndexPageContent = memo(function IndexPageContent({
                           )}
                         </>
                         {storageDisplayMode === 'size' && (
-                          <Progress
-                            value={visiblePercent}
-                            aria-label={`${item.label}存储占用`}
-                            className="col-span-3 min-w-0"
-                          />
+                          <Progress value={visiblePercent} aria-label={`${item.label}存储占用`} className="col-span-3 min-w-0" />
                         )}
                       </div>
                     )
@@ -1000,7 +818,8 @@ const IndexPageContent = memo(function IndexPageContent({
     ...homeCards.filter((card) => card.id === hitokotoCardId),
     ...homeCards.filter((card) => !firstRowCardIds.includes(card.id) && card.id !== hitokotoCardId),
   ]
-  const isOrchis = themeConfig.dashboardStyle === 'orchis'
+  const versionsMismatch =
+    versionCompatibility?.status !== undefined && versionCompatibility.status !== 'compatible'
   const displayHomeCards = isOrchis
     ? extendOrchisHomeCards(orderedHomeCards, [
         {
@@ -1037,17 +856,74 @@ const IndexPageContent = memo(function IndexPageContent({
           preferredHeight: 'high',
           render: () => (
             <OrchisActivity
-              activities={dashboardData?.recent_activity ?? []}
+              activities={dashboardData.recent_activity ?? []}
               loading={loading}
               error={dashboardError}
               onRefresh={() => void fetchDashboardData(true)}
             />
           ),
         },
+        {
+          id: 'orchis:desktop-pet',
+          title: '桌宠',
+          source: 'builtin',
+          category: 'status',
+          width: 'medium',
+          render: () => <OrchisDesktopPet />,
+        },
       ])
     : orderedHomeCards
-  const versionsMismatch =
-    versionCompatibility?.status !== undefined && versionCompatibility.status !== 'compatible'
+  const commandStrip = (
+    <div
+      data-home-command-strip="true"
+      className={cn(
+        'text-primary flex flex-wrap items-center gap-x-7 gap-y-2 font-sans font-black tracking-[0.12em] uppercase',
+        versionsMismatch && 'text-amber-600 dark:text-amber-400'
+      )}
+    >
+      <button
+        type="button"
+        data-home-version-button="true"
+        className="inline-flex items-baseline gap-2"
+        onClick={() => openUpdateNotice('maibot')}
+      >
+        <span className="text-[11px] tracking-[0.2em] opacity-70">
+          {t('home.versionCard.maibotVersion')}
+        </span>
+        <span className="text-base">
+          {botVersion ? `V${botVersion}` : t('home.versionCard.unknown')}
+        </span>
+      </button>
+      <button
+        type="button"
+        data-home-version-button="true"
+        className="inline-flex items-baseline gap-2"
+        onClick={() => openUpdateNotice('console')}
+      >
+        <span className="text-[11px] tracking-[0.2em] opacity-70">
+          {t('home.versionCard.consoleVersion')}
+        </span>
+        <span className="text-base">V{APP_VERSION}</span>
+      </button>
+      {versionsMismatch && <span className="text-sm">{t('home.versionCard.mismatch')}</span>}
+      <NewsStrip news={newsState.news} readState={newsReadState} onOpen={openNews} />
+      <span
+        aria-hidden="true"
+        data-home-version-stripes="true"
+        className="ml-auto hidden min-w-24 flex-1 basis-40"
+      >
+        <svg
+          data-home-version-spectrum="true"
+          viewBox="0 0 1100 180"
+          preserveAspectRatio="none"
+        >
+          <path data-spectrum-line="green" d="M0 84 H1100" />
+          <path data-spectrum-line="gold" d="M0 90 H1100" />
+          <path data-spectrum-line="orange" d="M0 96 H1100" />
+        </svg>
+      </span>
+    </div>
+  )
   // 移动端由 Layout 的 main 滚动，内层按内容撑高并允许滚动传递，避免拦截触摸滑动。
   return (
     <ScrollArea
@@ -1057,7 +933,7 @@ const IndexPageContent = memo(function IndexPageContent({
     >
       <div
         data-home-page="true"
-        data-theme={resolvedTheme}
+        data-theme={isOrchis ? resolvedTheme : undefined}
         className={isOrchis ? 'orchis-ui' : 'space-y-2 p-4 sm:space-y-4 sm:p-6'}
       >
         {isOrchis && <div className="orchis-home-body" aria-hidden="true" />}
@@ -1088,253 +964,63 @@ const IndexPageContent = memo(function IndexPageContent({
           }).format(new Date())}
           title={t('home.mobile.title')}
           trailing={
-            isOrchis ? (
-              <OrchisEvolutionButton />
-            ) : (
-              <Link
-                to="/settings"
-                data-home-avatar-entry="true"
-                aria-label={t('home.mobile.openSettings')}
-                className="bg-muted text-foreground flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-              >
-                <Settings className="h-[22px] w-[22px]" strokeWidth={1.7} aria-hidden="true" />
-              </Link>
-            )
+            <Link
+              to="/settings"
+              data-home-avatar-entry="true"
+              aria-label={t('home.mobile.openSettings')}
+              className="bg-muted text-foreground flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+            >
+              <Settings className="h-[22px] w-[22px]" strokeWidth={1.7} aria-hidden="true" />
+            </Link>
           }
         />
-        {!isOrchis && (
-          <>
-            <div
-              data-home-command-strip="true"
-              className={cn(
-                'text-primary flex flex-wrap items-center gap-x-7 gap-y-2 font-sans font-black tracking-[0.12em] uppercase',
-                versionsMismatch && 'text-amber-600 dark:text-amber-400'
-              )}
-            >
-              <button
-                type="button"
-                data-home-version-button="true"
-                className="inline-flex items-baseline gap-2"
-                onClick={() => openUpdateNotice('maibot')}
-              >
-                <span className="text-[11px] tracking-[0.2em] opacity-70">
-                  {t('home.versionCard.maibotVersion')}
-                </span>
-                <span className="text-base">
-                  {botVersion ? `V${botVersion}` : t('home.versionCard.unknown')}
-                </span>
-              </button>
-              <button
-                type="button"
-                data-home-version-button="true"
-                className="inline-flex items-baseline gap-2"
-                onClick={() => openUpdateNotice('console')}
-              >
-                <span className="text-[11px] tracking-[0.2em] opacity-70">
-                  {t('home.versionCard.consoleVersion')}
-                </span>
-                <span className="text-base">V{APP_VERSION}</span>
-              </button>
-              {versionsMismatch && (
-                <span className="text-sm">{t('home.versionCard.mismatch')}</span>
-              )}
-              <span
-                aria-hidden="true"
-                data-home-version-stripes="true"
-                className="ml-auto hidden min-w-24 flex-1 basis-40"
-              >
-                <svg
-                  data-home-version-spectrum="true"
-                  viewBox="0 0 1100 180"
-                  preserveAspectRatio="none"
-                >
-                  <path data-spectrum-line="green" d="M0 84 H1100" />
-                  <path data-spectrum-line="gold" d="M0 90 H1100" />
-                  <path data-spectrum-line="orange" d="M0 96 H1100" />
-                </svg>
-              </span>
-            </div>
-          </>
-        )}
-        <NativeHomeContext.Provider
-          value={{
-            chatPending: nativeChatPending,
-            setChatPending: setNativeChatPending,
-            chatDraft: nativeChatDraft,
-            setChatDraft: setNativeChatDraft,
-            chatDraftRevision: nativeChatDraftRevision,
-            shortcuts: selectedQuickShortcuts,
-            customizeShortcuts: () => setQuickShortcutDialogOpen(true),
-            storage: {
-              available: hasLocalCacheStats,
-              loading: isLocalCacheStatsLoading,
-              size: totalStorageSize,
-              files: totalStorageFileCount,
-              records: totalStorageRecordCount,
-              tables: totalStorageTableCount,
-              details: storageDetails,
-            },
-            hitokoto,
-            hitokotoLoading,
-          }}
-        >
+        {!isOrchis && commandStrip}
+
+        <NewsDialog selectedNews={selectedNews} onClose={() => setSelectedNews(null)} />
+
+        <NativeHomeContext.Provider value={{
+          chatDraft, setChatDraft, chatDraftRevision, chatPending, setChatPending,
+          shortcuts: selectedQuickShortcuts,
+          customizeShortcuts: () => setQuickShortcutDialogOpen(true),
+          storage: {
+            available: hasLocalCacheStats, loading: isLocalCacheStatsLoading,
+            size: totalStorageSize, files: totalStorageFileCount, records: totalStorageRecordCount,
+            tables: totalStorageTableCount, details: storageDetails,
+          },
+          hitokoto, hitokotoLoading,
+          newsState, isNewsUnread: newsReadState.isUnread, openNews,
+        }}>
           <HomeCardManager
-            key={isOrchis ? 'orchis' : 'builtin'}
+            key={isOrchis ? nativeLayoutKey : 'builtin'}
             cards={displayHomeCards}
-            layoutStorageKey={isOrchis ? ORCHIS_HOME_LAYOUT_KEY : undefined}
             pluginCards={pluginHomeCards}
+            layoutStorageKey={isOrchis ? nativeLayoutKey : undefined}
             controlsPortalId={isOrchis ? undefined : 'home-card-controls-bottom'}
             renderContent={isOrchis ? renderOrchisNativeCard : undefined}
-            nativeSecondaryActions={
-              isOrchis ? (
-                <button
-                  type="button"
-                  className="orchis-status-refresh quiet-button"
-                  onClick={() => {
-                    window.dispatchEvent(new Event('maibot:dashboard-refresh'))
-                    void fetchFeatureStatus()
-                    void fetchLocalCacheStats()
-                    void fetchReviewStats()
-                  }}
-                >
-                  ↻ 刷新数据
-                </button>
-              ) : undefined
-            }
-            nativeMainHeader={
-              isOrchis ? (
-                <div
-                  data-home-command-strip="true"
-                  className={cn(
-                    'text-primary flex flex-wrap items-center gap-x-7 gap-y-2 font-sans font-black tracking-[0.12em] uppercase',
-                    versionsMismatch && 'text-amber-600 dark:text-amber-400'
-                  )}
-                >
-                  <button
-                    type="button"
-                    data-home-version-button="true"
-                    className="inline-flex items-baseline gap-2"
-                    onClick={() => openUpdateNotice('maibot')}
-                  >
-                    <span className="text-[11px] tracking-[0.2em] opacity-70">
-                      {t('home.versionCard.maibotVersion')}
-                    </span>
-                    <span className="text-base">
-                      {botVersion ? `V${botVersion}` : t('home.versionCard.unknown')}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    data-home-version-button="true"
-                    className="inline-flex items-baseline gap-2"
-                    onClick={() => openUpdateNotice('console')}
-                  >
-                    <span className="text-[11px] tracking-[0.2em] opacity-70">
-                      {t('home.versionCard.consoleVersion')}
-                    </span>
-                    <span className="text-base">V{APP_VERSION}</span>
-                  </button>
-                  {versionsMismatch && (
-                    <span className="text-sm">{t('home.versionCard.mismatch')}</span>
-                  )}
-                  <span
-                    aria-hidden="true"
-                    data-home-version-stripes="true"
-                    className="ml-auto hidden min-w-24 flex-1 basis-40"
-                  >
-                    <svg
-                      data-home-version-spectrum="true"
-                      viewBox="0 0 1100 180"
-                      preserveAspectRatio="none"
-                    >
-                      <path data-spectrum-line="green" d="M0 84 H1100" />
-                      <path data-spectrum-line="gold" d="M0 90 H1100" />
-                      <path data-spectrum-line="orange" d="M0 96 H1100" />
-                    </svg>
-                  </span>
-                </div>
-              ) : undefined
-            }
+            nativeMainHeader={isOrchis ? commandStrip : undefined}
+            nativeSecondaryActions={isOrchis ? (
+              <Button
+                type="button"
+                variant="outline" size="sm"
+                onClick={() => {
+                  window.dispatchEvent(new Event('maibot:dashboard-refresh'))
+                  void fetchFeatureStatus()
+                  void fetchLocalCacheStats()
+                  void fetchReviewStats()
+                }}
+              >
+                <RefreshCw aria-hidden="true" /> {t('observation.refreshData', '刷新数据')}
+              </Button>
+            ) : undefined}
           />
         </NativeHomeContext.Provider>
-
         {isOrchis ? (
           <footer className="orchis-home-footer">
             <span className="orchis-footer-signature">SHADOWVERSE · WORLDS BEYOND</span>
           </footer>
-        ) : (
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-            <div id="home-card-controls-bottom" className="flex justify-end" />
-          </div>
-        )}
+        ) : <div id="home-card-controls-bottom" className="flex justify-end pt-2" />}
 
-        <Dialog open={quickShortcutDialogOpen} onOpenChange={setQuickShortcutDialogOpen}>
-          <DialogContent style={{ '--dialog-width': '46rem' } as CSSProperties}>
-            <DialogHeader>
-              <DialogTitle>{t('home.quickActions.dialog.title')}</DialogTitle>
-              <DialogDescription>{t('home.quickActions.dialog.description')}</DialogDescription>
-            </DialogHeader>
-            <DialogBody viewportClassName="max-h-[60vh]">
-              <div className="space-y-4 pr-1">
-                <Input
-                  value={quickShortcutSearch}
-                  onChange={(event) => setQuickShortcutSearch(event.target.value)}
-                  placeholder={t('home.quickActions.dialog.searchPlaceholder')}
-                />
-                <div className="space-y-2">
-                  {filteredQuickShortcutOptions.map((shortcut) => {
-                    const Icon = shortcut.icon
-                    const checked = quickShortcutIds.includes(shortcut.id)
-                    const checkboxId = `quick-shortcut-${shortcut.id}`
-                    return (
-                      <label
-                        key={shortcut.id}
-                        htmlFor={checkboxId}
-                        className="hover:bg-accent/40 flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors"
-                      >
-                        <Checkbox
-                          id={checkboxId}
-                          className="mt-0.5"
-                          checked={checked}
-                          onCheckedChange={(value) =>
-                            toggleQuickShortcut(shortcut.id, value === true)
-                          }
-                        />
-                        <Icon className="text-muted-foreground mt-0.5 h-4 w-4 shrink-0" />
-                        <span className="min-w-0 flex-1">
-                          <span className="flex flex-wrap items-center gap-2">
-                            <span className="font-medium">{shortcut.label}</span>
-                            <Badge variant="outline" className="text-[10px]">
-                              {t(`home.quickActions.categories.${shortcut.category}`)}
-                            </Badge>
-                          </span>
-                          <span className="text-muted-foreground mt-1 block text-sm">
-                            {shortcut.description}
-                          </span>
-                        </span>
-                      </label>
-                    )
-                  })}
-                  {filteredQuickShortcutOptions.length === 0 && (
-                    <div className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
-                      {isPluginShortcutsLoading
-                        ? t('home.quickActions.dialog.loadingPluginEntries')
-                        : t('home.quickActions.dialog.noMatches')}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </DialogBody>
-            <DialogFooter>
-              <Button variant="outline" onClick={resetQuickShortcuts}>
-                {t('home.quickActions.dialog.restoreDefault')}
-              </Button>
-              <Button onClick={() => setQuickShortcutDialogOpen(false)}>
-                {t('home.quickActions.dialog.done')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <QuickShortcutsDialog shortcuts={quickShortcuts} orchis={isOrchis} />
 
         {hitokotoEditorOpen && (
           <HitokotoEditorDialog

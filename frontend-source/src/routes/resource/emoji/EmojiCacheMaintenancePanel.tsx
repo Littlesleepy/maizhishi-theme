@@ -246,7 +246,7 @@ export function EmojiCacheMaintenancePanel({ onCacheChanged }: EmojiCacheMainten
       </Card>
 
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="[--dialog-width:72rem]">
+        <DialogContent data-orchis-workspace-dialog="resource" className="[--dialog-width:72rem]">
           <DialogHeader>
             <DialogTitle>表情包缓存维护</DialogTitle>
             <DialogDescription>

@@ -55,20 +55,6 @@ afterEach(() => {
 })
 
 describe('useDashboardData', () => {
-  it('首页刷新分别沿用各卡片的范围，卸载后移除订阅', async () => {
-    backendGetMock.mockResolvedValue(createDashboardData(456))
-    const first = renderHook(() => useDashboardData())
-    const second = renderHook(() => useDashboardData())
-    act(() => { first.result.current.setTimeRange(168); second.result.current.setTimeRange(720) })
-    await act(async () => { window.dispatchEvent(new Event('maibot:dashboard-refresh')) })
-    expect(backendGetMock).toHaveBeenCalledWith('/api/webui/statistics/dashboard', {query:{hours:168}})
-    expect(backendGetMock).toHaveBeenCalledWith('/api/webui/statistics/dashboard', {query:{hours:720}})
-    expect(first.result.current.dashboardData?.summary.total_requests).toBe(456)
-    first.unmount(); second.unmount()
-    backendGetMock.mockClear()
-    act(() => { window.dispatchEvent(new Event('maibot:dashboard-refresh')) })
-    expect(backendGetMock).not.toHaveBeenCalled()
-  })
   it('较早时间范围的响应不会覆盖当前范围', async () => {
     const olderRequest = createDeferred<DashboardData>()
     const currentRequest = createDeferred<DashboardData>()

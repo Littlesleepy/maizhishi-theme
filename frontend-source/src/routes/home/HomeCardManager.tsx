@@ -40,7 +40,8 @@ import type { PluginHomeCard, PluginHomeCardContent, PluginHomeCardWidth } from 
 import { ThemeProviderContext } from '@/lib/theme-context'
 import { cn } from '@/lib/utils'
 import { OrchisHomeGrid } from '@/components/orchis/OrchisHomeGrid'
-import { ORCHIS_HOME_LAYOUT_KEY } from '@/components/orchis/home-cards'
+import { loadHomeLayout, saveHomeLayout } from '../observation/home-layout'
+import { ORCHIS_COMPACT_LAYOUT_KEY, ORCHIS_HOME_LAYOUT_KEY } from '@/components/orchis/home-cards'
 import {
   nativeRegion,
   normalizeNativeRegions,
@@ -127,13 +128,39 @@ function migrateHomeCardOrder(order: string[]): string[] {
   return [...DEFAULT_BUILTIN_CARD_ORDER, ...order.filter((id) => !id.startsWith('builtin:'))]
 }
 
+function isOrchisLayoutKey(key: string) {
+  return key === ORCHIS_HOME_LAYOUT_KEY || key === ORCHIS_COMPACT_LAYOUT_KEY
+}
+
+function saveObservationVisibility(hidden: string[]) {
+  const layout = loadHomeLayout('orchis')
+  const statusHidden = hidden.includes('builtin:bot-status')
+  const hasStatus = layout.top.some(slot => slot.id === 'status')
+  const top = !statusHidden && !hasStatus ? [...layout.top, { id: 'status' as const, span: 3 as const }]
+    : statusHidden ? layout.top.filter(slot => slot.id !== 'status') : layout.top
+  saveHomeLayout({ ...layout, top, heroHidden: hidden.includes('orchis:hero') }, 'orchis')
+}
+
 function loadHomeCardLayout(storageKey = HOME_CARD_LAYOUT_STORAGE_KEY): HomeCardLayout {
   if (typeof window === 'undefined') {
     return { order: [], hidden: [], rowModes: {}, styles: {}, widths: {} }
   }
 
   try {
-    const parsed = JSON.parse(localStorage.getItem(storageKey) || '{}')
+    const saved = localStorage.getItem(storageKey)
+    const compact = storageKey === ORCHIS_COMPACT_LAYOUT_KEY
+    const parsed = JSON.parse(saved ?? (compact ? localStorage.getItem(ORCHIS_HOME_LAYOUT_KEY) : null) ?? '{}')
+    let hidden: string[] = Array.isArray(parsed.hidden)
+      ? parsed.hidden.filter((item: unknown): item is string => typeof item === 'string')
+      : []
+    if (compact) {
+      const observation = loadHomeLayout('orchis')
+      const heroHidden = observation.heroHidden ?? (!saved && hidden.includes('orchis:hero'))
+      hidden = hidden.filter(id => id !== 'builtin:bot-status' && id !== 'orchis:hero')
+      if (heroHidden) hidden.push('orchis:hero')
+      if (!observation.top.some(slot => slot.id === 'status')) hidden.push('builtin:bot-status')
+      if (heroHidden && !observation.heroHidden) saveHomeLayout({ ...observation, heroHidden: true }, 'orchis')
+    }
     const order = Array.isArray(parsed.order)
       ? parsed.order.filter((item: unknown): item is string => typeof item === 'string')
       : []
@@ -151,7 +178,7 @@ function loadHomeCardLayout(storageKey = HOME_CARD_LAYOUT_STORAGE_KEY): HomeCard
     let restoredRegions = normalizeNativeRegions(parsed.regions)
     let restoredWidths = normalizeCardWidths(parsed.widths)
     // 只迁移一言一次，之后继续尊重用户的拖动、尺寸和显隐设置。
-    if (storageKey === ORCHIS_HOME_LAYOUT_KEY && parsed.nativeInlineQuote !== 1) {
+    if (isOrchisLayoutKey(storageKey) && parsed.nativeInlineQuote !== 1) {
       const quoteId = 'builtin:hitokoto'
       if (restoredOrder.includes(quoteId)) {
         restoredOrder = restoredOrder.filter((id) => id !== quoteId)
@@ -167,13 +194,11 @@ function loadHomeCardLayout(storageKey = HOME_CARD_LAYOUT_STORAGE_KEY): HomeCard
     }
     return {
       order: restoredOrder,
-      hidden: Array.isArray(parsed.hidden)
-        ? parsed.hidden.filter((item: unknown): item is string => typeof item === 'string')
-        : [],
+      hidden,
       rowModes: normalizeRowModes(parsed.rowModes),
       styles,
       widths: restoredWidths,
-      ...(parsed.regions || storageKey === ORCHIS_HOME_LAYOUT_KEY
+      ...(parsed.regions || isOrchisLayoutKey(storageKey)
         ? { regions: restoredRegions }
         : {}),
     }
@@ -190,7 +215,7 @@ function saveHomeCardLayout(
     storageKey,
     JSON.stringify({
       ...layout,
-      ...(storageKey === ORCHIS_HOME_LAYOUT_KEY ? { nativeInlineQuote: 1 } : {}),
+      ...(isOrchisLayoutKey(storageKey) ? { nativeInlineQuote: 1 } : {}),
     })
   )
 }
@@ -800,6 +825,9 @@ export function HomeCardManager({
         if (next === current) {
           return current
         }
+        if (layoutStorageKey === ORCHIS_COMPACT_LAYOUT_KEY && ['builtin:bot-status', 'orchis:hero'].some(
+          id => current.hidden.includes(id) !== next.hidden.includes(id)
+        )) saveObservationVisibility(next.hidden)
         saveHomeCardLayout(next, layoutStorageKey)
         return next
       })

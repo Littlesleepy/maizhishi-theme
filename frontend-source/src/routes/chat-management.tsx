@@ -314,8 +314,8 @@ function MutualGroupsView({
   const editingDisabled = saveMutation.isPending || globalMemorySharingEnabled
 
   return (
-    <section className="bg-background flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border">
-      <div className="flex shrink-0 flex-col gap-3 border-b p-4 lg:flex-row lg:items-end lg:justify-between">
+    <section data-orchis-workspace="groups" data-orchis-utility-panel="true" className="bg-background flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border">
+      <div data-orchis-utility-heading="true" className="flex shrink-0 flex-col gap-3 border-b p-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="space-y-1">
           <h2 className="text-base font-semibold">共享组管理</h2>
           <p className="text-muted-foreground text-sm">管理表达、黑话和记忆的聊天流共享组。</p>
@@ -432,7 +432,7 @@ function MutualGroupsView({
         open={addDialogGroupIndex !== null}
         onOpenChange={(open) => !open && closeAddDialog()}
       >
-        <DialogContent style={{ '--dialog-width': '42rem' } as CSSProperties}>
+        <DialogContent data-orchis-workspace-dialog="resource" style={{ '--dialog-width': '42rem' } as CSSProperties}>
           <DialogHeader>
             <DialogTitle>添加聊天</DialogTitle>
             <DialogDescription>

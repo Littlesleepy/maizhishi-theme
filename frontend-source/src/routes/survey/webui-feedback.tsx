@@ -51,9 +51,9 @@ export function WebUIFeedbackSurveyPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col p-4 sm:p-6">
+    <div data-orchis-resource="survey" className="h-[calc(100vh-4rem)] flex flex-col p-4 sm:p-6">
       {/* 页面标题 */}
-      <div className="mb-4 sm:mb-6 shrink-0">
+      <div data-orchis-utility-heading="true" className="mb-4 sm:mb-6 shrink-0">
         <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
           <FileQuestion className="h-8 w-8" strokeWidth={2} />
           WebUI 使用反馈问卷

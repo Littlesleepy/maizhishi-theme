@@ -1,0 +1,65 @@
+@font-face {
+  font-family: 'Maizhishi Serif';
+  src: url('/themes/orchis/fonts/maizhishi-serif-400.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Maizhishi Serif';
+  src: url('/themes/orchis/fonts/maizhishi-serif-500.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root[data-maizhishi='true'] {
+  --orchis-font-ui: 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans CJK SC', 'Noto Sans SC',
+    'Microsoft YaHei', system-ui, sans-serif;
+  --orchis-font-title: 'Maizhishi Serif', 'Noto Serif SC', 'Source Han Serif SC', SimSun, serif;
+  --orchis-font-number: Georgia, 'Times New Roman', serif;
+  --orchis-font-control: 500 0.75rem/1.25 var(--typography-font-family-base);
+
+  [data-dashboard-dialog-title] {
+    font: 500 1.125rem/1.4 var(--orchis-font-title);
+    letter-spacing: 0.02em;
+  }
+
+  :is([data-home-version-button], [data-observation-versions]) {
+    font-family: var(--typography-font-family-base);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.035em;
+  }
+
+  .orchis-ui :is(.quick-grid :is(button, .native-quick-link), .zoom-tools button, .periods button, .filters button) {
+    font: var(--orchis-font-control);
+  }
+
+  .orchis-ui .card-heading h2 {
+    font-size: clamp(1rem, 1.2vw, 1.125rem);
+  }
+
+  .orchis-ui :is(.stat-label, .stats-foot, .chat-status, .activity-card th, .activity-card td small) {
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  .orchis-ui :is(.activity-card td, .message-body, .chat-form textarea) {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  .orchis-ui :is(.stat strong, .chart-caption > b) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :is(.orchis-ui .periods, [data-observation-period]) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :is(.orchis-ui .chart-axis, [data-observation-home] .recharts-cartesian-axis-tick-value) {
+    font-family: var(--typography-font-family-base);
+    font-variant-numeric: tabular-nums;
+  }
+}

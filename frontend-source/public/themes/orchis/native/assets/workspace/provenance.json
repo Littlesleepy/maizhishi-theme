@@ -1,0 +1,70 @@
+{
+  "origin": "Local Shadowverse HD UI exports",
+  "files": [
+    {
+      "file": "utx_base_common_frame.png",
+      "source": "影之诗高清版-界面素材/02_边框与面板/Common/utx_base_common_frame.png",
+      "sha256": "6342d2ff2c20a6cf074ebfce44f55a302af22c799f2ae071786a81a214cee672",
+      "width": 128,
+      "height": 64,
+      "sprite_border": [
+        60.0,
+        30.0,
+        60.0,
+        30.0
+      ]
+    },
+    {
+      "file": "ui_card_base_collection_frame.png",
+      "source": "影之诗高清版-界面素材/02_边框与面板/FirstLayer/ui_card_base_collection_frame.png",
+      "sha256": "9bda54fd3dd1e68db684cf92652d690ddf75c6f45ca5b5468b3dee8014b634ab",
+      "width": 524,
+      "height": 699,
+      "sprite_border": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "utx_base_card_filter_cell.png",
+      "source": "影之诗高清版-界面素材/02_边框与面板/Common/utx_base_card_filter_cell.png",
+      "sha256": "bac5e2dbe8894d5b05485ebb56ef0f37248d96ad605a53b5ce53d64a683d2b8d",
+      "width": 206,
+      "height": 8,
+      "sprite_border": [
+        81.0,
+        0.0,
+        81.0,
+        0.0
+      ]
+    },
+    {
+      "file": "utx_base_pulldown_select.png",
+      "source": "影之诗高清版-界面素材/02_边框与面板/Common/utx_base_pulldown_select.png",
+      "sha256": "78ca5229fb1e100a09d0776b34856e76d71cd8b2165014e42e80167cfde9c6d6",
+      "width": 392,
+      "height": 56,
+      "sprite_border": [
+        195.0,
+        0.0,
+        195.0,
+        0.0
+      ]
+    },
+    {
+      "file": "utx_ic_battle_stamp.png",
+      "source": "影之诗高清版-界面素材/03_功能与职业图标/BattleNormalMap/utx_ic_battle_stamp.png",
+      "sha256": "4227db40e8328046ac0acd63b479b68076a5e8224ed0f2047f207795930ff2b0",
+      "width": 96,
+      "height": 96,
+      "sprite_border": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

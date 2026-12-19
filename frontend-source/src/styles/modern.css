@@ -241,7 +241,7 @@
   /* ---------- 浮层：磨砂玻璃 ----------
      菜单、气泡、下拉会盖在图表、列表这类有细节的内容上，所以用玻璃。 */
 
-  :root[data-dashboard-style='modern']
+  :root[data-dashboard-style='modern']:not([data-maizhishi='true'])
     :is([data-dashboard-floating-content='true'], [data-dashboard-select-content='true']) {
     border-color: hsl(var(--mdn-glass-edge));
     -webkit-backdrop-filter: var(--mdn-glass-filter);
@@ -251,11 +251,11 @@
     color: hsl(var(--popover-foreground));
   }
 
-  :root[data-dashboard-style='modern'] [data-dashboard-select-item='true'] {
+  :root[data-dashboard-style='modern']:not([data-maizhishi='true']) [data-dashboard-select-item='true'] {
     background-color: transparent;
   }
 
-  :root[data-dashboard-style='modern'] [data-dashboard-select-item='true']:is(:hover, :focus) {
+  :root[data-dashboard-style='modern']:not([data-maizhishi='true']) [data-dashboard-select-item='true']:is(:hover, :focus) {
     background-color: hsl(var(--foreground) / 0.08);
   }
 

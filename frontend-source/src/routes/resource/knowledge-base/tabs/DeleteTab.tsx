@@ -360,7 +360,7 @@ export function DeleteTab({ delete: memoryDelete }: DeleteTabProps) {
 
       {/* 删除操作详情弹出卡片 */}
       <Dialog open={operationDetailOpen} onOpenChange={setOperationDetailOpen}>
-        <DialogContent
+        <DialogContent data-orchis-workspace-dialog="resource"
           className="sm:[--dialog-width:64rem]"
           data-tour="operation-detail-dialog"
           aria-describedby={undefined}

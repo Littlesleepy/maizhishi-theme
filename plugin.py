@@ -1,16 +1,24 @@
+from importlib.metadata import version
 from pathlib import Path
 import asyncio
 import os
 
 from maibot_sdk import MaiBotPlugin
 
-from .maizhishi_patch.installer import PatchError, PatchInstaller
+from .maizhishi_patch.installer import DASHBOARD_VERSION, PatchError, PatchInstaller
 
 
 def discover_static_root() -> Path:
     # Match the package-backed route only; never guess a host project directory.
     if os.environ.get('MAIBOT_WEBUI_USE_LOCAL_DASHBOARD', '').strip().lower() in {'1', 'true', 'yes', 'on'}:
         raise PatchError('Local-dashboard override is not supported by this plugin')
+    host_version = os.environ.get('MAIBOT_HOST_VERSION') or version('MaiBot')
+    if host_version != '1.4.3':
+        raise PatchError('Only MaiBot 1.4.3 is supported')
+    if version('maibot-plugin-sdk') != '2.22.1':
+        raise PatchError('Only MaiBot Plugin SDK 2.22.1 is supported')
+    if version('maibot-dashboard') != DASHBOARD_VERSION:
+        raise PatchError(f'Only the verified Dashboard {DASHBOARD_VERSION} package is supported')
     from maibot_dashboard import get_dist_path
     return Path(get_dist_path()).resolve()
 

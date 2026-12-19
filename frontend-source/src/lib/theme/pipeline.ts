@@ -1,14 +1,15 @@
 import type { ThemeTokens, UserThemeConfig } from './tokens'
 
 import {
+  DEFAULT_ACCENT_COLOR_HSL,
   generatePalette,
   getModernChartCompanions,
   getReadableForeground,
   isDefaultAccentColor,
 } from './palette'
 import { getPresetById } from './presets'
+import { maizhishiPalette } from './maizhishi-palette'
 import { sanitizeCSS } from './sanitizer'
-import { orchisTokens, orchisLightTokens } from './orchis'
 import {
   DEFAULT_DASHBOARD_STYLE,
   defaultDarkTokens,
@@ -18,12 +19,16 @@ import {
   millenniumDarkTokens,
   millenniumLightTokens,
   tokenToCSSVarName,
+  usesModernLayout,
 } from './tokens'
 
 const CUSTOM_CSS_ID = 'maibot-custom-css'
 const COMPONENT_CSS_ID_PREFIX = 'maibot-bg-css-'
 const COMPONENT_IDS = ['page', 'sidebar', 'header', 'card', 'dialog'] as const
 const DEFAULT_PRIMARY_COLOR_HSL = defaultLightTokens.color.primary
+const activeAccentColor = (config: UserThemeConfig) => config.dashboardStyle === 'orchis'
+  ? config.styleConfig.orchisAccentColor ?? DEFAULT_ACCENT_COLOR_HSL
+  : config.accentColor
 
 const mergeTokens = (base: ThemeTokens, overrides: Partial<ThemeTokens>): ThemeTokens => {
   return {
@@ -52,22 +57,24 @@ const mergeTokens = (base: ThemeTokens, overrides: Partial<ThemeTokens>): ThemeT
 
 const buildTokens = (config: UserThemeConfig, isDark: boolean): ThemeTokens => {
   const baseTokens = isDark ? defaultDarkTokens : defaultLightTokens
+  const dashboardStyle = config.dashboardStyle ?? DEFAULT_DASHBOARD_STYLE
+  const accentColor = activeAccentColor(config)
   let mergedTokens = mergeTokens(baseTokens, {
     color: generatePalette(DEFAULT_PRIMARY_COLOR_HSL, isDark),
   })
 
-  if (config.accentColor) {
-    if (isDefaultAccentColor(config.accentColor)) {
+  if (accentColor) {
+    if (isDefaultAccentColor(accentColor)) {
       mergedTokens = mergeTokens(mergedTokens, {
         color: {
           ...mergedTokens.color,
-          accent: config.accentColor,
-          'accent-foreground': getReadableForeground(config.accentColor),
+          accent: accentColor,
+          'accent-foreground': getReadableForeground(accentColor),
         },
       })
     } else {
       mergedTokens = mergeTokens(mergedTokens, {
-        color: generatePalette(config.accentColor, isDark),
+        color: generatePalette(accentColor, isDark),
       })
     }
   }
@@ -83,8 +90,6 @@ const buildTokens = (config: UserThemeConfig, isDark: boolean): ThemeTokens => {
     }
   }
 
-  const dashboardStyle = config.dashboardStyle ?? DEFAULT_DASHBOARD_STYLE
-
   if (dashboardStyle === 'future-retro') {
     mergedTokens = mergeTokens(
       mergedTokens,
@@ -93,11 +98,14 @@ const buildTokens = (config: UserThemeConfig, isDark: boolean): ThemeTokens => {
   } else if (dashboardStyle === 'millennium') {
     mergedTokens = mergeTokens(mergedTokens, isDark ? millenniumDarkTokens : millenniumLightTokens)
   } else if (dashboardStyle === 'orchis') {
-    mergedTokens = mergeTokens(mergedTokens, isDark ? orchisTokens : orchisLightTokens)
-    if (config.accentColor && !isDefaultAccentColor(config.accentColor)) {
-      const palette = generatePalette(config.accentColor, isDark)
-      mergedTokens = mergeTokens(mergedTokens, { color: { ...mergedTokens.color, primary: palette.primary, 'primary-foreground': palette['primary-foreground'], accent: palette.accent, 'accent-foreground': palette['accent-foreground'], ring: palette.ring } })
-    }
+    const customAccent = Boolean(accentColor && !isDefaultAccentColor(accentColor))
+    mergedTokens = mergeTokens(mergedTokens, {
+      color: maizhishiPalette(mergedTokens.color, isDark, customAccent),
+      typography: {
+        ...mergedTokens.typography,
+        'font-family-base': 'var(--orchis-font-ui)',
+      },
+    })
   }
 
   const styleTokenOverrides = config.styleTokenOverrides?.[dashboardStyle]
@@ -213,16 +221,15 @@ export function applyThemePipeline(config: UserThemeConfig, isDark: boolean): vo
   const root = document.documentElement
   const tokens = buildTokens(config, isDark)
   const dashboardStyle = config.dashboardStyle ?? DEFAULT_DASHBOARD_STYLE
-  // 原版与奥契丝开放独立自定义 CSS；未来复古与千禧由各自样式表完整接管。
-  const customCSS = dashboardStyle === 'modern' || dashboardStyle === 'orchis' ? config.styleCustomCSS?.[dashboardStyle] : undefined
+  const customCSS = usesModernLayout(dashboardStyle) ? config.styleCustomCSS?.[dashboardStyle] : undefined
   const backgroundConfig = config.styleBackgroundConfig?.[dashboardStyle]
 
   injectTokensAsCSS(tokens, root)
 
   // 原版风格的桌面端样式表（styles/modern.css）用这组变量替换图表的系列 2–5；手机端和其它风格不读取它们。
   const modernChartKeys = ['chart-2', 'chart-3', 'chart-4', 'chart-5'] as const
-  if (dashboardStyle === 'modern') {
-    const companions = isDefaultAccentColor(config.accentColor)
+  if (usesModernLayout(dashboardStyle)) {
+    const companions = isDefaultAccentColor(activeAccentColor(config))
       ? getModernChartCompanions(isDark)
       : modernChartKeys.map((key) => tokens.color[key])
     modernChartKeys.forEach((key, index) => {

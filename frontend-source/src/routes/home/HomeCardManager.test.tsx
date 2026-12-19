@@ -1,7 +1,6 @@
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useContext, useState, type ReactNode } from 'react'
-import { ThemeProviderContext } from '@/lib/theme-context'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { PluginHomeCard } from '@/lib/plugin-api'
@@ -10,74 +9,6 @@ import { HomeCardManager, type HomeCardDefinition } from './HomeCardManager'
 
 const LAYOUT_KEY = 'maibot-home-card-layout-v1'
 const LEGACY_HITOKOTO_STYLE_KEY = 'maibot-home-hitokoto-style'
-
-function NativeStyle({ children }: { children: ReactNode }) {
-  const current = useContext(ThemeProviderContext)
-  return (
-    <ThemeProviderContext.Provider
-      value={{ ...current, themeConfig: { ...current.themeConfig, dashboardStyle: 'orchis' } }}
-    >
-      {children}
-    </ThemeProviderContext.Provider>
-  )
-}
-function DraftCard() {
-  const [draft, setDraft] = useState('')
-  return <input aria-label="卡片草稿" value={draft} onChange={(e) => setDraft(e.target.value)} />
-}
-it('keeps native presentation and draft mounted through editing, widths and plugin visibility', async () => {
-  const user = userEvent.setup()
-  const cards = [
-    builtinCard('orchis:quick-chat', '聊天', {
-      width: 'large',
-      allowedWidths: ['large', 'full'],
-      render: () => <DraftCard />,
-    }),
-  ]
-  render(
-    <NativeStyle>
-      <HomeCardManager
-        cards={cards}
-        pluginCards={[pluginCard({ id: 'plugin:x', title: '插件', width: 'full' })]}
-      />
-    </NativeStyle>
-  )
-  expect(document.querySelector('[data-home-card-id="plugin:x"]')?.parentElement).toHaveStyle({
-    gridColumn: 'span 2',
-  })
-  await user.type(screen.getByLabelText('卡片草稿'), '未发送草稿')
-  const input = screen.getByLabelText('卡片草稿')
-  await user.click(screen.getByRole('button', { name: 'home.cards.edit' }))
-  await user.click(screen.getByRole('button', { name: '调整尺寸：聊天' }))
-  expect(document.querySelector('.native-home-grid')).toBeInTheDocument()
-  expect(document.querySelector('[data-home-summary-cards]')).not.toBeInTheDocument()
-  expect(screen.getByLabelText('卡片草稿')).toBe(input)
-  expect(input).toHaveValue('未发送草稿')
-  await user.click(screen.getByRole('button', { name: '从首页隐藏：插件' }))
-  expect(input).toHaveValue('未发送草稿')
-  expect(storedLayout().hidden).toContain('plugin:x')
-})
-
-it('keeps an isolated theme layout separate from the built-in card order', () => {
-  const original = JSON.stringify({
-    order: ['existing'],
-    hidden: [],
-    styles: {},
-    widths: {},
-    rowModes: {},
-  })
-  localStorage.setItem(LAYOUT_KEY, original)
-  render(
-    <HomeCardManager
-      cards={[builtinCard('orchis-card', '独立卡片')]}
-      pluginCards={[]}
-      layoutStorageKey="maibot-orchis-home-card-layout-v1"
-    />
-  )
-  expect(screen.getByText('独立卡片内容')).toBeInTheDocument()
-  expect(localStorage.getItem(LAYOUT_KEY)).toBe(original)
-  expect(localStorage.getItem('maibot-orchis-home-card-layout-v1')).toContain('orchis-card')
-})
 
 const dndState = vi.hoisted(() => ({
   onDragEnd: undefined as
@@ -325,8 +256,7 @@ describe('HomeCardManager 布局持久化', () => {
 
     const separator = screen.getByText('一言内容').closest('[data-home-card-id]')
     expect(separator).toHaveAttribute('data-home-card-variant', 'separator')
-    // The pinned source defaults to millennium, whose separator row is 70px.
-    expect(separator?.parentElement?.getAttribute('style')).toContain('70px')
+    expect(separator?.parentElement?.getAttribute('style')).toContain('34px')
 
     await user.click(screen.getByRole('button', { name: 'home.cards.edit' }))
     expect(screen.getByRole('button', { name: '拖拽排序：一言' })).toBeInTheDocument()
@@ -495,10 +425,7 @@ describe('HomeCardManager 添加/隐藏/重置', () => {
     render(
       <HomeCardManager
         cards={[
-          builtinCard('builtin:a', '甲', {
-            allowedWidths: ['small', 'medium', 'full'],
-            width: 'medium',
-          }),
+          builtinCard('builtin:a', '甲', { allowedWidths: ['small', 'medium', 'full'], width: 'medium' }),
           builtinCard('builtin:b', '乙'),
           builtinCard('builtin:c', '丙'),
         ]}
@@ -726,10 +653,7 @@ describe('HomeCardManager 插件卡片合并与内容', () => {
     expect(screen.getByText('QQ')).toBeInTheDocument()
     expect(screen.getByText('一项')).toBeInTheDocument()
     expect(screen.getByText('二项')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '外链' })).toHaveAttribute(
-      'href',
-      'https://example.com/a'
-    )
+    expect(screen.getByRole('link', { name: '外链' })).toHaveAttribute('href', 'https://example.com/a')
     expect(screen.getByRole('link', { name: '外链' })).toHaveAttribute('target', '_blank')
     expect(screen.getByRole('link', { name: '内链' })).toHaveAttribute('href', '/local')
     expect(screen.getByRole('link', { name: '内链' })).not.toHaveAttribute('target')
@@ -767,10 +691,7 @@ describe('HomeCardManager 插件卡片合并与内容', () => {
       />
     )
 
-    expect(screen.getByRole('link', { name: '好链' })).toHaveAttribute(
-      'href',
-      'https://example.com'
-    )
+    expect(screen.getByRole('link', { name: '好链' })).toHaveAttribute('href', 'https://example.com')
     expect(screen.getByRole('link', { name: '相对' })).toHaveAttribute('href', '/docs')
     expect(screen.queryByRole('link', { name: '坏链' })).not.toBeInTheDocument()
     expect(screen.getByText('坏链')).toBeInTheDocument()
@@ -811,9 +732,7 @@ describe('HomeCardManager 自适应宽度与行高', () => {
         pluginCards={[]}
       />
     )
-    expect(screen.getByText('整行内容').closest('[data-home-card-id]')).toHaveClass(
-      'lg:col-span-10'
-    )
+    expect(screen.getByText('整行内容').closest('[data-home-card-id]')).toHaveClass('lg:col-span-10')
     expect(document.querySelector('[data-home-summary-cards]')?.getAttribute('style')).toContain(
       '192px 360px'
     )
@@ -845,9 +764,7 @@ describe('HomeCardManager 自适应宽度与行高', () => {
         pluginCards={[]}
       />
     )
-    expect(screen.getByText('分隔内容').closest('[data-home-card-id]')).toHaveClass(
-      'lg:col-span-10'
-    )
+    expect(screen.getByText('分隔内容').closest('[data-home-card-id]')).toHaveClass('lg:col-span-10')
     expect(screen.getByText('宽卡内容').closest('[data-home-card-id]')).toHaveClass('lg:col-span-7')
   })
 

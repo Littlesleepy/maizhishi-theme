@@ -45,7 +45,7 @@ export function ExpressionVectorSpaces() {
         向量库
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-5xl">
+        <DialogContent data-orchis-workspace-dialog="resource" className="sm:max-w-5xl">
           <DialogHeader>
             <DialogTitle>表达向量库</DialogTitle>
           </DialogHeader>

@@ -468,7 +468,7 @@ export function ImportTab({ queue, form }: ImportTabProps) {
                 </div>
 
                 <Dialog open={importParametersOpen} onOpenChange={setImportParametersOpen}>
-                  <DialogContent
+                  <DialogContent data-orchis-workspace-dialog="resource"
                     aria-describedby={undefined}
                     className="max-h-[85vh] overflow-y-auto [--dialog-width:72rem]"
                   >

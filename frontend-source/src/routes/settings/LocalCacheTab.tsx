@@ -190,7 +190,7 @@ function LogDirectoryListPanel({
                       清理
                     </Button>
                   </AlertDialogTrigger>
-                  <AlertDialogContent>
+                  <AlertDialogContent data-orchis-workspace-dialog="resource">
                     <AlertDialogHeader>
                       <AlertDialogTitle>确认清理{displayName}？</AlertDialogTitle>
                       <AlertDialogDescription>
@@ -322,7 +322,7 @@ function DataDirectoryPanel({
                         删除
                       </Button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent>
+                    <AlertDialogContent data-orchis-workspace-dialog="resource">
                       <AlertDialogHeader>
                         <AlertDialogTitle>确认删除 {item.name}？</AlertDialogTitle>
                         <AlertDialogDescription className="break-words">
@@ -411,7 +411,7 @@ function DatabaseManagementPanel({
                 VACUUM
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent>
+            <AlertDialogContent data-orchis-workspace-dialog="resource">
               <AlertDialogHeader>
                 <AlertDialogTitle>确认执行数据库 VACUUM？</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -431,7 +431,7 @@ function DatabaseManagementPanel({
                 清理记录
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+            <AlertDialogContent data-orchis-workspace-dialog="resource" className="max-h-[85vh] max-w-2xl overflow-y-auto">
               <AlertDialogHeader>
                 <AlertDialogTitle>选择数据库清理范围</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -666,7 +666,7 @@ function DirectoryCard({
                   {cleanupLabel}
                 </Button>
               </AlertDialogTrigger>
-              <AlertDialogContent>
+              <AlertDialogContent data-orchis-workspace-dialog="resource">
                 <AlertDialogHeader>
                   <AlertDialogTitle>确认{cleanupLabel}{item.label}？</AlertDialogTitle>
                   <AlertDialogDescription>
@@ -1150,7 +1150,7 @@ export function LocalCacheTab() {
       </div>
 
       <Dialog open={browserTarget !== null} onOpenChange={(open) => !open && setBrowserTarget(null)}>
-        <DialogContent className="[--dialog-width:72rem]">
+        <DialogContent data-orchis-workspace-dialog="resource" className="[--dialog-width:72rem]">
           <DialogHeader>
             <DialogTitle>{browserTargetLabel}浏览</DialogTitle>
             <DialogDescription>

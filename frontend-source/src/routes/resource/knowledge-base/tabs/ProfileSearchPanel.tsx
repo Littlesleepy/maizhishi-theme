@@ -242,7 +242,7 @@ export function ProfileSearchPanel({ profile, searchModeTabs }: ProfileSearchPan
 
       {/* 画像详情从右侧滑入覆盖页面，关闭后保留列表的选择与滚动位置。 */}
       <Dialog modal={false} open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent
+        <DialogContent data-orchis-workspace-dialog="resource"
           side="right"
           hideOverlay
           className="[--dialog-width:36rem]"

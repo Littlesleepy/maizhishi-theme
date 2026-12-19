@@ -29,6 +29,7 @@ import {
 import type { QuickShortcutDefinition } from '../types'
 
 const QUICK_SHORTCUT_STORAGE_KEY = 'maibot-home-quick-shortcuts'
+const ORCHIS_SHORTCUT_STORAGE_KEY = 'maizhishi-observation-quick-shortcuts'
 const DEFAULT_QUICK_SHORTCUT_IDS = [
   'route:logs',
   'route:settings-appearance',
@@ -36,6 +37,14 @@ const DEFAULT_QUICK_SHORTCUT_IDS = [
   'route:chat',
   'route:logs:replyer',
   'route:logs:reasoning',
+]
+const ORCHIS_SHORTCUT_IDS = [
+  'route:logs',
+  'route:model-list',
+  'route:chat',
+  'route:logs:replyer',
+  'route:logs:reasoning',
+  'route:resources',
 ]
 const SIDEBAR_REDUNDANT_SHORTCUT_IDS = new Set([
   'route:plugin-market',
@@ -46,13 +55,16 @@ const SIDEBAR_REDUNDANT_SHORTCUT_IDS = new Set([
   'route:expression',
 ])
 
-function loadQuickShortcutIds(): string[] {
-  const fallback = [...DEFAULT_QUICK_SHORTCUT_IDS]
+function loadQuickShortcutIds(orchis = false, legacyIds = DEFAULT_QUICK_SHORTCUT_IDS): string[] {
+  const customized = legacyIds.length !== DEFAULT_QUICK_SHORTCUT_IDS.length ||
+    legacyIds.some((id, index) => id !== DEFAULT_QUICK_SHORTCUT_IDS[index])
+  const fallback = [...(orchis && !customized ? ORCHIS_SHORTCUT_IDS : legacyIds)]
+  const storageKey = orchis ? ORCHIS_SHORTCUT_STORAGE_KEY : QUICK_SHORTCUT_STORAGE_KEY
   if (typeof window === 'undefined') {
     return fallback
   }
 
-  const stored = localStorage.getItem(QUICK_SHORTCUT_STORAGE_KEY)
+  const stored = localStorage.getItem(storageKey)
   if (!stored) {
     return fallback
   }
@@ -65,12 +77,12 @@ function loadQuickShortcutIds(): string[] {
       )
       const uniqueIds = Array.from(new Set(ids))
       const filteredIds = uniqueIds.filter((id) => !SIDEBAR_REDUNDANT_SHORTCUT_IDS.has(id))
-      const normalizedIds = filteredIds.length > 0 ? filteredIds : fallback
+      const normalizedIds = filteredIds.length > 0 || (orchis && parsed.length === 0) ? filteredIds : fallback
       if (
         normalizedIds.length !== uniqueIds.length ||
         normalizedIds.some((id, index) => id !== uniqueIds[index])
       ) {
-        saveQuickShortcutIds(normalizedIds)
+        saveQuickShortcutIds(normalizedIds, storageKey)
       }
       return normalizedIds
     }
@@ -81,8 +93,8 @@ function loadQuickShortcutIds(): string[] {
   return fallback
 }
 
-function saveQuickShortcutIds(ids: string[]): void {
-  localStorage.setItem(QUICK_SHORTCUT_STORAGE_KEY, JSON.stringify(Array.from(new Set(ids))))
+function saveQuickShortcutIds(ids: string[], storageKey: string): void {
+  localStorage.setItem(storageKey, JSON.stringify(Array.from(new Set(ids))))
 }
 
 function getPluginShortcutId(pluginId: string, tabId?: string): string {
@@ -205,6 +217,7 @@ function getFallbackPluginShortcut(id: string, t: TFunction): QuickShortcutDefin
 }
 
 interface UseQuickShortcutsParams {
+  orchis?: boolean
   isRestarting: boolean
   handleRestart: () => void | Promise<void>
   uncheckedCount: number
@@ -212,13 +225,16 @@ interface UseQuickShortcutsParams {
 }
 
 export function useQuickShortcuts({
+  orchis = false,
   isRestarting,
   handleRestart,
   uncheckedCount,
   onOpenReviewer,
 }: UseQuickShortcutsParams) {
   const { t } = useTranslation()
-  const [quickShortcutIds, setQuickShortcutIds] = useState<string[]>(loadQuickShortcutIds)
+  const [classicIds, setClassicIds] = useState(() => loadQuickShortcutIds())
+  const [orchisIds, setOrchisIds] = useState(() => loadQuickShortcutIds(true, classicIds))
+  const quickShortcutIds = orchis ? orchisIds : classicIds
   const [quickShortcutDialogOpen, setQuickShortcutDialogOpen] = useState(false)
   const [quickShortcutSearch, setQuickShortcutSearch] = useState('')
   const [pluginShortcuts, setPluginShortcuts] = useState<QuickShortcutDefinition[]>([])
@@ -348,11 +364,19 @@ export function useQuickShortcuts({
       {
         id: 'route:chat',
         category: 'system',
-        label: t('home.quickActions.chat'),
+        label: orchis ? t('observation.chatShortcut', '麦麦聊天') : t('home.quickActions.chat'),
         description: t('home.quickActions.descriptions.chat'),
         icon: MessageSquare,
         href: '/chat',
       },
+      ...(orchis ? [{
+        id: 'route:resources',
+        category: 'resource' as const,
+        label: t('sidebar.groups.botResources', '资源管理'),
+        description: t('home.quickActions.descriptions.emojiManagement'),
+        icon: HardDrive,
+        href: '/resource/learning?tab=emoji',
+      }] : []),
       {
         id: 'external:docs',
         category: 'external',
@@ -405,7 +429,7 @@ export function useQuickShortcuts({
       },
       ...pluginShortcuts,
     ],
-    [configShortcuts, handleRestart, isRestarting, onOpenReviewer, pluginShortcuts, t, uncheckedCount]
+    [configShortcuts, handleRestart, isRestarting, onOpenReviewer, orchis, pluginShortcuts, t, uncheckedCount]
   )
 
   const quickShortcutMap = useMemo(
@@ -434,9 +458,10 @@ export function useQuickShortcuts({
 
   const updateQuickShortcutIds = useCallback((nextIds: string[]) => {
     const normalizedIds = Array.from(new Set(nextIds))
-    setQuickShortcutIds(normalizedIds)
-    saveQuickShortcutIds(normalizedIds)
-  }, [])
+    if (orchis) setOrchisIds(normalizedIds)
+    else setClassicIds(normalizedIds)
+    saveQuickShortcutIds(normalizedIds, orchis ? ORCHIS_SHORTCUT_STORAGE_KEY : QUICK_SHORTCUT_STORAGE_KEY)
+  }, [orchis])
 
   const toggleQuickShortcut = useCallback(
     (id: string, checked: boolean) => {
@@ -450,8 +475,8 @@ export function useQuickShortcuts({
   )
 
   const resetQuickShortcuts = useCallback(() => {
-    updateQuickShortcutIds([...DEFAULT_QUICK_SHORTCUT_IDS])
-  }, [updateQuickShortcutIds])
+    updateQuickShortcutIds([...(orchis ? ORCHIS_SHORTCUT_IDS : DEFAULT_QUICK_SHORTCUT_IDS)])
+  }, [orchis, updateQuickShortcutIds])
 
   return {
     quickShortcutIds,

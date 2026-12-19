@@ -1,17 +1,12 @@
 import { RotateCcw } from 'lucide-react'
 import * as React from 'react'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { WorkbenchButton as Button } from '@/components/orchis/workbench/WorkbenchControls'
+import { WorkbenchInput as Input } from '@/components/orchis/workbench/WorkbenchControls'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Slider } from '@/components/ui/slider'
+import { Select, SelectValue } from '@/components/ui/select'
+import { WorkbenchSelectContent as SelectContent, WorkbenchSelectItem as SelectItem, WorkbenchSelectTrigger as SelectTrigger } from '@/components/orchis/workbench/WorkbenchControls'
+import { WorkbenchSlider as Slider } from '@/components/orchis/workbench/WorkbenchSettings'
 import { hexToHSL } from '@/lib/theme/palette'
 import {
   type BackgroundEffects,

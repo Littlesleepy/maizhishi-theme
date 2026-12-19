@@ -41,7 +41,7 @@ class InstallerTests(unittest.TestCase):
         }
         for name, content in self.replacement.items():
             (self.payload / name).write_bytes(content)
-        self.manifest = {'dashboard_version': '1.9.12', 'baseline': {p: sha(b) for p, b in self.original.items()}, 'files': {p: sha(b) for p, b in self.replacement.items()}}
+        self.manifest = {'dashboard_version': '1.10.3', 'baseline': {p: sha(b) for p, b in self.original.items()}, 'files': {p: sha(b) for p, b in self.replacement.items()}}
         self.save_manifest()
         self.installer = PatchInstaller(self.static, self.data, self.payload)
 

@@ -1,3 +1,4 @@
+import { usesModernLayout } from '@/lib/theme/tokens'
 import { Link } from '@tanstack/react-router'
 import {
   BookOpen,
@@ -27,6 +28,9 @@ import { useTranslation } from 'react-i18next'
 
 import { BackgroundLayer } from '@/components/background-layer'
 import { BackendManager } from '@/components/electron/BackendManager'
+import { OrchisEvolutionButton } from '@/components/orchis/OrchisEvolutionButton'
+import { OrchisGameIcon } from '@/components/orchis/OrchisGameIcon'
+import { OrchisTopbarMascot, ORCHIS_CHIBI_SRC } from '@/components/orchis/OrchisTopbarMascot'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -37,17 +41,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toggleThemeWithTransition } from '@/components/use-theme'
-import { OrchisEvolutionButton } from '@/components/orchis/OrchisEvolutionButton'
-import { OrchisTopbarMascot, ORCHIS_CHIBI_SRC } from '@/components/orchis/OrchisTopbarMascot'
 import { useBackground } from '@/hooks/use-background'
+import { useBotAvailable } from '@/host/state'
 import { isElectron } from '@/lib/runtime'
 import { ThemeProviderContext } from '@/lib/theme-context'
 import { cn } from '@/lib/utils'
-import { extensionIcons, extensionPath, extensionWorkspace } from '@/lib/plugin-webui'
-import type { WebUIExtension } from '@/lib/plugin-webui'
-import { splitWorkspaceTabs } from '@/lib/workspace-tabs'
+import '@/styles/orchis-classic-header.css'
 
-import { HeaderUpdateButton } from './HeaderUpdateButton'
 import { TopbarMascot } from './TopbarMascot'
 import type { WorkspaceMode } from './types'
 
@@ -73,7 +73,6 @@ const WORKSPACE_TABS: Array<{
 ]
 
 interface HeaderProps {
-  extensions?: WebUIExtension[]
   /** 工作区切换动画期间隐藏日志视图切换，让它随页面一起淡入淡出 */
   logSwitcherHidden?: boolean
   /** 侧栏滑入/滑出期间让顶栏延伸到侧栏下方，顶栏自身保持不动 */
@@ -90,10 +89,13 @@ interface HeaderProps {
   workspaceMode: WorkspaceMode
 }
 
-type HeaderActionId = 'update' | 'settings' | 'docs' | 'theme' | 'collapse' | 'extensions'
+type HeaderActionId =
+  | 'settings'
+  | 'docs'
+  | 'theme'
+  | 'collapse'
 
 export function Header({
-  extensions = [],
   logSwitcherHidden = false,
   sidebarUnderlay = false,
   sidebarOpen,
@@ -116,47 +118,13 @@ export function Header({
     const timer = window.setTimeout(() => setPreloadMobileSearch(true), 300)
     return () => window.clearTimeout(timer)
   }, [])
-  const pluginTabs = extensions.flatMap((extension) => {
-    const page = extension.pages.find((page) => page.placement === 'workspace')
-    return page
-      ? [
-          {
-            value: extensionWorkspace(extension.plugin_id),
-            to: extensionPath(extension.plugin_id, page.id),
-            icon: extensionIcons[page.icon],
-            labelKey: extension.workspace_title ?? extension.plugin_id,
-            literal: true,
-          },
-        ]
-      : []
-  })
-  // 顶栏最多直接展示两个插件工作区，其余收进“更多”；当前工作区保持可见。
-  const activePluginTab = pluginTabs.find((tab) => tab.value === workspaceMode)
-  const { visible: visiblePluginTabs, overflow: overflowTabs } = splitWorkspaceTabs(
-    pluginTabs,
-    activePluginTab
-  )
-  const workspaceTabs = [
-    ...WORKSPACE_TABS.map((tab) => ({ ...tab, literal: false })),
-    ...visiblePluginTabs,
-  ]
-  const workspaceTabsKey = workspaceTabs.map((tab) => `${tab.value}:${tab.labelKey}`).join('|')
   const { themeConfig } = useContext(ThemeProviderContext)
-  const isOrchisStyle = themeConfig.dashboardStyle === 'orchis'
-  // 为千禧键帽和奥契丝进化按钮预留高度；折叠状态、16px薄条和动画沿用原版逻辑。
-  const expandedTopbarHeight = isOrchisStyle
-    ? 56
-    : themeConfig.dashboardStyle === 'millennium'
-      ? 52
-      : 42
+  const botAvailable = useBotAvailable()
+  const isOrchis = themeConfig.dashboardStyle === 'orchis'
+  // 千禧风格的顶栏要放得下键帽，比其它风格高一截；高度由动画驱动，所以在这里按风格取值。
+  const expandedTopbarHeight = themeConfig.dashboardStyle === 'millennium' || isOrchis ? 52 : 42
   // 原版风格和千禧一样用顶栏里的按钮收起顶栏，不再显示顶栏下沿的滑条。
-  const isModernStyle = themeConfig.dashboardStyle === 'modern'
-  useEffect(() => {
-    if (!isOrchisStyle) return
-    // 在收起之前预载，避免首次显示帽子时等待原图下载。
-    const sprite = new Image()
-    sprite.src = ORCHIS_CHIBI_SRC
-  }, [isOrchisStyle])
+  const isModernStyle = usesModernLayout(themeConfig.dashboardStyle)
   const { config: headerBg, inheritedFrom } = useBackground('header')
   const inheritsPageBackground = inheritedFrom === 'page'
   const [searchQuery, setSearchQuery] = useState('')
@@ -182,6 +150,12 @@ export function Header({
   const headerActionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const workspaceTabsRef = useRef<HTMLDivElement | null>(null)
   const workspaceTabsMeasureRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (!isOrchis) return
+    const mascot = new Image()
+    mascot.src = ORCHIS_CHIBI_SRC
+  }, [isOrchis])
 
   useEffect(() => {
     if (!isElectron()) return
@@ -225,6 +199,7 @@ export function Header({
     setWorkspaceHoverLocked(false)
   }
 
+
   useEffect(() => {
     if (workspaceMode !== 'logs' || themeConfig.dashboardStyle === 'millennium') {
       const resetFrameId = requestAnimationFrame(() => setWorkspaceTabsCompact(false))
@@ -238,7 +213,11 @@ export function Header({
         const logSwitcher = document.querySelector('[data-log-viewer-switcher="true"]')
         const workspaceTabs = workspaceTabsRef.current
         const workspaceTabsMeasure = workspaceTabsMeasureRef.current
-        if (!(logSwitcher instanceof HTMLElement) || !workspaceTabs || !workspaceTabsMeasure) {
+        if (
+          !(logSwitcher instanceof HTMLElement) ||
+          !workspaceTabs ||
+          !workspaceTabsMeasure
+        ) {
           setWorkspaceTabsCompact(false)
           return
         }
@@ -283,7 +262,7 @@ export function Header({
       window.removeEventListener('resize', updateCompactState)
       resizeObserver.disconnect()
     }
-  }, [workspaceMode, workspaceTabsKey, themeConfig.dashboardStyle])
+  }, [workspaceMode, themeConfig.dashboardStyle])
 
   const highlightedHeaderAction = hoveredWorkspace === null ? hoveredHeaderAction : null
 
@@ -320,6 +299,7 @@ export function Header({
     <motion.header
       data-dashboard-header="true"
       data-dashboard-header-collapsed={topbarCollapsed ? 'true' : undefined}
+      data-orchis-classic-header={isOrchis ? 'true' : undefined}
       initial={false}
       animate={{ height: topbarCollapsed ? 16 : expandedTopbarHeight, marginBottom: 0 }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
@@ -365,7 +345,7 @@ export function Header({
               aria-expanded="true"
               title={t('header.switchSidebarToHover')}
               className={cn(
-                'group focus-visible:ring-ring focus-visible:ring-offset-background absolute top-1/2 left-0 z-20 hidden h-5 w-7 -translate-y-1/2 items-center justify-center focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none lg:flex',
+                'group absolute top-1/2 left-0 z-20 hidden h-5 w-7 -translate-y-1/2 items-center justify-center focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none lg:flex',
                 workspaceMode === 'logs' && 'lg:hidden'
               )}
             >
@@ -377,32 +357,26 @@ export function Header({
               <span className="sr-only">{t('header.switchSidebarToHover')}</span>
             </button>
           )}
-          {!isOrchisStyle && (
-            <button
-              type="button"
-              data-dashboard-topbar-toggle="true"
-              data-topbar-mascot-toggle="true"
-              onClick={onTopbarToggle}
-              aria-label={t('header.expandTopbar')}
-              aria-expanded={!topbarCollapsed}
-              title={t('header.expandTopbar')}
-              className="bg-foreground/70 relative z-10 h-2 w-24 transition-shadow"
-            >
-              <TopbarMascot />
-              <span className="sr-only">{t('header.expandTopbar')}</span>
-            </button>
-          )}
+          {!isOrchis && <button
+            type="button"
+            data-dashboard-topbar-toggle="true"
+            data-topbar-mascot-toggle="true"
+            onClick={onTopbarToggle}
+            aria-label={t('header.expandTopbar')}
+            aria-expanded={!topbarCollapsed}
+            title={t('header.expandTopbar')}
+            className="bg-foreground/70 relative z-10 h-2 w-24 transition-shadow"
+          >
+            <TopbarMascot />
+            <span className="sr-only">{t('header.expandTopbar')}</span>
+          </button>}
         </div>
       )}
 
-      {isOrchisStyle && (
-        <AnimatePresence>
+      {isOrchis && (
+        <AnimatePresence initial={false}>
           {topbarCollapsed && (
-            <OrchisTopbarMascot
-              key="orchis-topbar-mascot"
-              label={t('header.expandTopbar')}
-              onExpand={onTopbarToggle}
-            />
+            <OrchisTopbarMascot key="orchis-topbar" label={t('header.expandTopbar')} onExpand={onTopbarToggle} />
           )}
         </AnimatePresence>
       )}
@@ -413,6 +387,7 @@ export function Header({
       <div className={cn(topbarCollapsed ? 'hidden' : 'contents')}>
         <div className="relative z-10 flex h-full min-h-0 items-center justify-between gap-2">
           <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-4">
+
             {/* 固定模式显示左折线；悬浮模式展开后由侧栏内的右折线切回固定模式。
                 原版风格的这枚开关放在侧栏 Logo 行右侧，这里不再渲染。 */}
             {sidebarOpen && !isModernStyle && (
@@ -424,7 +399,7 @@ export function Header({
                 aria-expanded="true"
                 title={t('header.switchSidebarToHover')}
                 className={cn(
-                  'group focus-visible:ring-ring focus-visible:ring-offset-background absolute top-1/2 left-0 z-20 hidden h-14 w-7 -translate-y-1/2 items-center justify-center focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none lg:flex',
+                  'group absolute top-1/2 left-0 z-20 hidden h-14 w-7 -translate-y-1/2 items-center justify-center focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none lg:flex',
                   workspaceMode === 'logs' && 'lg:hidden'
                 )}
               >
@@ -438,12 +413,7 @@ export function Header({
             )}
           </div>
 
-          <div
-            className={cn(
-              'flex min-w-0 flex-1 items-center justify-end gap-0.5 sm:gap-1',
-              isOrchisStyle && 'sm:gap-2'
-            )}
-          >
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-0.5 sm:gap-1">
             {/* 工作区切换：复用 Tabs 组件 + Motion 动画指示器 */}
             <LayoutGroup id="workspace-switcher">
               <div
@@ -452,14 +422,14 @@ export function Header({
                 aria-hidden="true"
                 className="pointer-events-none invisible absolute top-0 left-0 inline-flex h-9 items-center justify-center gap-0.5 rounded-lg p-1"
               >
-                {workspaceTabs.map(({ value, icon: Icon, labelKey, literal }) => (
+                {WORKSPACE_TABS.map(({ value, icon: Icon, labelKey }) => (
                   <div
                     key={value}
                     className="inline-flex h-7 items-center justify-center gap-1.5 rounded-md px-2 text-sm font-medium whitespace-nowrap"
                   >
                     <Icon className="h-3.5 w-3.5" />
                     <span className="font-sans text-base font-semibold tracking-wider uppercase">
-                      {literal ? labelKey : t(labelKey)}
+                      {t(labelKey)}
                     </span>
                   </div>
                 ))}
@@ -484,7 +454,7 @@ export function Header({
                     }, WORKSPACE_HOVER_LEAVE_DELAY_MS)
                   }}
                 >
-                  {workspaceTabs.map(({ value, to, icon: Icon, labelKey, literal }) => (
+                  {WORKSPACE_TABS.map(({ value, to, icon: Icon, labelKey }) => (
                     <TabsTrigger
                       size="sm"
                       key={value}
@@ -507,7 +477,7 @@ export function Header({
                     >
                       <Link
                         to={to}
-                        title={literal ? labelKey : t(labelKey)}
+                        title={t(labelKey)}
                         onPointerEnter={() => {
                           if (!workspaceHoverLocked) {
                             if (workspaceHoverTimerRef.current !== null) {
@@ -532,7 +502,10 @@ export function Header({
                             setHoveredWorkspace(value)
                             setWorkspaceHoverLocked(true)
                           }
-                          if (workspaceMode === value || !isPlainPrimaryClick) {
+                          if (
+                            workspaceMode === value ||
+                            !isPlainPrimaryClick
+                          ) {
                             return
                           }
                           event.preventDefault()
@@ -541,18 +514,13 @@ export function Header({
                       >
                         {highlightedHeaderAction === null &&
                           (hoveredWorkspace ?? workspaceMode) === value && (
-                            <motion.span
-                              layoutId="topbar-selection-pill"
-                              data-dashboard-topbar-pill="true"
-                              className="bg-primary absolute inset-x-1 inset-y-0.5 -z-10 rounded-sm shadow-sm"
-                              transition={{
-                                type: 'spring',
-                                stiffness: 480,
-                                damping: 38,
-                                mass: 0.6,
-                              }}
-                            />
-                          )}
+                          <motion.span
+                            layoutId="topbar-selection-pill"
+                            data-dashboard-topbar-pill="true"
+                            className="bg-primary absolute inset-x-1 inset-y-0.5 -z-10 rounded-sm shadow-sm"
+                            transition={{ type: 'spring', stiffness: 480, damping: 38, mass: 0.6 }}
+                          />
+                        )}
                         <Icon className="h-3.5 w-3.5" />
                         <span
                           className={cn(
@@ -560,47 +528,13 @@ export function Header({
                             !workspaceTabsCompact && 'sm:inline'
                           )}
                         >
-                          {literal ? labelKey : t(labelKey)}
+                          {t(labelKey)}
                         </span>
                       </Link>
                     </TabsTrigger>
                   ))}
                 </TabsList>
               </Tabs>
-              {overflowTabs.length > 0 && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title={t('pluginWebUI.more')}
-                      aria-label={t('pluginWebUI.more')}
-                      data-dashboard-header-action="true"
-                      data-dashboard-workspace-more="true"
-                      data-header-action-highlighted={
-                        highlightedHeaderAction === 'extensions' ? 'true' : 'false'
-                      }
-                      onPointerEnter={() => handleHeaderActionEnter('extensions')}
-                      onPointerLeave={handleHeaderActionLeave}
-                      className="relative isolate shrink-0 border-0 bg-transparent shadow-none"
-                    >
-                      {renderHeaderActionPill('extensions')}
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {overflowTabs.map((tab) => (
-                      <DropdownMenuItem
-                        key={tab.value}
-                        onSelect={() => onWorkspaceNavigate(tab.to)}
-                      >
-                        <tab.icon className="mr-2 h-4 w-4" />
-                        {tab.labelKey}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
               {/* 顶栏搜索：提交问题后打开搜索窗口并自动执行 AI 搜索。 */}
               <form
                 role="search"
@@ -634,7 +568,7 @@ export function Header({
                   aria-label={t('header.searchPlaceholder')}
                   className="text-muted-foreground hover:text-foreground absolute right-1 flex h-7 w-7 items-center justify-center rounded-sm"
                 >
-                  <Search className="h-4 w-4" />
+                  <Search className="h-4 w-4" data-orchis-icon-tone={isOrchis ? 'line' : undefined} />
                 </button>
               </form>
               {/* 千禧风格下日志切换槽位放在搜索框右侧，并参与正常布局；其他风格保留左侧定位。
@@ -651,12 +585,7 @@ export function Header({
                 animate={
                   logSwitcherShown
                     ? { opacity: 1, width: 'auto', marginLeft: 0 }
-                    : {
-                        opacity: 0,
-                        width: 0,
-                        marginLeft:
-                          themeConfig.dashboardStyle === 'millennium' ? 0 : logSwitcherInset,
-                      }
+                    : { opacity: 0, width: 0, marginLeft: themeConfig.dashboardStyle === 'millennium' ? 0 : logSwitcherInset }
                 }
                 transition={
                   logSwitcherShown
@@ -668,165 +597,144 @@ export function Header({
               />
 
               {/* 后端切换按钮（仅 Electron） */}
-              {isElectron() && (
-                <>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="gap-2"
-                    onClick={() => setBackendManagerOpen(true)}
-                    title={t('header.toggleConnection')}
-                  >
-                    <Database className="h-4 w-4" />
-                    <span className="text-muted-foreground hidden max-w-25 truncate text-xs sm:inline">
-                      {activeBackendName}
-                    </span>
-                  </Button>
-                  <BackendManager open={backendManagerOpen} onOpenChange={setBackendManagerOpen} />
-                  <div className="bg-border h-6 w-px" />
-                </>
-              )}
-              {/* 搜索对话框 */}
-              {(searchOpen || searchDialogLoaded || preloadMobileSearch) && (
-                <Suspense fallback={null}>
-                  <SearchDialog
-                    open={searchOpen}
-                    onOpenChange={onSearchOpenChange}
-                    query={searchQuery}
-                    onQueryChange={setSearchQuery}
-                    aiSearchRequestId={aiSearchRequestId}
-                  />
-                </Suspense>
-              )}
-
-              <HeaderUpdateButton
-                highlighted={highlightedHeaderAction === 'update'}
-                onPointerEnter={() => handleHeaderActionEnter('update')}
-                onPointerLeave={handleHeaderActionLeave}
-              >
-                {renderHeaderActionPill('update')}
-              </HeaderUpdateButton>
-
-              {/* WebUI 设置 */}
-              <span data-dashboard-header-vent="true" aria-hidden="true" className="hidden" />
-              <Button
-                variant="ghost"
-                size="icon"
-                asChild
-                className={cn(
-                  'relative isolate hidden border-0 bg-transparent shadow-none sm:inline-flex',
-                  isOrchisStyle && 'orchis-header-control'
-                )}
-              >
-                <Link
-                  to="/settings"
-                  title={t('sidebar.menu.settings')}
-                  aria-label={t('sidebar.menu.settings')}
-                  data-dashboard-header-action="true"
-                  data-header-action-highlighted={
-                    highlightedHeaderAction === 'settings' ? 'true' : 'false'
-                  }
-                  onPointerEnter={() => handleHeaderActionEnter('settings')}
-                  onPointerLeave={handleHeaderActionLeave}
+            {isElectron() && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-2"
+                  onClick={() => setBackendManagerOpen(true)}
+                  title={t('header.toggleConnection')}
                 >
-                  {renderHeaderActionPill('settings')}
-                  <Settings className="h-4 w-4" />
-                </Link>
-              </Button>
+                  <Database className="h-4 w-4" />
+                  <span className="text-muted-foreground hidden max-w-25 truncate text-xs sm:inline">
+                    {activeBackendName}
+                  </span>
+                </Button>
+                <BackendManager open={backendManagerOpen} onOpenChange={setBackendManagerOpen} />
+                <div className="bg-border h-6 w-px" />
+              </>
+            )}
+            {/* 搜索对话框 */}
+            {botAvailable && (searchOpen || searchDialogLoaded || preloadMobileSearch) && (
+              <Suspense fallback={null}>
+                <SearchDialog
+                  open={searchOpen}
+                  onOpenChange={onSearchOpenChange}
+                  query={searchQuery}
+                  onQueryChange={setSearchQuery}
+                  aiSearchRequestId={aiSearchRequestId}
+                />
+              </Suspense>
+            )}
 
-              {/* 麦麦文档链接 */}
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => {
-                  setHoveredHeaderAction('docs')
-                  window.open('https://docs.mai-mai.org', '_blank')
-                }}
-                className={cn(
-                  'relative isolate hidden border-0 bg-transparent shadow-none sm:inline-flex',
-                  isOrchisStyle && 'orchis-header-control'
-                )}
-                title={t('header.viewDocs')}
-                aria-label={t('header.viewDocs')}
+
+
+            {/* WebUI 设置 */}
+            <span data-dashboard-header-vent="true" aria-hidden="true" className="hidden" />
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild
+              className="relative isolate hidden border-0 bg-transparent shadow-none sm:inline-flex"
+            >
+              <Link
+                to="/settings"
+                title={t('sidebar.menu.settings')}
+                aria-label={t('sidebar.menu.settings')}
                 data-dashboard-header-action="true"
+                data-orchis-header-control={isOrchis ? 'true' : undefined}
                 data-header-action-highlighted={
-                  highlightedHeaderAction === 'docs' ? 'true' : 'false'
+                  highlightedHeaderAction === 'settings' ? 'true' : 'false'
                 }
-                onPointerEnter={() => handleHeaderActionEnter('docs')}
+                onPointerEnter={() => handleHeaderActionEnter('settings')}
                 onPointerLeave={handleHeaderActionLeave}
               >
-                {renderHeaderActionPill('docs')}
-                <BookOpen className="h-4 w-4" />
+                {!isOrchis && renderHeaderActionPill('settings')}
+                {isOrchis ? <OrchisGameIcon name="/settings" /> : <Settings className="h-4 w-4" />}
+              </Link>
+            </Button>
+
+            {/* 麦麦文档链接 */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                setHoveredHeaderAction('docs')
+                window.open('https://docs.mai-mai.org', '_blank')
+              }}
+              className="relative isolate hidden border-0 bg-transparent shadow-none sm:inline-flex"
+              title={t('header.viewDocs')}
+              aria-label={t('header.viewDocs')}
+              data-dashboard-header-action="true"
+              data-orchis-header-control={isOrchis ? 'true' : undefined}
+              data-header-action-highlighted={
+                highlightedHeaderAction === 'docs' ? 'true' : 'false'
+              }
+              onPointerEnter={() => handleHeaderActionEnter('docs')}
+              onPointerLeave={handleHeaderActionLeave}
+            >
+              {!isOrchis && renderHeaderActionPill('docs')}
+              {isOrchis ? <OrchisGameIcon name="external:docs" /> : <BookOpen className="h-4 w-4" />}
+            </Button>
+
+            {/* 主题切换按钮 */}
+            {!isOrchis && <Button
+              variant="ghost"
+              size="icon"
+              onClick={(e) => {
+                setHoveredHeaderAction('theme')
+                const newTheme = actualTheme === 'dark' ? 'light' : 'dark'
+                toggleThemeWithTransition(newTheme, onThemeChange, e)
+              }}
+              onPointerEnter={() => handleHeaderActionEnter('theme')}
+              onPointerLeave={handleHeaderActionLeave}
+              data-dashboard-header-action="true"
+              data-header-action-highlighted={
+                highlightedHeaderAction === 'theme' ? 'true' : 'false'
+              }
+              aria-label={
+                actualTheme === 'dark' ? t('header.switchToLight') : t('header.switchToDark')
+              }
+              className="relative isolate hidden border-0 bg-transparent shadow-none sm:inline-flex"
+            >
+              {renderHeaderActionPill('theme')}
+              {actualTheme === 'dark' ? (
+                <Sun className="h-5 w-5" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
+            </Button>}
+
+            {/* 千禧风格用一颗键帽收起顶栏，取代顶栏下沿的滑条；原版风格同样改为顶栏按钮 */}
+            {(themeConfig.dashboardStyle === 'millennium' || isModernStyle) && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onTopbarToggle}
+                title={t('header.collapseTopbar')}
+                aria-label={t('header.collapseTopbar')}
+                aria-expanded={!topbarCollapsed}
+                data-dashboard-header-action="true"
+                data-dashboard-topbar-collapse-key="true"
+                data-orchis-header-control={isOrchis ? 'true' : undefined}
+                data-header-action-highlighted={
+                  isModernStyle && highlightedHeaderAction === 'collapse' ? 'true' : 'false'
+                }
+                onPointerEnter={
+                  isModernStyle ? () => handleHeaderActionEnter('collapse') : undefined
+                }
+                onPointerLeave={isModernStyle ? handleHeaderActionLeave : undefined}
+                className="relative isolate hidden border-0 bg-transparent shadow-none sm:inline-flex"
+              >
+                {isModernStyle && !isOrchis && renderHeaderActionPill('collapse')}
+                {isOrchis ? (
+                  <OrchisGameIcon name="sidebar-collapse" className="orchis-classic-collapse-icon" />
+                ) : <ChevronsUp className="h-5 w-5" />}
               </Button>
+            )}
+            {isOrchis && <OrchisEvolutionButton />}
 
-              {/* 原三种主题的切换按钮保留原位置；奥契丝进化按钮位于收起按钮之后。 */}
-              {!isOrchisStyle && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={(e) => {
-                    setHoveredHeaderAction('theme')
-                    const newTheme = actualTheme === 'dark' ? 'light' : 'dark'
-                    toggleThemeWithTransition(newTheme, onThemeChange, e)
-                  }}
-                  onPointerEnter={() => handleHeaderActionEnter('theme')}
-                  onPointerLeave={handleHeaderActionLeave}
-                  data-dashboard-header-action="true"
-                  data-header-action-highlighted={
-                    highlightedHeaderAction === 'theme' ? 'true' : 'false'
-                  }
-                  aria-label={
-                    actualTheme === 'dark' ? t('header.switchToLight') : t('header.switchToDark')
-                  }
-                  className="relative isolate hidden border-0 bg-transparent shadow-none sm:inline-flex"
-                >
-                  {renderHeaderActionPill('theme')}
-                  {actualTheme === 'dark' ? (
-                    <Sun className="h-5 w-5" />
-                  ) : (
-                    <Moon className="h-5 w-5" />
-                  )}
-                </Button>
-              )}
-
-              {/* 千禧风格用一颗键帽收起顶栏，取代顶栏下沿的滑条；原版风格同样改为顶栏按钮 */}
-              {(themeConfig.dashboardStyle === 'millennium' || isModernStyle || isOrchisStyle) && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={onTopbarToggle}
-                  title={t('header.collapseTopbar')}
-                  aria-label={t('header.collapseTopbar')}
-                  aria-expanded={!topbarCollapsed}
-                  data-dashboard-header-action="true"
-                  data-dashboard-topbar-collapse-key="true"
-                  data-header-action-highlighted={
-                    isModernStyle && highlightedHeaderAction === 'collapse' ? 'true' : 'false'
-                  }
-                  onPointerEnter={
-                    isModernStyle ? () => handleHeaderActionEnter('collapse') : undefined
-                  }
-                  onPointerLeave={isModernStyle ? handleHeaderActionLeave : undefined}
-                  className={cn(
-                    'relative isolate hidden border-0 bg-transparent shadow-none sm:inline-flex',
-                    isOrchisStyle && 'orchis-header-control orchis-collapse-toggle'
-                  )}
-                >
-                  {isModernStyle && renderHeaderActionPill('collapse')}
-                  {isOrchisStyle ? (
-                    <img
-                      className="orchis-collapse-arrow"
-                      src="/themes/orchis/native/assets/wb/utx_ic_tab_arrow_off.png"
-                      alt=""
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <ChevronsUp className="h-5 w-5" />
-                  )}
-                </Button>
-              )}
-
-              {isOrchisStyle && <OrchisEvolutionButton />}
             </LayoutGroup>
 
             <DropdownMenu>
@@ -848,7 +756,7 @@ export function Header({
                     {t('sidebar.menu.settings')}
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem
+                {!isOrchis && <DropdownMenuItem
                   onClick={(event) => {
                     const newTheme = actualTheme === 'dark' ? 'light' : 'dark'
                     toggleThemeWithTransition(newTheme, onThemeChange, event)
@@ -861,14 +769,14 @@ export function Header({
                     <Moon className="h-4 w-4" />
                   )}
                   {actualTheme === 'dark' ? t('header.switchToLight') : t('header.switchToDark')}
-                </DropdownMenuItem>
+                </DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         </div>
 
         {/* 顶栏收起拉片只服务桌面布局，手机上不显示；原版风格改用顶栏里的收起按钮 */}
-        {!isModernStyle && !isOrchisStyle && (
+        {!isModernStyle && (
           <div className="absolute right-5 bottom-[-7px] z-10 flex h-0 shrink-0 items-center justify-end max-lg:hidden sm:right-15.5">
             <button
               type="button"

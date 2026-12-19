@@ -1,4 +1,5 @@
-import { Card } from '@/components/ui/card'
+import { WorkbenchInset } from '@/components/orchis/workbench/WorkbenchSettings'
+import { WorkbenchCard as Card, useWorkbench } from '@/components/orchis/workbench/Workbench'
 import {
   AlertTriangle,
   Check,
@@ -18,30 +19,20 @@ import { cn } from '@/lib/utils'
 import { logout } from '@/lib/auth'
 import { useToast } from '@/hooks/use-toast'
 import { validateToken } from '@/lib/token-validator'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { WorkbenchButton as Button } from '@/components/orchis/workbench/WorkbenchControls'
+import { WorkbenchInput as Input } from '@/components/orchis/workbench/WorkbenchControls'
 import { Label } from '@/components/ui/label'
+import { Dialog, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
+  WorkbenchDialogContent as DialogContent,
+  WorkbenchDialogFooter as DialogFooter,
+  WorkbenchDialogHeader as DialogHeader,
+} from '@/components/orchis/workbench/WorkbenchDialog'
+import { AlertDialog, AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import { WorkbenchAlertDialogAction as AlertDialogAction, WorkbenchAlertDialogCancel as AlertDialogCancel, WorkbenchAlertDialogContent as AlertDialogContent, WorkbenchAlertDialogFooter as AlertDialogFooter, WorkbenchAlertDialogHeader as AlertDialogHeader } from '@/components/orchis/workbench/WorkbenchFeedback'
 
 export function SecurityTab() {
+  const workbench = useWorkbench()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const [newToken, setNewToken] = useState('')
@@ -73,7 +64,7 @@ export function SecurityTab() {
         .filter((rule) => !rule.passed)
         .map((rule) => rule.label)
         .join(', ')
-      
+
       toast({
         title: t('settings.security.formatError'),
         description: t('settings.security.formatErrorDesc', { failedRules }),
@@ -99,7 +90,7 @@ export function SecurityTab() {
       if (response.ok && data.success) {
         // 清空输入框
         setNewToken('')
-        
+
         toast({
           title: t('settings.security.updateSuccess'),
           description: t('settings.security.updateSuccessDesc'),
@@ -148,7 +139,7 @@ export function SecurityTab() {
         setGeneratedToken(data.token)
         setShowTokenDialog(true)
         setTokenCopied(false)
-        
+
         toast({
           title: t('settings.security.generateSuccess'),
           description: t('settings.security.generateSuccessDesc'),
@@ -156,7 +147,8 @@ export function SecurityTab() {
       } else {
         toast({
           title: t('settings.security.generateFailed'),
-          description: data.message || t('settings.security.generateFailedDesc'),
+          description:
+            data.message || t('settings.security.generateFailedDesc'),
           variant: 'destructive',
         })
       }
@@ -198,7 +190,7 @@ export function SecurityTab() {
       setGeneratedToken('')
       setTokenCopied(false)
     }, 300)
-    
+
     // 跳转到登录页
     setTimeout(() => {
       navigate({ to: '/auth' })
@@ -216,7 +208,11 @@ export function SecurityTab() {
     <div className="space-y-4 sm:space-y-6">
       {/* 登出按钮 */}
       <div className="flex justify-end">
-        <Button variant="destructive" onClick={() => void logout()} className="gap-2">
+        <Button
+          variant="destructive"
+          onClick={() => void logout()}
+          className="gap-2"
+        >
           <LogOut className="h-4 w-4" />
           {t('header.logoutLabel')}
         </Button>
@@ -226,7 +222,7 @@ export function SecurityTab() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-yellow-500" />
+              <AlertTriangle className={cn('h-5 w-5', !workbench && 'text-yellow-500')} />
               {t('settings.security.dialogTitle')}
             </DialogTitle>
             <DialogDescription>
@@ -236,21 +232,23 @@ export function SecurityTab() {
 
           <div className="space-y-4">
             {/* Token 显示区域 */}
-            <div className="rounded-lg border-2 border-primary/20 bg-primary/5 p-4">
+            <WorkbenchInset className="p-4" legacyClassName="rounded-lg border-2 border-primary/20 bg-primary/5">
               <Label className="text-xs text-muted-foreground mb-2 block">
                 {t('settings.security.dialogTokenLabel')}
               </Label>
-              <div className="font-mono text-sm break-all select-all bg-background p-3 rounded border">
+              <WorkbenchInset className="font-mono text-sm break-all select-all p-3" legacyClassName="bg-background rounded border">
                 {generatedToken}
-              </div>
-            </div>
+              </WorkbenchInset>
+            </WorkbenchInset>
 
             {/* 警告提示 */}
-            <div className="rounded-lg border border-yellow-200 dark:border-yellow-900 bg-yellow-50 dark:bg-yellow-950/30 p-3">
+            <WorkbenchInset className="p-3" legacyClassName="rounded-lg border border-yellow-200 dark:border-yellow-900 bg-yellow-50 dark:bg-yellow-950/30" tone="warning">
               <div className="flex gap-2">
-                <AlertTriangle className="h-4 w-4 text-yellow-600 dark:text-yellow-500 flex-shrink-0 mt-0.5" />
-                <div className="text-sm text-yellow-800 dark:text-yellow-300 space-y-1">
-                  <p className="font-semibold">{t('settings.security.important')}</p>
+                <AlertTriangle className={cn('h-4 w-4 flex-shrink-0 mt-0.5', !workbench && 'text-yellow-600 dark:text-yellow-500')} />
+                <div className={cn('text-sm space-y-1', !workbench && 'text-yellow-800 dark:text-yellow-300')}>
+                  <p className="font-semibold">
+                    {t('settings.security.important')}
+                  </p>
                   <ul className="list-disc list-inside space-y-0.5 text-xs">
                     <li>{t('settings.security.tip1')}</li>
                     <li>{t('settings.security.tip2')}</li>
@@ -259,7 +257,7 @@ export function SecurityTab() {
                   </ul>
                 </div>
               </div>
-            </div>
+            </WorkbenchInset>
           </div>
 
           <DialogFooter className="gap-2 sm:gap-0">
@@ -290,7 +288,9 @@ export function SecurityTab() {
       {/* Token 管理：随机生成与自定义更新共用一个区域 */}
       <Card className="p-4 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-3 sm:mb-4">
-          <h3 className="text-base sm:text-lg font-semibold">{t('settings.security.tokenManagement')}</h3>
+          <h3 className="text-base sm:text-lg font-semibold">
+            {t('settings.security.tokenManagement')}
+          </h3>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button
@@ -298,20 +298,30 @@ export function SecurityTab() {
                 disabled={isRegenerating || isUpdating}
                 className="gap-2 w-full sm:w-auto"
               >
-                <RefreshCw className={cn('h-4 w-4', isRegenerating && 'animate-spin')} />
-                <span className="hidden sm:inline">{t('settings.security.regenerate')}</span>
-                <span className="sm:hidden">{t('settings.security.regenerateShort')}</span>
+                <RefreshCw
+                  className={cn('h-4 w-4', isRegenerating && 'animate-spin')}
+                />
+                <span className="hidden sm:inline">
+                  {t('settings.security.regenerate')}
+                </span>
+                <span className="sm:hidden">
+                  {t('settings.security.regenerateShort')}
+                </span>
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>{t('settings.security.confirmRegenerate')}</AlertDialogTitle>
+                <AlertDialogTitle>
+                  {t('settings.security.confirmRegenerate')}
+                </AlertDialogTitle>
                 <AlertDialogDescription>
                   {t('settings.security.confirmRegenerateFullDesc')}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>{t('settings.security.cancel')}</AlertDialogCancel>
+                <AlertDialogCancel>
+                  {t('settings.security.cancel')}
+                </AlertDialogCancel>
                 <AlertDialogAction onClick={executeRegenerateToken}>
                   {t('settings.security.confirmGenerate')}
                 </AlertDialogAction>
@@ -322,7 +332,9 @@ export function SecurityTab() {
         {/* 更新 Token */}
         <div className="space-y-3 sm:space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="new-token" className="text-sm">{t('settings.security.newTokenLabel')}</Label>
+            <Label htmlFor="new-token" className="text-sm">
+              {t('settings.security.newTokenLabel')}
+            </Label>
             <div className="relative">
               <Input
                 id="new-token"
@@ -335,7 +347,11 @@ export function SecurityTab() {
               <button
                 onClick={() => setShowNewToken(!showNewToken)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 hover:bg-accent rounded"
-                title={showNewToken ? t('settings.security.hide') : t('settings.security.show')}
+                title={
+                  showNewToken
+                    ? t('settings.security.hide')
+                    : t('settings.security.show')
+                }
               >
                 {showNewToken ? (
                   <EyeOff className="h-4 w-4 text-muted-foreground" />
@@ -344,22 +360,31 @@ export function SecurityTab() {
                 )}
               </button>
             </div>
-            
+
             {/* Token 验证规则显示 */}
             {newToken && (
-              <div className="mt-3 space-y-2 p-3 rounded-lg bg-muted/50">
-                <p className="text-sm font-medium text-foreground">{t('settings.security.tokenReqTitle')}</p>
+              <WorkbenchInset className="mt-3 space-y-2 p-3" legacyClassName="rounded-lg bg-muted/50">
+                <p className="text-sm font-medium text-foreground">
+                  {t('settings.security.tokenReqTitle')}
+                </p>
                 <div className="space-y-1.5">
                   {tokenValidation.rules.map((rule) => (
-                    <div key={rule.id} className="flex items-center gap-2 text-sm">
+                    <div
+                      key={rule.id}
+                      className="flex items-center gap-2 text-sm"
+                    >
                       {rule.passed ? (
                         <CheckCircle2 className="h-4 w-4 text-green-500 flex-shrink-0" />
                       ) : (
                         <XCircle className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                       )}
-                      <span className={cn(
-                        rule.passed ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'
-                      )}>
+                      <span
+                        className={cn(
+                          rule.passed
+                            ? 'text-green-600 dark:text-green-400'
+                            : 'text-muted-foreground',
+                        )}
+                      >
                         {rule.label}
                       </span>
                     </div>
@@ -369,27 +394,38 @@ export function SecurityTab() {
                   <div className="mt-2 pt-2 border-t border-border">
                     <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
                       <Check className="h-4 w-4" />
-                      <span className="font-medium">{t('settings.security.tokenValid')}</span>
+                      <span className="font-medium">
+                        {t('settings.security.tokenValid')}
+                      </span>
                     </div>
                   </div>
                 )}
-              </div>
+              </WorkbenchInset>
             )}
           </div>
-          <Button 
-            onClick={handleUpdateToken} 
-            disabled={isUpdating || isRegenerating || !tokenValidation.isValid || !newToken}
+          <Button
+            onClick={handleUpdateToken}
+            disabled={
+              isUpdating ||
+              isRegenerating ||
+              !tokenValidation.isValid ||
+              !newToken
+            }
             className="w-full sm:w-auto"
           >
-            {isUpdating ? t('settings.security.updating') : t('settings.security.updateBtn')}
+            {isUpdating
+              ? t('settings.security.updating')
+              : t('settings.security.updateBtn')}
           </Button>
         </div>
       </Card>
 
       {/* 安全提示 */}
-      <div className="rounded-lg border border-yellow-200 dark:border-yellow-900 bg-yellow-50 dark:bg-yellow-950/30 p-3 sm:p-4">
-        <h4 className="text-sm sm:text-base font-semibold text-yellow-900 dark:text-yellow-200 mb-2">{t('settings.security.securityTip')}</h4>
-        <ul className="text-xs sm:text-sm text-yellow-800 dark:text-yellow-300 space-y-1 list-disc list-inside">
+      <WorkbenchInset className="p-3 sm:p-4" legacyClassName="rounded-lg border border-yellow-200 dark:border-yellow-900 bg-yellow-50 dark:bg-yellow-950/30" tone="warning">
+        <h4 className={cn('text-sm sm:text-base font-semibold mb-2', !workbench && 'text-yellow-900 dark:text-yellow-200')}>
+          {t('settings.security.securityTip')}
+        </h4>
+        <ul className={cn('text-xs sm:text-sm space-y-1 list-disc list-inside', !workbench && 'text-yellow-800 dark:text-yellow-300')}>
           <li>{t('settings.security.securityTip1')}</li>
           <li>{t('settings.security.securityTip2')}</li>
           <li>{t('settings.security.securityTip3')}</li>
@@ -397,7 +433,7 @@ export function SecurityTab() {
           <li>{t('settings.security.securityTip5')}</li>
           <li>{t('settings.security.securityTip6')}</li>
         </ul>
-      </div>
+      </WorkbenchInset>
     </div>
   )
 }

@@ -19,6 +19,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     data-dashboard-select-trigger="true"
+    data-control-size={controlSize}
     className={cn(
       'border-input ring-offset-background data-[placeholder]:text-muted-foreground focus:ring-ring flex w-full cursor-pointer items-center justify-between rounded-md border bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-sm focus:ring-1 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1',
       controlSizeClassNames[controlSize],

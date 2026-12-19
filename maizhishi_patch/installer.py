@@ -9,6 +9,7 @@ import tempfile
 
 from .locking import exclusive_file_lock
 
+DASHBOARD_VERSION = '1.10.3'
 
 class PatchError(RuntimeError):
     pass
@@ -106,8 +107,8 @@ class PatchInstaller:
     def _manifest(self):
         raw = (self.payload / 'patch-manifest.json').read_bytes()
         manifest = json.loads(raw)
-        if manifest['dashboard_version'] != '1.9.12':
-            raise PatchError('Only the verified Dashboard 1.9.12 build is supported')
+        if manifest['dashboard_version'] != DASHBOARD_VERSION:
+            raise PatchError(f'Only the verified Dashboard {DASHBOARD_VERSION} build is supported')
         for key in ['baseline', 'files']:
             values = manifest[key]
             if not isinstance(values, dict) or 'index.html' not in values:
@@ -126,7 +127,14 @@ class PatchInstaller:
         if not self.state_path.exists():
             return None
         state = json.loads(self.state_path.read_text(encoding='utf-8'))
-        if state['target'] != str(self.static):
+        phase = state.get('phase') if isinstance(state, dict) else None
+        if phase not in ('installing', 'active', 'restoring', 'restored'):
+            raise PatchError('Unknown transaction phase')
+        if state.get('target') != str(self.static):
+            # A host upgrade can move site-packages. A completed restore has no
+            # live files to recover. Never follow paths from a foreign receipt.
+            if phase == 'restored' and isinstance(state.get('target'), str) and state['target']:
+                return None
             raise PatchError('Patch receipt belongs to another static directory')
         return state
 

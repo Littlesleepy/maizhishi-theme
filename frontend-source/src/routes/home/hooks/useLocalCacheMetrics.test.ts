@@ -231,6 +231,31 @@ describe('useLocalCacheMetrics', () => {
     expect(errorSpy).toHaveBeenCalledTimes(1)
   })
 
+  it('数据库统计缺失时保持不可用，后续完整响应可以恢复', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const stats = createLocalCacheStats({ directories: [] })
+    // The API client declares the response type, but the server may omit fields at runtime.
+    const incompleteResponse = { directories: stats.directories } as LocalCacheStats
+    getLocalCacheStatsMock
+      .mockResolvedValueOnce(incompleteResponse)
+      .mockResolvedValueOnce(stats)
+    const useLocalCacheMetrics = await loadUseLocalCacheMetrics()
+    const { result } = renderHook(() => useLocalCacheMetrics())
+
+    await act(async () => {
+      await result.current.fetchLocalCacheStats()
+    })
+    expect(result.current.localCacheStats).toBeNull()
+    expect(result.current.isLocalCacheStatsLoading).toBe(false)
+
+    await act(async () => {
+      await result.current.fetchLocalCacheStats()
+    })
+    expect(getLocalCacheStatsMock).toHaveBeenCalledTimes(2)
+    expect(result.current.localCacheStats).toEqual(stats)
+    errorSpy.mockRestore()
+  })
+
   it('卸载后完成的请求不会写入缓存', async () => {
     const deferred = createDeferred<LocalCacheStats>()
     getLocalCacheStatsMock.mockReturnValueOnce(deferred.promise)

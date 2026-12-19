@@ -63,8 +63,9 @@ class PackageTests(unittest.TestCase):
             with zipfile.ZipFile(first) as archive:
                 names = archive.namelist()
                 manifest = json.loads(archive.read('_manifest.json'))
-                self.assertEqual(manifest['host_application'], {'min_version': '1.3.18', 'max_version': '1.3.18'})
-                self.assertEqual(manifest['sdk'], {'min_version': '2.19.0', 'max_version': '2.19.0'})
+                self.assertEqual(manifest['host_application'], {'min_version': '1.4.3', 'max_version': '1.4.3'})
+                self.assertEqual(manifest['sdk'], {'min_version': '2.22.1', 'max_version': '2.22.1'})
+                self.assertIn({'type': 'python_package', 'name': 'maibot-dashboard', 'version_spec': '==1.10.3'}, manifest['dependencies'])
                 self.assertIn('frontend-source/package.json', names)
                 self.assertNotIn('frontend-source/.env.local', names)
                 self.assertNotIn('frontend-source/private.pem', names)

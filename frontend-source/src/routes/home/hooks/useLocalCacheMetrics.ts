@@ -48,6 +48,22 @@ export function useLocalCacheMetrics() {
     setIsLocalCacheStatsLoading(true)
     try {
       const stats = await getLocalCacheStats()
+      if (
+        !Array.isArray(stats?.directories) ||
+        !stats.database ||
+        !Number.isFinite(stats.database.total_size) ||
+        !Array.isArray(stats.database.files) ||
+        !Array.isArray(stats.database.tables) ||
+        !stats.directories.every(
+          (entry) =>
+            typeof entry?.key === 'string' &&
+            Number.isFinite(entry.total_size) &&
+            Number.isFinite(entry.file_count) &&
+            Number.isFinite(entry.db_records)
+        )
+      ) {
+        throw new Error('存储统计响应缺少首页所需的数据')
+      }
       if (isMountedRef.current) {
         localCacheStatsCache = { timestamp: Date.now(), data: stats }
         setLocalCacheStats(stats)

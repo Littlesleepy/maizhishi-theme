@@ -1,0 +1,112 @@
+/* BoardFrame groups modules; only BoardModule owns a decorative frame.
+   BoardScreen retains layout/padding while sharing the module's surface. */
+:root[data-maizhishi='true'] {
+  --board-ink: var(--orchis-field-ink);
+  --board-dim: var(--orchis-component-muted);
+  --board-accent: var(--orchis-field-focus);
+  --board-rule: 1px solid var(--orchis-workspace-divider);
+  --board-number-font: var(--orchis-font-number);
+  --board-chart-1: var(--orchis-component-accent);
+  --board-chart-2: var(--orchis-component-accent-edge);
+  --board-chart-ink: var(--orchis-component-muted);
+  --board-chart-grid: var(--orchis-workspace-divider);
+  --board-chart-axis: var(--orchis-workspace-divider);
+
+  [data-board-frame] {
+    background: none;
+    border: 0;
+    border-image: none;
+    box-shadow: none;
+  }
+  [data-board-module] {
+    container: orchis-module / inline-size;
+    border: 1px solid transparent;
+    border-image: var(--orchis-workspace-frame);
+    border-radius: 0;
+    background: linear-gradient(130deg, color-mix(in srgb, var(--orchis-workspace-head) 48%, transparent), transparent 65%), var(--orchis-workspace-surface);
+    box-shadow: none;
+  }
+  [data-board-module] > [data-board-module-head] {
+    min-height: 2rem;
+    gap: 0.625rem;
+    padding-bottom: 0.5rem;
+    border-bottom: var(--board-rule);
+    background: none;
+  }
+  [data-board-module] [data-board-module-title] { font-size: 1rem; font-weight: 500; }
+  [data-board-screen] {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  [data-board-number] { font-weight: 400; font-variant-numeric: tabular-nums; }
+  [data-board-rule-line] { border-color: var(--orchis-workspace-divider); }
+  [data-board-rule-code] { color: var(--orchis-workspace-title); font-family: var(--orchis-font-title); }
+  [data-stats-kpis] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+  [data-stats-kpi] {
+    padding: 0.75rem;
+    border: 1px solid transparent;
+    border-image: url('/themes/orchis/native/assets/hd/panel-frame.png') 41 / 7px stretch;
+    background: color-mix(in srgb, var(--orchis-workspace-head) 28%, transparent);
+  }
+  [data-stats-kpi] [data-stats-kv] {
+    font-family: var(--orchis-font-ui);
+    flex-wrap: wrap;
+    column-gap: 0.375rem;
+    row-gap: 0.125rem;
+  }
+  [data-stats-kpi] [data-stats-kv] > span:first-child { white-space: nowrap; }
+  [data-stats-kpi] [data-stats-kv] > span:last-child { margin-inline-start: auto; }
+  [data-stats-kpi] [data-board-number] { font-size: 1.5rem; }
+  [data-stats-kpi] [data-stats-spark] { opacity: 0.8; }
+  [data-section-part='header']:has(+ [data-dashboard-separator]) { border-bottom: 0; }
+  [data-statistics-page='true'] {
+    --stats-series-0: #79b7c5;
+    --stats-series-1: #c6b282;
+    --stats-series-2: #a6a0c2;
+    --stats-series-3: #8ab8a5;
+    --stats-series-4: #c895a1;
+    --stats-series-5: #7b99b5;
+    --stats-series-6: #b6c4be;
+    --stats-series-7: #b99d7f;
+    --stats-series-other: #697c88;
+    --stats-alert: var(--orchis-workspace-error);
+    --stats-good: #8cc9b4;
+    --stats-heat: var(--stats-series-0);
+    --stats-heat-base: var(--orchis-workspace-inset);
+    --stats-swatch-border: var(--orchis-workspace-divider);
+    --stats-scope-ink: var(--orchis-component-muted);
+    .recharts-cartesian-axis-tick-value { fill: var(--orchis-component-muted); }
+    [data-board-rule] { flex-wrap: wrap; }
+    [data-board-rule] > :is([data-board-rule-code], [data-board-label], label) {
+      flex-shrink: 0;
+      max-width: 100%;
+    }
+    [data-board-rule] > label { white-space: nowrap; }
+  }
+}
+
+:root.light[data-maizhishi='true'] [data-statistics-page='true'] {
+  --stats-series-0: #377f8e;
+  --stats-series-1: #a68a4e;
+  --stats-series-2: #85749c;
+  --stats-series-3: #568c77;
+  --stats-series-4: #b17988;
+  --stats-series-5: #627c9b;
+  --stats-series-6: #879c91;
+  --stats-series-7: #9e785e;
+  --stats-series-other: #aab8bb;
+  --stats-good: #377d65;
+}
+
+@container orchis-module (width < 560px) {
+  :root[data-maizhishi='true'] [data-stats-kpis] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container orchis-module (width < 280px) {
+  :root[data-maizhishi='true'] [data-stats-kpis] { grid-template-columns: minmax(0, 1fr); }
+}
+@container board (width < 560px) {
+  :root[data-maizhishi='true'] [data-statistics-page] [data-board-module] { grid-column: 1 / -1; }
+  :root[data-maizhishi='true'] [data-statistics-page] [data-board-rule] > [data-stats-switch] { flex-basis: 100%; }
+}

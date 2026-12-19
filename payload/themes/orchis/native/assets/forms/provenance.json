@@ -1,0 +1,77 @@
+{
+  "origin": "Local Shadowverse HD UI exports",
+  "files": [
+    {
+      "file": "action-frame.png",
+      "source": "01_按钮与标签/Replay/utx_btn_common_h260_v60_frame_replay_duplicate.png",
+      "sha256": "7ea15d3af04b8f64eabf0791cad7dd22e149dd705a58b614ba1894c2f9cca00d",
+      "width": 264,
+      "height": 64,
+      "sprite_border": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "action-normal.png",
+      "source": "01_按钮与标签/Replay/utx_btn_common_h260_v60_normal_base_replay_duplicate.png",
+      "sha256": "b446583171d9ca15e1ddd2923ffd4f0cda66b4f3910b48c36f331f05544ef54d",
+      "width": 264,
+      "height": 64,
+      "sprite_border": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "action-light.png",
+      "source": "08_特效与遮罩/Replay/utx_btn_common_h260_v60_light_base_replay_duplicate.png",
+      "sha256": "c16a42604944e4be3ae599600c669d784bb3ac6cd19524003062fed127c1a18d",
+      "width": 264,
+      "height": 64,
+      "sprite_border": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "arrow-down.png",
+      "source": "03_功能与职业图标/Common/utx_ic_arrow_down.png",
+      "sha256": "e8ed8d4a0e5c5e262339cb77f1cce04b2ae2ff4e69ee76bfdf77d80abbf71736",
+      "width": 64,
+      "height": 64,
+      "sprite_border": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "arrow-up.png",
+      "source": "03_功能与职业图标/Common/utx_ic_arrow_up.png",
+      "sha256": "e5e478a80effe175b01ae33296471bec65d2ef8b2c719ca801230a54b8520a17",
+      "width": 64,
+      "height": 64,
+      "sprite_border": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "tab-pointer.png",
+      "source": "01_按钮与标签/Common/utx_cmn_horizontal_tab_arrow.png",
+      "sha256": "1e1f99485446491e0e9fcc2441d202ff3542e8bedfb9c832598b86207c8a34e1",
+      "width": 28,
+      "height": 16
+    }
+  ]
+}

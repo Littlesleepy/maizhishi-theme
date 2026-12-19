@@ -89,6 +89,7 @@ const Toast = React.forwardRef<
     <ToastPrimitives.Root
       ref={ref}
       data-dashboard-toast="true"
+      data-toast-variant={variant ?? 'default'}
       className={cn(toastVariants({ variant, position }), className)}
       duration={Infinity}
       open={isOpen}

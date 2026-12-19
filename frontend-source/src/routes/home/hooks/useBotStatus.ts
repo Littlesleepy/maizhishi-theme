@@ -19,8 +19,10 @@ const BOT_STATUS_CACHE_TTL = 30_000
 // 模块级缓存（跨组件实例存活）
 let botStatusCache: { timestamp: number; data: BotStatus } | null = null
 
+let lastRequestFailed = false
+
 function getCachedBotStatus(): BotStatus | null {
-  if (!botStatusCache || Date.now() - botStatusCache.timestamp > BOT_STATUS_CACHE_TTL) {
+  if (lastRequestFailed || !botStatusCache || Date.now() - botStatusCache.timestamp > BOT_STATUS_CACHE_TTL) {
     return null
   }
   return botStatusCache.data
@@ -29,6 +31,8 @@ function getCachedBotStatus(): BotStatus | null {
 export function useBotStatus() {
   const [botStatus, setBotStatus] = useState<BotStatus | null>(botStatusCache?.data ?? null)
   const [isBotStatusLoading, setIsBotStatusLoading] = useState(!botStatusCache)
+  const [botStatusUpdatedAt, setBotStatusUpdatedAt] = useState(botStatusCache?.timestamp ?? null)
+  const [botStatusRequestFailed, setBotStatusRequestFailed] = useState(lastRequestFailed)
   const inFlightRequestRef = useRef<Promise<void> | null>(null)
 
   // 使用 ref 跟踪组件是否已卸载，防止内存泄漏
@@ -45,6 +49,8 @@ export function useBotStatus() {
     const cachedStatus = force ? null : getCachedBotStatus()
     if (cachedStatus) {
       setBotStatus(cachedStatus)
+      setBotStatusUpdatedAt(botStatusCache?.timestamp ?? null)
+      setBotStatusRequestFailed(false)
       setIsBotStatusLoading(false)
       return Promise.resolve()
     }
@@ -58,12 +64,17 @@ export function useBotStatus() {
       try {
         const data = await backendApi.get<BotStatus>('/api/webui/system/status')
         if (!isMountedRef.current) return
+        lastRequestFailed = false
         botStatusCache = { timestamp: Date.now(), data }
         setBotStatus(data)
+        setBotStatusUpdatedAt(botStatusCache.timestamp)
+        setBotStatusRequestFailed(false)
       } catch (error) {
         console.error('获取机器人状态失败:', error)
-        if (isMountedRef.current && !botStatusCache) {
-          setBotStatus(null)
+        if (isMountedRef.current) {
+          lastRequestFailed = true
+          setBotStatusRequestFailed(true)
+          if (!botStatusCache) setBotStatus(null)
         }
       } finally {
         if (isMountedRef.current) {
@@ -141,6 +152,8 @@ export function useBotStatus() {
   return {
     botStatus,
     isBotStatusLoading,
+    botStatusUpdatedAt,
+    botStatusRequestFailed,
     fetchBotStatus,
   }
 }

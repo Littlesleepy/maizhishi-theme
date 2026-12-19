@@ -1,16 +1,16 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { APP_NAME, APP_VERSION } from '@/lib/version'
+import { APP_VERSION } from '@/lib/version'
 
 import { AboutTab } from '../AboutTab'
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key === 'settings.about.aboutApp' ? '关于 MaiBotDashboard' : key }),
 }))
 
 // 更新卡片会请求后端，由自己的测试覆盖。
-vi.mock('../SelfUpdateCard', () => ({ SelfUpdateCard: () => null }))
+vi.mock('@/host/HostUpdateSection', () => ({ HostUpdateSection: () => null }))
 
 afterEach(() => cleanup())
 
@@ -64,7 +64,7 @@ describe('AboutTab', () => {
     render(<AboutTab />)
 
     expect(
-      screen.getByRole('heading', { name: `settings.about.aboutApp ${APP_NAME}` }),
+      screen.getByRole('heading', { name: '关于 MaiBotDashboard' }),
     ).toBeInTheDocument()
     expect(screen.getByText(`settings.about.version ${APP_VERSION}`)).toBeInTheDocument()
     expect(screen.getByText('settings.about.appDesc')).toBeInTheDocument()

@@ -13,8 +13,8 @@ import type { FeatureStatus } from '../types'
 
 export function useFeatureStatus() {
   const [featureStatus, setFeatureStatus] = useState<FeatureStatus>({
-    memoryEnabled: false,
-    visualEnabled: false,
+    memoryEnabled: null,
+    visualEnabled: null,
   })
 
   // 使用 ref 跟踪组件是否已卸载，防止内存泄漏
@@ -26,56 +26,32 @@ export function useFeatureStatus() {
     }
   }, [])
 
+  const latestRequest = useRef(0)
   const fetchFeatureStatus = useCallback(async () => {
-    try {
-      // 用 allSettled：模型配置可独立失败而不影响主配置（保留原 modelConfigResult.success 容错）
-      const [botConfigResult, modelConfigResult] = await Promise.allSettled([
-        getBotConfigCached(),
-        getModelConfigCached(),
-      ])
-
-      if (!isMountedRef.current || botConfigResult.status !== 'fulfilled') return
-
-      const botPayload = botConfigResult.value as { config?: Record<string, unknown> } & Record<
-        string,
-        unknown
-      >
-      const botConfig = (botPayload.config ?? botPayload) as Record<string, unknown>
-      const memorixConfig = (botConfig.a_memorix ?? {}) as Record<string, unknown>
-      const memorixPlugin = (memorixConfig.plugin ?? {}) as Record<string, unknown>
-
-      const modelPayload =
-        modelConfigResult.status === 'fulfilled'
-          ? (modelConfigResult.value as { config?: Record<string, unknown> } & Record<
-              string,
-              unknown
-            >)
-          : {}
-      const modelConfig = (modelPayload.config ?? modelPayload) as Record<string, unknown>
-      const taskConfig = (modelConfig.model_task_config ?? {}) as Record<string, unknown>
-      const vlmTask = (taskConfig.vlm ?? {}) as Record<string, unknown>
-      const vlmModelList = Array.isArray(vlmTask.model_list) ? vlmTask.model_list : []
-      const hasVlmModel = vlmModelList.some(
-        (modelName) => String(modelName ?? '').trim().length > 0
-      )
-
-      setFeatureStatus({
-        memoryEnabled: memorixPlugin.enabled === true,
-        visualEnabled: hasVlmModel,
-      })
-    } catch (error) {
-      console.error('获取功能启用状态失败:', error)
-      if (isMountedRef.current) {
-        setFeatureStatus({
-          memoryEnabled: false,
-          visualEnabled: false,
-        })
-      }
-    }
+    const request = ++latestRequest.current
+    const [bot, model] = await Promise.allSettled([getBotConfigCached(), getModelConfigCached()])
+    if (!isMountedRef.current || request !== latestRequest.current) return
+    const botConfig = configData(bot)
+    const modelConfig = configData(model)
+    const memorix = botConfig?.a_memorix as { plugin?: { enabled?: boolean } } | undefined
+    const tasks = modelConfig?.model_task_config as { vlm?: { model_list?: unknown } } | undefined
+    const models = tasks?.vlm?.model_list
+    setFeatureStatus({
+      memoryEnabled: botConfig ? memorix?.plugin?.enabled === true : null,
+      visualEnabled: modelConfig ? Array.isArray(models) && models.some(name => String(name ?? '').trim().length > 0) : null,
+    })
   }, [])
 
   return {
     featureStatus,
     fetchFeatureStatus,
   }
+}
+
+function configData(result: PromiseSettledResult<unknown>): Record<string, unknown> | null {
+  if (result.status !== 'fulfilled' || !result.value || typeof result.value !== 'object') return null
+  const payload = result.value as Record<string, unknown>
+  if (payload.success === false) return null
+  const config = 'config' in payload ? payload.config : payload
+  return config && typeof config === 'object' && !Array.isArray(config) ? config as Record<string, unknown> : null
 }

@@ -1,0 +1,10 @@
+/* Isolated examples grow with their content; the live observation shell gets
+   its fixed height from the app viewport, which is absent in this sandbox. */
+:root[data-dashboard-style] [data-workbench-preview] [data-orchis-home-shell] {
+  height: auto;
+}
+:root[data-dashboard-style] [data-workbench-preview] [data-orchis-home-shell] [data-observation-home] {
+  flex: 0 1 auto;
+  height: auto;
+  overflow: visible;
+}

@@ -44,16 +44,16 @@ export function FilesPage({ headerActions }: { headerActions?: ReactNode }) {
       {headerActions}
     </div>
   )
-  if (!filesEnabled) return <PageFrame className="p-4 space-y-3">
+  if (!filesEnabled) return <PageFrame data-orchis-files="true" className="p-4 space-y-3">
     {pageHeader}
     <p role={configError ? 'alert' : 'status'}>{configError || t(flags ? 'files.disabled' : 'common.loading')}</p>
     {flags && <Link to="/config/bot" className="underline">{t('files.openSettings')}</Link>}
   </PageFrame>
-  return <PageFrame className="p-4 space-y-4">
+  return <PageFrame data-orchis-files="true" className="p-4 space-y-4">
     {pageHeader}
     <p className="text-sm text-muted-foreground">{t('files.description')}</p>
     {data && <p className="text-sm">{t('files.storage')}: {bytes(data.usage.used_bytes)} / {bytes(data.usage.max_bytes)} · {t('files.reserved')}: {bytes(data.usage.reserved_bytes)} · {t('files.maximum')}: {bytes(data.usage.max_file_bytes)}</p>}
-    <div className="flex flex-wrap gap-2 items-center">
+    <div data-orchis-files-toolbar="true" className="flex flex-wrap gap-2 items-center">
       <select aria-label={t('files.chat')} className="rounded border bg-background p-2 max-w-full" value={chat}
         onChange={e => { setChat(e.target.value); setOffset(0) }}>
         <option value="">{t('files.allChats')}</option>
@@ -75,7 +75,7 @@ export function FilesPage({ headerActions }: { headerActions?: ReactNode }) {
     {!chat && <p className="text-sm text-muted-foreground">{t('files.chooseChat')}</p>}
     {error && <p role="alert" className="text-destructive whitespace-pre-wrap">{error}</p>}
     {notice && <p role="status">{notice}</p>}
-    <div className="space-y-2">{data?.items.map(file => <article key={file.file_ref} className="rounded border p-3 space-y-2">
+    <div className="space-y-2">{data?.items.map(file => <article data-orchis-file-row="true" key={file.file_ref} className="rounded border p-3 space-y-2">
       <div className="font-medium break-all">{file.name} <span className="font-normal text-muted-foreground">{bytes(file.size)}</span></div>
       <p className="text-sm text-muted-foreground">{t(`files.state.${file.state}`, { defaultValue: file.state })} · {t(file.origin === 'remote' ? 'files.remote' : 'files.original')} · {file.chats?.map(c => c.name).join('、')}</p>
       {file.error && <p className="text-sm text-destructive">{file.error}</p>}
@@ -101,7 +101,7 @@ export function FilesPage({ headerActions }: { headerActions?: ReactNode }) {
       <Button disabled={busy || offset === 0} variant="outline" onClick={() => setOffset(Math.max(0, offset - 50))}>{t('files.previous')}</Button>
       <Button disabled={busy || (data?.items.length ?? 0) < 50} variant="outline" onClick={() => setOffset(offset + 50)}>{t('files.next')}</Button>
     </div>
-    {preview && <section className="rounded border p-3 space-y-2">
+    {preview && <section data-orchis-file-preview="true" className="rounded border p-3 space-y-2">
       <h2 className="font-semibold break-all">{preview.file.name}</h2>
       <p className="text-sm">{preview.content.offset}–{preview.content.next_offset} / {preview.content.total_characters}</p>
       <Button variant="outline" disabled={busy} onClick={() => run(() => showText(preview.file))}>{t('files.refresh')}</Button>

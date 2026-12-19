@@ -155,6 +155,10 @@ export type DashboardStyle = 'modern' | 'future-retro' | 'millennium' | 'orchis'
 
 export const DASHBOARD_STYLES: readonly DashboardStyle[] = ['modern', 'future-retro', 'millennium', 'orchis']
 
+export function usesModernLayout(style: DashboardStyle): boolean {
+  return style === 'modern' || style === 'orchis'
+}
+
 export type StyleTokenOverrides = Partial<Record<DashboardStyle, Partial<ThemeTokens>>>
 export type StyleCustomCSS = Partial<Record<DashboardStyle, string>>
 export type StyleBackgroundConfigMap = Partial<Record<DashboardStyle, BackgroundConfigMap>>
@@ -170,6 +174,7 @@ export type FutureRetroStyleConfig = {
 
 export type DashboardStyleConfig = {
   futureRetro: FutureRetroStyleConfig
+  orchisAccentColor?: string
 }
 
 export const DEFAULT_DASHBOARD_STYLE: DashboardStyle = 'millennium'

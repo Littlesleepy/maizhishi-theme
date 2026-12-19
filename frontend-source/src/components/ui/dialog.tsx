@@ -35,6 +35,8 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 interface DialogContentProps extends React.ComponentPropsWithoutRef<
   typeof DialogPrimitive.Content
 > {
+  /** Opt-in presentation; keyboard, dismissal and responsive positioning stay shared. */
+  skin?: 'maizhishi'
   /** 阻止点击外部关闭（用于 Tour 运行时） */
   preventOutsideClose?: boolean
   /** 隐藏默认关闭按钮（当使用自定义关闭按钮时） */
@@ -67,6 +69,7 @@ const DialogContent = React.forwardRef<
       overlayClassName,
       confirmOnEnter = false,
       side = 'center',
+      skin,
       onKeyDownCapture,
       ...props
     },
@@ -76,16 +79,19 @@ const DialogContent = React.forwardRef<
       {!hideOverlay && <DialogOverlay className={overlayClassName} />}
       <DialogPrimitive.Content
         ref={ref}
-        data-dashboard-dialog-content="true"
+        data-dashboard-dialog-content={skin ? undefined : 'true'}
         data-dashboard-dialog-side={side}
         className={cn(
-          'bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed z-50 flex flex-col gap-4 overflow-hidden border p-6 shadow-lg outline-none duration-200',
+          'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed z-50 flex flex-col overflow-hidden outline-none duration-200',
+          skin ? 'mzs-dialog' : 'bg-background gap-4 border p-6 shadow-lg',
           side === 'right'
             ? 'top-20 right-4 max-h-[min(75dvh,48rem)] w-[min(calc(100vw-2rem),var(--dialog-width,32rem))] rounded-none pb-[max(1.5rem,env(safe-area-inset-bottom))] [animation-fill-mode:both] data-[state=open]:animate-slide-in-from-right data-[state=closed]:animate-slide-out-to-right motion-reduce:animate-none'
-            : 'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] top-[50%] left-[50%] max-h-[calc(100vh-2rem)] w-[min(calc(100vw-2rem),var(--dialog-width,32rem))] translate-x-[-50%] translate-y-[-50%] sm:rounded-lg',
+            : 'data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] top-[50%] left-[50%] max-h-[calc(100vh-2rem)] w-[min(calc(100vw-2rem),var(--dialog-width,32rem))] translate-x-[-50%] translate-y-[-50%]',
+          !skin && side === 'center' && 'sm:rounded-lg',
           // 手机上改为从底部升起的弹层：贴底、顶部大圆角、留出底部安全区
           side === 'center' &&
             'max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-h-[92dvh] max-sm:w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-[28px] max-sm:border-x-0 max-sm:border-b-0 max-sm:pb-[calc(env(safe-area-inset-bottom)+1.5rem)] max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:slide-in-from-left-0 max-sm:data-[state=closed]:slide-out-to-left-0 max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=closed]:zoom-out-100',
+          skin && side === 'center' && 'max-sm:rounded-t-[10px]',
           className
         )}
         onPointerDownOutside={preventOutsideClose ? (e) => e.preventDefault() : undefined}
@@ -124,7 +130,7 @@ const DialogContent = React.forwardRef<
         )}
         {children}
         {!hideCloseButton && (
-          <DialogPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:pointer-events-none">
+          <DialogPrimitive.Close data-dashboard-dialog-close={skin ? undefined : ''} className={skin ? 'mzs-dialog-close' : 'ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-none disabled:pointer-events-none'}>
             <X className="h-4 w-4" />
             <span className="sr-only">关闭</span>
           </DialogPrimitive.Close>
@@ -168,12 +174,13 @@ const DialogBody = React.forwardRef<HTMLDivElement, DialogBodyProps>(
 DialogBody.displayName = 'DialogBody'
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn('flex flex-col space-y-1.5 text-center sm:text-left', className)} {...props} />
+  <div data-dashboard-dialog-header="" className={cn('flex flex-col space-y-1.5 text-center sm:text-left', className)} {...props} />
 )
 DialogHeader.displayName = 'DialogHeader'
 
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
+    data-dashboard-dialog-footer=""
     className={cn('flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2', className)}
     {...props}
   />
@@ -186,6 +193,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
+    data-dashboard-dialog-title="true"
     className={cn('text-lg leading-none font-semibold tracking-tight', className)}
     {...props}
   />

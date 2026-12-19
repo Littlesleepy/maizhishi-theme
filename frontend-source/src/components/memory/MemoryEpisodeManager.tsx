@@ -756,7 +756,7 @@ export function MemoryEpisodeManager({
       </Card>
 
       <AlertDialog open={discardDialogOpen} onOpenChange={setDiscardDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent data-orchis-workspace-dialog="resource">
           <AlertDialogHeader>
             <AlertDialogTitle>确认丢弃历史 Episode 任务</AlertDialogTitle>
             <AlertDialogDescription>

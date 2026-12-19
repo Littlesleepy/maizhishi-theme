@@ -416,7 +416,7 @@ export function ImagesTab({ toolbarTarget }: ImagesTabProps) {
       </Card>
 
       <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
-        <DialogContent style={{ '--dialog-width': '48rem' } as CSSProperties}>
+        <DialogContent data-orchis-workspace-dialog="resource" style={{ '--dialog-width': '48rem' } as CSSProperties}>
           <DialogBody>
             <div className="space-y-4 break-words">
               {detailLoading ? (
@@ -657,7 +657,7 @@ export function ImagesTab({ toolbarTarget }: ImagesTabProps) {
       </Dialog>
 
       <Dialog open={maintenanceOpen} onOpenChange={setMaintenanceOpen}>
-        <DialogContent className="max-h-[85vh] [--dialog-width:64rem]">
+        <DialogContent data-orchis-workspace-dialog="resource" className="max-h-[85vh] [--dialog-width:64rem]">
           <DialogHeader>
             <DialogTitle>图片记忆高级维护</DialogTitle>
             <DialogDescription className="sr-only">历史图片回填、失败任务与索引诊断。</DialogDescription>

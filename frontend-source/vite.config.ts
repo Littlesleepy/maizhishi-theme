@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, searchForWorkspaceRoot, type Plugin } from 'vite'
+import { realpathSync } from 'node:fs'
 import path from 'path'
 
 import { dashboardVersionDefine } from './app-version'
@@ -34,6 +35,10 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
     port: 7999,
+    strictPort: true,
+    fs: {
+      allow: [searchForWorkspaceRoot(process.cwd()), realpathSync(new URL('./node_modules/katex/dist/fonts', import.meta.url))],
+    },
     watch: {
       // 依赖目录的本地备份不应进入 Vite 文件监听，否则会占用大量句柄并导致服务无响应。
       ignored: ['**/node_modules.mixed-backup-*/**', ...VITEST_TEMP_WATCH_IGNORED],
@@ -41,16 +46,12 @@ export default defineConfig({
     allowedHosts: ['sengokucolad.tail1e46b9.ts.net'],
     proxy: {
       '/api': {
-        target: process.env.MAIBOT_DEV_BACKEND_ORIGIN || 'http://127.0.0.1:8001',  // WebUI 后端服务器；本地预览可显式选择示例服务
-        changeOrigin: true,
+        target: 'http://127.0.0.1:8001',  // WebUI 后端服务器
+        changeOrigin: false, // 保留公网转发入口的 Host，供宿主校验浏览器同源。
         ws: true,
         // 确保 Cookie 正确转发
         cookieDomainRewrite: '',  // 移除域名限制
         cookiePathRewrite: '/',   // 确保路径一致
-      },
-      '/maibot_statistics.html': {
-        target: 'http://127.0.0.1:8001',
-        changeOrigin: true,
       },
     },
   },

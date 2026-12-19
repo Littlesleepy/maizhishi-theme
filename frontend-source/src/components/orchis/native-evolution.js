@@ -5,9 +5,56 @@
   const clamp = value => Math.max(0, Math.min(1, value));
   const bell = (value, center, width) => Math.exp(-Math.pow((value - center) / width, 2));
   const textureNames = ['native-runes','rainbow-halo','flare','twinkle','rays','rainbow-rays','glow'];
+  const rainbowRays = { name: 'rainbow-rays', width: 1.22, height: .94, lifetime: .5, rotation: 1, opacity: .8 };
+  const openingSprites = [
+    { name: 'rays', width: 1.4, height: 1.08, lifetime: .5, rotation: .3, opacity: .8 },
+    { name: 'rainbow-halo', width: 1.15, height: .95, lifetime: .3, rotation: -.8, opacity: .94 },
+    rainbowRays,
+  ];
+  const runeRadius = .373; // Bounding radius of the scaled native rune mesh in world units.
+
+  function rotatedHalfExtent(along, across, maxAngle) {
+    const angle = Math.min(maxAngle, Math.atan2(across, along));
+    return (along * Math.cos(angle) + across * Math.sin(angle)) / 2;
+  }
+
+  function fitObservationEffect(rect, headerBottom) {
+    const { width, height } = rect;
+    const centerX = rect.left + width / 2;
+    const centerY = rect.top + height / 2;
+    const runeExtent = width / .68 * runeRadius;
+    // Reserve the full travel of the dust and the corner glow, including the size of each sprite.
+    const dustRadius = width * .07 / Math.SQRT2;
+    let halfWidth = Math.max(runeExtent, width * .48 * 1.08 + dustRadius, width * .545);
+    let halfHeight = Math.max(runeExtent, height * (.45 * 1.08 + .035) + dustRadius, height * .4 + width * .125);
+    for (const sprite of openingSprites) {
+      const angle = Math.abs(sprite.rotation) * sprite.lifetime;
+      const spriteWidth = width * sprite.width;
+      const spriteHeight = height * sprite.height;
+      halfWidth = Math.max(halfWidth, rotatedHalfExtent(spriteWidth, spriteHeight, angle));
+      halfHeight = Math.max(halfHeight, rotatedHalfExtent(spriteHeight, spriteWidth, angle));
+    }
+    // Keep a small transparent gutter for filtered pixels at the canvas edge.
+    halfWidth += 2;
+    halfHeight += 2;
+    // Size against the whole animation so the scale stays steady as individual effects fade.
+    const edgeInset = 6;
+    const { clientWidth, clientHeight } = document.documentElement;
+    const availableX = Math.min(centerX, clientWidth - centerX) - edgeInset;
+    const availableY = Math.min(centerY - headerBottom, clientHeight - centerY) - edgeInset;
+    return {
+      centerX, centerY,
+      width: 2 * halfWidth,
+      height: 2 * halfHeight,
+      scale: clamp(Math.min(availableX / halfWidth, availableY / halfHeight)),
+    };
+  }
+
   export const createOrchisEvolution = (display, button) => {
     let disposed=false;
     const textures = {};
+    const cardLight = display.parentElement?.querySelector(':scope > canvas[data-orchis-evolution-light]');
+    const cardLightContext = cardLight?.getContext('2d');
     let native = null;
     const textureReady = Promise.all(textureNames.map(name => new Promise(resolve => {
       const image = new Image();
@@ -40,10 +87,12 @@
     };
     function clear() {
       for (const {canvas,context} of layers) context?.clearRect(0,0,canvas.width,canvas.height);
+      if (cardLight) cardLight.hidden = true;
       display.style.removeProperty('--evolution-flash');
       delete display.dataset.evolutionProgress;
       delete display.dataset.evolutionRuneFaces;
       delete display.dataset.evolutionStage;
+      stage.style.removeProperty('visibility');
       busy(false);
     }
     function cancel() {
@@ -117,34 +166,94 @@
       [y,z]=[y*Math.cos(rx)-z*Math.sin(rx),y*Math.sin(rx)+z*Math.cos(rx)];
       return [x*Math.cos(ry)+z*Math.sin(ry),y,-x*Math.sin(ry)+z*Math.cos(ry)];
     }
+
+    function drawCardLight(art, seconds, ratio) {
+      if (!cardLightContext) return;
+      cardLight.hidden = seconds <= 0 || seconds >= rainbowRays.lifetime;
+      if (cardLight.hidden) return;
+      const bounds = cardLight.getBoundingClientRect();
+      const { width, height } = bounds;
+      if (!width || !height) return;
+      const x = art.left + art.width / 2 - bounds.left;
+      const y = art.top + art.height / 2 - bounds.top;
+      const farthestCorner = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+      // The light reaches the farthest corner by the time the illustration changes.
+      const expansion = clamp(seconds / native.commitAt);
+      const radius = farthestCorner * (1.12 - .46 * (1 - expansion) ** 3);
+      const pulse = Math.sin(Math.PI * seconds / rainbowRays.lifetime);
+      const pixelWidth = Math.round(width * ratio);
+      const pixelHeight = Math.round(height * ratio);
+      if (cardLight.width !== pixelWidth || cardLight.height !== pixelHeight) {
+        cardLight.width = pixelWidth;
+        cardLight.height = pixelHeight;
+      }
+      const ctx = cardLightContext;
+      ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      const light = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      light.addColorStop(0, '#e7f6ff66');
+      light.addColorStop(.22, '#9bd5ff57');
+      light.addColorStop(.52, '#b8a3ff45');
+      light.addColorStop(.8, '#849cff36');
+      light.addColorStop(.93, '#9e9bff2a');
+      light.addColorStop(1, '#9e9bff00');
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = light;
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalAlpha = pulse * .4;
+      ctx.translate(x, y);
+      ctx.rotate(seconds * rainbowRays.rotation);
+      ctx.drawImage(textures[rainbowRays.name], -radius, -radius, radius * 2, radius * 2);
+      ctx.restore();
+    }
+
     function draw(progress) {
       if(!native)return;
       const rect=display.getBoundingClientRect(),width=rect.width,height=rect.height;
-      const W=width*1.6,H=height*1.45,cx=W/2,cy=H/2,seconds=progress*native.duration;
+      if (!width || !height) return;
+      const seconds = progress * native.duration;
       const ratio=Math.min(devicePixelRatio||1,2);
-      const headerBottom=document.querySelector('[data-dashboard-header]')?.getBoundingClientRect().bottom||0;
-      stage.style.clipPath=`inset(${Math.max(0,headerBottom)}px 0 0 0)`;
+      const headerBottom = Math.max(0, document.querySelector('[data-dashboard-header]')?.getBoundingClientRect().bottom || 0);
+      const fit = display.dataset.orchisEvolutionFit === 'viewport' ? fitObservationEffect(rect, headerBottom) : null;
+      const scale = fit?.scale ?? 1;
+      const flash = bell(seconds, .17, .065);
+      display.style.setProperty('--evolution-flash', String(flash * .82));
+      drawCardLight(rect, seconds, ratio);
+      stage.style.visibility = scale === 0 ? 'hidden' : '';
+      if (scale === 0) return;
+
+      const W = fit?.width ?? width * 1.6;
+      const H = fit?.height ?? height * 1.45;
+      const cx = W / 2, cy = H / 2;
+      const left = fit ? fit.centerX - cx * scale : rect.left - width * .3;
+      const top = fit ? fit.centerY - cy * scale : rect.top - height * .225;
+      const pixelScale = ratio * scale;
+      stage.style.clipPath=`inset(${headerBottom}px 0 0 0)`;
       for(const {canvas,context} of layers){
-        canvas.style.left=`${rect.left-width*.3}px`;canvas.style.top=`${rect.top-height*.225}px`;
-        canvas.style.width=`${W}px`;canvas.style.height=`${H}px`;
-        const pixelWidth=Math.round(W*ratio),pixelHeight=Math.round(H*ratio);
+        canvas.style.left = `${left}px`;
+        canvas.style.top = `${top}px`;
+        canvas.style.width = `${W * scale}px`;
+        canvas.style.height = `${H * scale}px`;
+        const pixelWidth = Math.round(W * pixelScale), pixelHeight = Math.round(H * pixelScale);
         if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){canvas.width=pixelWidth;canvas.height=pixelHeight;}
-        context.setTransform(ratio,0,0,ratio,0,0);context.clearRect(0,0,W,H);
+        context.setTransform(pixelScale, 0, 0, pixelScale, 0, 0);
+        context.clearRect(0, 0, W, H);
       }
       const back=layers[0].context,front=layers[1].context;
       const sprite=(context,name,x,y,w,h,opacity,angle=0)=>{
         context.save();context.globalAlpha=clamp(opacity);context.translate(x,y);context.rotate(angle);
         context.drawImage(textures[name],-w/2,-h/2,w,h);context.restore();
       };
-      // Native halo life=.3s, crossing rings=1s, final dust/fog extends to1.2s.
-      const halo=seconds<.3?Math.sin(Math.PI*seconds/.3):0;
-      const flash=bell(seconds,.17,.065),rays=seconds<.5?Math.sin(Math.PI*seconds/.5):0;
-      sprite(back,'rays',cx,cy,width*1.4,height*1.08,rays*.8,seconds*.3);
-      sprite(back,'rainbow-halo',cx,cy,width*1.15,height*.95,halo*.94,-seconds*.8);
-      sprite(back,'rainbow-rays',cx,cy,width*1.22,height*.94,rays*.8,seconds);
+      for (const effect of openingSprites) {
+        if (seconds >= effect.lifetime) continue;
+        if (effect === rainbowRays && cardLightContext) continue;
+        const opacity = Math.sin(Math.PI * seconds / effect.lifetime) * effect.opacity;
+        sprite(back, effect.name, cx, cy, width * effect.width, height * effect.height, opacity, seconds * effect.rotation);
+      }
       const center=rect.left+width/2;
       const safeHalf=Math.max(1,Math.min(center,document.documentElement.clientWidth-center)-6);
-      const worldScale=Math.min(width/.68,safeHalf/.373);
+      const worldScale = fit ? width / .68 : Math.min(width / .68, safeHalf / runeRadius);
       const mesh=native.mesh,pieces=[];
       for(const instance of native.instances){
         const life=seconds/instance.lifetime;if(life>=1)continue;
@@ -177,7 +286,6 @@
         sprite(front,index%7===0?'flare':'twinkle',x,y,size,size,opacity,age*.4);
       }
       for(const [x,y] of [[-.42,-.4],[.42,-.4],[-.42,.4],[.42,.4]])sprite(front,'glow',cx+width*x,cy+height*y,width*.25,width*.25,flash*.65);
-      display.style.setProperty('--evolution-flash',String(flash*.82));
       display.dataset.evolutionProgress=progress.toFixed(3);
       display.dataset.evolutionRuneFaces=String(pieces.length);
       display.dataset.evolutionStage=seconds<.08?'gather':seconds<.3?'flash':seconds<1?'orbit':'settle';

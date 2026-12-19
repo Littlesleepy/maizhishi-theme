@@ -180,6 +180,23 @@ describe('useBotStatus', () => {
     expect(backendGetMock).toHaveBeenCalledTimes(1)
   })
 
+  it('刷新失败后跨布局保留未知状态和上次成功时间，重试成功后清除失败标记', async () => {
+    const useStatus = await loadUseBotStatus()
+    backendGetMock.mockResolvedValueOnce(createBotStatus()).mockRejectedValueOnce(new Error('offline'))
+    const first = renderHook(useStatus)
+    await act(async () => { await first.result.current.fetchBotStatus() })
+    const previousTime = first.result.current.botStatusUpdatedAt
+    await act(async () => { await first.result.current.fetchBotStatus(true) })
+    first.unmount()
+    const second = renderHook(useStatus)
+    expect(second.result.current.botStatusRequestFailed).toBe(true)
+    expect(second.result.current.botStatusUpdatedAt).toBe(previousTime)
+    backendGetMock.mockResolvedValueOnce(createBotStatus({ running: false }))
+    await act(async () => { await second.result.current.fetchBotStatus() })
+    expect(second.result.current.botStatusRequestFailed).toBe(false)
+    expect(second.result.current.botStatus?.running).toBe(false)
+  })
+
   it('force 会绕过缓存并刷新为离线状态', async () => {
     const online = createBotStatus({ running: true })
     const offline = createBotStatus({ running: false, uptime: 0 })

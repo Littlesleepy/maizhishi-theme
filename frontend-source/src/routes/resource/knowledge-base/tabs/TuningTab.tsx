@@ -656,7 +656,7 @@ export function TuningTab({ tuning }: TuningTabProps) {
                     <MoreHorizontal className="h-4 w-4" />
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+                <DialogContent data-orchis-workspace-dialog="resource" className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
                   <DialogHeader>
                     <DialogTitle>{t('memory.tuning.form.parameters')}</DialogTitle>
                     <DialogDescription>{t('memory.tuning.form.parametersDescription')}</DialogDescription>

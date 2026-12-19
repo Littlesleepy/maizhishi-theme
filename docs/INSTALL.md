@@ -4,7 +4,7 @@
 
 确认 [兼容范围](COMPATIBILITY.md)。宿主运行用户须能写入实际 Dashboard 的 `dist` 目录及其上一级包目录。由实例维护者为该用户配置所需目录权限。
 
-此候选包尚未上架市场。使用项目提供的完整 ZIP，或按 [构建说明](BUILDING.md) 从完整项目打包。ZIP 内须包含 `payload/`，仅有 Python 文件不能显示主题。
+市场版本尚未同步时，使用项目提供的完整 ZIP，或按 [构建说明](BUILDING.md) 从完整项目打包。ZIP 内须包含 `payload/`，仅有 Python 文件不能显示主题。
 
 ## 安装和选择
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { getOrchisIconTone } from './OrchisGameIcon'
 
 const images: Record<string, string> = {
   home: 'glyph-home',
@@ -18,6 +19,7 @@ const lines: Record<string, string> = {
   tokens: 'M4 17h4v4H4v-4Zm6-6h4v10h-4V11Zm6-8h4v18h-4V3ZM4 14V9m6-1V5',
   cost: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM8 6l4 6 4-6M8 12h8m-8 4h8m-4-4v7',
   uptime: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4v6l4 3',
+  latency: 'M9 2h6m-3 0v3m6 1 2-2M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 4v4l3 2',
   storage: 'M3 7h18v14H3V7Zm-1-4h20v4H2V3Zm7 9h6',
   settings:
     'M9 3h6l1 3 3 1 2 3-2 2v3l2 2-2 3-3-1-2 2H9l-1-3-3-1-2-3 2-2v-3L3 8l2-3 3 1 1-3Z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
@@ -27,15 +29,17 @@ const lines: Record<string, string> = {
   daily: 'M4 5h16v16H4V5Zm3-3v6m10-6v6M4 10h16m-12 4h2m4 0h2m-8 4h2m4 0h2',
 }
 export function OrchisIcon({ name }: { name: string }) {
-  return images[name] ? (
+  const image = images[name]
+  return image ? (
     <img
-      className={`game-icon ${images[name].startsWith('glyph-') ? 'footer-icon' : ''}`}
-      src={`/themes/orchis/native/assets/hd/${images[name]}.png`}
+      className={`game-icon ${image.startsWith('glyph-') ? 'footer-icon' : ''}`}
+      data-orchis-icon-tone={getOrchisIconTone(`hd/${image}.png`)}
+      src={`/themes/orchis/native/assets/hd/${image}.png`}
       alt=""
       aria-hidden="true"
     />
   ) : (
-    <svg className="semantic-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="semantic-icon" data-orchis-icon-tone="line" viewBox="0 0 24 24" aria-hidden="true">
       <path d={lines[name] || lines.settings} />
     </svg>
   )
@@ -98,7 +102,9 @@ export function NativePeriods({
           key={value}
           className={hours === value ? 'active' : ''}
           aria-pressed={hours === value}
-          onClick={() => onChange(Number(value))}
+          onClick={() => {
+            if (hours !== value) onChange(Number(value))
+          }}
         >
           {text}
         </button>

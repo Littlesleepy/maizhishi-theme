@@ -190,9 +190,9 @@ export function PersonManagementPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col p-4 sm:p-6">
+    <div data-orchis-workspace="person" data-orchis-resource="person" className="h-[calc(100vh-4rem)] flex flex-col p-4 sm:p-6">
       {/* 页面标题 */}
-      <div className="mb-4 sm:mb-6">
+      <div data-orchis-utility-heading="true" className="mb-4 sm:mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
@@ -554,7 +554,7 @@ export function PersonManagementPage() {
         open={!!deleteConfirmPerson}
         onOpenChange={() => setDeleteConfirmPerson(null)}
       >
-        <AlertDialogContent>
+        <AlertDialogContent data-orchis-workspace-dialog="resource">
           <AlertDialogHeader>
             <AlertDialogTitle>确认删除</AlertDialogTitle>
             <AlertDialogDescription>
@@ -576,7 +576,7 @@ export function PersonManagementPage() {
 
       {/* 批量删除确认对话框 */}
       <AlertDialog open={batchDeleteDialogOpen} onOpenChange={setBatchDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent data-orchis-workspace-dialog="resource">
           <AlertDialogHeader>
             <AlertDialogTitle>确认批量删除</AlertDialogTitle>
             <AlertDialogDescription>
@@ -618,7 +618,7 @@ function PersonDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent data-orchis-workspace-dialog="resource" className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>人物详情</DialogTitle>
           <DialogDescription>
@@ -761,7 +761,7 @@ function PersonEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl" confirmOnEnter>
+      <DialogContent data-orchis-workspace-dialog="resource" className="max-w-2xl" confirmOnEnter>
         <DialogHeader>
           <DialogTitle>编辑人物信息</DialogTitle>
           <DialogDescription>

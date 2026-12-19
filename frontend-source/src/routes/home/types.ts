@@ -86,8 +86,8 @@ export interface DashboardData {
 }
 
 export interface FeatureStatus {
-  memoryEnabled: boolean
-  visualEnabled: boolean
+  memoryEnabled: boolean | null
+  visualEnabled: boolean | null
 }
 
 export type QuickShortcutCategory =

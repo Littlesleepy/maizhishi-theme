@@ -1,0 +1,1 @@
+import{j as s,bT as a}from"./index-XQ9-RbaI.js";function i({title:e,icon:r}){return s.jsxs("header",{"data-orchis-workspace-heading":"",children:[s.jsx("span",{"data-orchis-workspace-emblem":"",children:s.jsx(a,{name:r})}),s.jsx("h1",{children:e})]})}export{i as O};

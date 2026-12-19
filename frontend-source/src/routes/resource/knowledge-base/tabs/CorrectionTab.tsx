@@ -915,7 +915,7 @@ export function CorrectionTab({ correction }: CorrectionTabProps) {
       </Card>
 
       <AlertDialog open={executeDialogOpen} onOpenChange={setExecuteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent data-orchis-workspace-dialog="resource">
           <AlertDialogHeader>
             <AlertDialogTitle>确认执行记忆修正</AlertDialogTitle>
             <AlertDialogDescription>
@@ -946,7 +946,7 @@ export function CorrectionTab({ correction }: CorrectionTabProps) {
       </AlertDialog>
 
       <AlertDialog open={rollbackDialogOpen} onOpenChange={setRollbackDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent data-orchis-workspace-dialog="resource">
           <AlertDialogHeader>
             <AlertDialogTitle>确认回滚记忆修正</AlertDialogTitle>
             <AlertDialogDescription>

@@ -17,7 +17,7 @@ interface GlobalLearningSettingsProps {
 
 export function GlobalLearningSettings({ values, sections, onChange }: GlobalLearningSettingsProps) {
   return (
-    <div className="space-y-3">
+    <div data-global-learning-settings="true" className="space-y-3">
       {sections.map((section) => {
         const value = values[section]?.learning_list
         const rules = Array.isArray(value) ? value as LearningRule[] : []
@@ -41,7 +41,7 @@ export function GlobalLearningSettings({ values, sections, onChange }: GlobalLea
             {(['use', 'learn'] as const).map((field) => {
               const id = `${section}-global-${field}`
               return (
-                <div key={field} className="flex items-center justify-between gap-3">
+                <div key={field} data-global-learning-field="true" className="flex items-center justify-between gap-3">
                   <Label htmlFor={id}>{field === 'use' ? '使用' : '学习'}{label}</Label>
                   <Switch
                     id={id}

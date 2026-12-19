@@ -5,11 +5,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LucideIcon } from 'lucide-react'
 
+import { OrchisGameIcon } from '@/components/orchis/OrchisGameIcon'
+import { OrchisEvolutionButton } from '@/components/orchis/OrchisEvolutionButton'
+import { useTheme } from '@/components/use-theme'
 import { useAnimation } from '@/hooks/use-animation'
 import { useMediaQuery } from '@/hooks/use-media-query'
+import { MOBILE_LAYOUT_MEDIA_QUERY } from '@/lib/layout-version'
 import { cn } from '@/lib/utils'
-import { useTheme } from '@/components/use-theme'
-import { OrchisNavIcon } from '@/components/orchis/OrchisNavIcon'
 import { StageStatusLabel } from '@/routes/monitor/StageStatusLabel'
 import { useMaisakaMonitorOverview } from '@/routes/monitor/use-maisaka-monitor'
 import type { StageStatusInfo } from '@/routes/monitor/use-maisaka-monitor'
@@ -32,9 +34,6 @@ const TABS: MobileTabDef[] = [
   { tab: 'manage', to: '/manage', labelKey: 'mobileNav.manage', icon: LayoutGrid },
 ]
 
-// 与 Tailwind 的 lg 断点对齐：桌面端完全不挂载标签栏，也就不会订阅麦麦实时状态。
-const MOBILE_MEDIA_QUERY = '(max-width: 1023.98px)'
-
 // 页面向下滚动超过该距离后标签栏收成胶囊
 const COLLAPSE_SCROLL_TOP = 48
 const SCROLL_DELTA_THRESHOLD = 6
@@ -52,7 +51,7 @@ interface MobileTabBarProps {
 
 /** 移动端底部标签栏，取代侧栏与汉堡菜单；桌面端（lg 及以上）不渲染。 */
 export function MobileTabBar(props: MobileTabBarProps) {
-  const isMobile = useMediaQuery(MOBILE_MEDIA_QUERY)
+  const isMobile = useMediaQuery(MOBILE_LAYOUT_MEDIA_QUERY)
 
   useEffect(() => {
     if (isMobile && !props.hidden) return
@@ -60,7 +59,7 @@ export function MobileTabBar(props: MobileTabBarProps) {
   }, [isMobile, props.hidden])
 
   if (!isMobile || props.hidden) return null
-  return <TabBarDock onSearch={props.onSearch} />
+  return <LiveTabBarDock onSearch={props.onSearch} />
 }
 
 /** 记录底部浮层的实际高度，供页面留白使用 */
@@ -143,47 +142,56 @@ function pickLatestStageStatus(stageStatuses: Map<string, StageStatusInfo>) {
   return latest
 }
 
-function TabBarDock({ onSearch }: Pick<MobileTabBarProps, 'onSearch'>) {
+function LiveTabBarDock({ onSearch }: Pick<MobileTabBarProps, 'onSearch'>) {
+  const navigate = useNavigate()
+  const { sessions, stageStatuses, setSelectedSession } = useMaisakaMonitorOverview()
+  const latest = pickLatestStageStatus(stageStatuses)
+  const live = latest && {
+    status: latest,
+    sessionName: sessions.get(latest.sessionId)?.sessionName ??
+      latest.sessionName ??
+      latest.sessionId.slice(0, 8),
+    onOpen: () => {
+      setSelectedSession(latest.sessionId)
+      void navigate({ to: '/chat', search: { observe: latest.sessionId } })
+    },
+  }
+  return <MobileTabBarView onSearch={onSearch} live={live} />
+}
+
+interface MobileTabBarViewProps extends Pick<MobileTabBarProps, 'onSearch'> {
+  live?: {
+    status: StageStatusInfo
+    sessionName: string
+    onOpen: () => void
+  }
+}
+
+/** The dock renders supplied activity data, independently of the monitor subscription. */
+export function MobileTabBarView({ onSearch, live }: MobileTabBarViewProps) {
   const { t } = useTranslation()
   const { themeConfig } = useTheme()
-  const isOrchisStyle = themeConfig.dashboardStyle === 'orchis'
+  const isOrchis = themeConfig.dashboardStyle === 'orchis'
   const { enableAnimations } = useAnimation()
   const prefersReducedMotion = useReducedMotion()
   const animate = enableAnimations && !prefersReducedMotion
   const dockTransition = animate ? DOCK_SPRING : { duration: 0 }
-  const navigate = useNavigate()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const activeTab = resolveMobileTab(pathname)
   const activeTabIndex = TABS.findIndex(({ tab }) => tab === activeTab)
   const dockRef = useRef<HTMLDivElement>(null)
   const [collapsed, setCollapsed] = useCollapseOnScroll(pathname)
-  const { sessions, stageStatuses, setSelectedSession } = useMaisakaMonitorOverview()
-  const latestStatus = pickLatestStageStatus(stageStatuses)
-  const showLive = latestStatus !== undefined
-  const liveSessionName = latestStatus
-    ? (sessions.get(latestStatus.sessionId)?.sessionName ??
-      latestStatus.sessionName ??
-      latestStatus.sessionId.slice(0, 8))
-    : ''
-
   useDockHeight(dockRef)
 
-  const openLive = () => {
-    if (!latestStatus) return
-    // 直接进入聊天里这个聊天流的观察对话页
-    setSelectedSession(latestStatus.sessionId)
-    void navigate({ to: '/chat', search: { observe: latestStatus.sessionId } })
-  }
-
   // 麦麦实时条：展开时在标签栏上方，收起时移进同一行；只在收起状态变化时测量布局。
-  const liveStrip = latestStatus && (
+  const liveStrip = live && (
     <motion.button
       layoutId="mobile-live-strip"
       layoutDependency={collapsed}
       transition={dockTransition}
       type="button"
       data-mobile-live-strip="true"
-      onClick={openLive}
+      onClick={live.onOpen}
       aria-label={t('mobileNav.live')}
       className={cn(
         'text-foreground flex h-[52px] min-w-0 items-center gap-3 rounded-full pr-1.5 pl-2 text-left',
@@ -204,10 +212,10 @@ function TabBarDock({ onSearch }: Pick<MobileTabBarProps, 'onSearch'>) {
         className="flex min-w-0 flex-1 flex-col"
       >
         <span className="truncate text-sm font-semibold">
-          {liveSessionName} · <StageStatusLabel status={latestStatus} />
+          {live.sessionName} · <StageStatusLabel status={live.status} />
         </span>
-        {!collapsed && latestStatus.detail && (
-          <span className="text-muted-foreground truncate text-xs">{latestStatus.detail}</span>
+        {!collapsed && live.status.detail && (
+          <span className="text-muted-foreground truncate text-xs">{live.status.detail}</span>
         )}
       </motion.span>
       {!collapsed && (
@@ -227,7 +235,7 @@ function TabBarDock({ onSearch }: Pick<MobileTabBarProps, 'onSearch'>) {
           data-collapsed={collapsed ? 'true' : 'false'}
           className="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+14px)] z-40 flex flex-col gap-2.5"
         >
-          {showLive && !collapsed && liveStrip}
+          {!collapsed && liveStrip}
           <nav aria-label={t('mobileNav.label')} className="flex items-center gap-2.5">
             {/* 收起时只留下当前标签，其余标签淡出，容器宽度随之收缩成圆键 */}
             <motion.div
@@ -274,7 +282,6 @@ function TabBarDock({ onSearch }: Pick<MobileTabBarProps, 'onSearch'>) {
                         <Link
                           to={to}
                           data-mobile-tab="true"
-                          data-dashboard-nav-item={isOrchisStyle ? 'true' : undefined}
                           data-active={active ? 'true' : 'false'}
                           aria-current={active ? 'page' : undefined}
                           aria-label={collapsed ? t(labelKey) : undefined}
@@ -285,8 +292,8 @@ function TabBarDock({ onSearch }: Pick<MobileTabBarProps, 'onSearch'>) {
                           )}
                         >
                           <span className="relative flex">
-                            {isOrchisStyle ? (
-                              <OrchisNavIcon path={to} fallback={Icon} />
+                            {isOrchis ? (
+                              <OrchisGameIcon name={to} fallback={Icon} className="size-[22px]" />
                             ) : (
                               <Icon
                                 className="h-[22px] w-[22px]"
@@ -305,7 +312,8 @@ function TabBarDock({ onSearch }: Pick<MobileTabBarProps, 'onSearch'>) {
                 )}
               </AnimatePresence>
             </motion.div>
-            {collapsed && (showLive ? liveStrip : <span className="flex-1" />)}
+            {collapsed && (liveStrip ?? <span className="flex-1" />)}
+            {isOrchis && <OrchisEvolutionButton className="orchis-mobile-evolution" />}
             <button
               type="button"
               data-mobile-tabbar-search="true"
@@ -317,7 +325,11 @@ function TabBarDock({ onSearch }: Pick<MobileTabBarProps, 'onSearch'>) {
                 MOBILE_GLASS_CLASS
               )}
             >
-              <Search className="h-[22px] w-[22px]" strokeWidth={1.7} aria-hidden="true" />
+              {isOrchis ? (
+                <OrchisGameIcon name="search" className="size-[22px]" />
+              ) : (
+                <Search className="h-[22px] w-[22px]" strokeWidth={1.7} aria-hidden="true" />
+              )}
             </button>
           </nav>
         </div>

@@ -12,7 +12,7 @@ const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
 
 /** Uses the same private owner session and restore/release lifecycle as the full chat. */
-export function OrchisQuickChat() {
+export function OrchisQuickChat({ embedded = false }: { embedded?: boolean } = {}) {
   const [userName] = useState(getStoredUserName)
   const [botName, setBotName] = useState('麦麦')
   const [messages, setMessages] = useState<PreviewMessage[]>([])
@@ -33,11 +33,19 @@ export function OrchisQuickChat() {
   useEffect(() => {
     let cancelled = false
     let opened = false
+    const markReady = () => {
+      if (cancelled || opened) return
+      opened = true
+      setConnected(true)
+      setError('')
+    }
     const unsubscribe = chatWsClient.onSessionMessage(SESSION, (data) => {
       if (cancelled) return
       if (data.type === 'session_info') {
+        markReady()
         if (typeof data.bot_name === 'string' && data.bot_name.trim()) setBotName(data.bot_name)
       } else if (data.type === 'history' && Array.isArray(data.messages)) {
+        markReady()
         setMessages(
           data.messages.slice(-12).map((value, index) => {
             const message = record(value)
@@ -61,7 +69,10 @@ export function OrchisQuickChat() {
       }
     })
     const disconnect = chatWsClient.onConnectionChange((value) => {
-      if (!cancelled) setConnected(opened && value)
+      if (!cancelled && !value) {
+        opened = false
+        setConnected(false)
+      }
     })
     void chatWsClient
       .openSession(SESSION, {
@@ -69,13 +80,7 @@ export function OrchisQuickChat() {
         user_id: INTERNAL_CHAT_USER_ID,
         user_name: userName,
       })
-      .then(() => {
-        opened = true
-        if (!cancelled) {
-          setConnected(true)
-          setError('')
-        }
-      })
+      .then(markReady)
       .catch((reason) => {
         if (!cancelled) setError(reason instanceof Error ? reason.message : '聊天连接失败')
       })
@@ -108,17 +113,25 @@ export function OrchisQuickChat() {
   }
 
   return (
-    <section className="card chat-card" data-frame="table" aria-labelledby="orchis-chat-title">
-      <OrchisFrame family="table" />
-      <div className="card-heading">
-        <h2 id="orchis-chat-title">
-          <OrchisIcon name="chat" />
-          即时对话
-        </h2>
-        <Link to="/chat" className="text-button">
-          完整聊天 ↗
-        </Link>
-      </div>
+    <section
+      className={embedded ? 'chat-card' : 'card chat-card'}
+      data-frame={embedded ? undefined : 'table'}
+      aria-labelledby={embedded ? undefined : 'orchis-chat-title'}
+    >
+      {!embedded && (
+        <>
+          <OrchisFrame family="table" />
+          <div className="card-heading">
+            <h2 id="orchis-chat-title">
+              <OrchisIcon name="chat" />
+              即时对话
+            </h2>
+            <Link to="/chat" className="text-button">
+              完整聊天 ↗
+            </Link>
+          </div>
+        </>
+      )}
       <div className="chat-status">
         <i className="status-led" />
         {connected ? `已连接 · ${botName}` : '正在连接…'}

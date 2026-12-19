@@ -1,10 +1,11 @@
-import { Card } from '@/components/ui/card'
+import { WorkbenchInset } from '@/components/orchis/workbench/WorkbenchSettings'
+import { WorkbenchCard as Card } from '@/components/orchis/workbench/Workbench'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/ui/button'
+import { WorkbenchButton as Button } from '@/components/orchis/workbench/WorkbenchControls'
 import { ScrollArea } from '@/components/ui/scroll-area'
 
-import { APP_NAME, APP_VERSION } from '@/lib/version'
+import { APP_VERSION } from '@/lib/version'
 
 import { LibraryItem } from './LibraryItem'
 
@@ -16,7 +17,7 @@ export function AboutTab() {
       {/* GitHub 开源地址 */}
       <Card className="p-4 sm:p-6">
         <div className="flex items-start gap-3 sm:gap-4">
-          <div className="shrink-0 rounded-lg bg-primary/10 p-2 sm:p-3">
+          <WorkbenchInset className="shrink-0 p-2 sm:p-3" legacyClassName="rounded-lg bg-primary/10">
             <svg
               className="h-6 w-6 sm:h-8 sm:w-8 text-primary"
               fill="currentColor"
@@ -29,7 +30,7 @@ export function AboutTab() {
                 clipRule="evenodd"
               />
             </svg>
-          </div>
+          </WorkbenchInset>
           <div className="flex-1 min-w-0">
             <h3 className="text-base sm:text-lg font-semibold text-foreground mb-2">
               {t('settings.about.openSource')}
@@ -77,7 +78,7 @@ export function AboutTab() {
 
       {/* 应用信息 */}
       <Card className="p-4 sm:p-6">
-        <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">{t('settings.about.aboutApp')} {APP_NAME}</h3>
+        <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">{t('settings.about.aboutApp')}</h3>
         <div className="space-y-2 text-xs sm:text-sm text-muted-foreground">
           <p>{t('settings.about.version')} {APP_VERSION}</p>
           <p>{t('settings.about.appDesc')}</p>
@@ -229,12 +230,12 @@ export function AboutTab() {
       <Card className="p-4 sm:p-6">
         <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">{t('settings.about.openSourceLicense')}</h3>
         <div className="space-y-3">
-          <div className="rounded-lg bg-primary/5 border border-primary/20 p-3 sm:p-4">
+          <WorkbenchInset className="p-3 sm:p-4" legacyClassName="rounded-lg bg-primary/5 border border-primary/20">
             <div className="flex items-start gap-2 sm:gap-3">
               <div className="mt-0.5 shrink-0">
-                <div className="rounded-md bg-primary/10 px-2 py-1">
+                <WorkbenchInset className="px-2 py-1" legacyClassName="rounded-md bg-primary/10">
                   <span className="text-xs sm:text-sm font-bold text-primary">GPLv3</span>
-                </div>
+                </WorkbenchInset>
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm sm:text-base font-semibold text-foreground mb-1">
@@ -245,7 +246,7 @@ export function AboutTab() {
                 </p>
               </div>
             </div>
-          </div>
+          </WorkbenchInset>
           <p className="text-xs sm:text-sm text-muted-foreground">
             {t('settings.about.licenseDeps')}
           </p>

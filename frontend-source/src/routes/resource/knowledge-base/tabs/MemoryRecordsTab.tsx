@@ -577,6 +577,7 @@ export function MemoryRecordsTab({ onAction, onCorrectionPlan, searchModeTabs }:
     >
       {/* 搜索栏不套卡片外框，直接贴在结果卡片上方 */}
       <form
+        data-orchis-memory-search=""
         className="flex min-w-0 shrink-0 flex-wrap items-center gap-3"
         onSubmit={(event) => {
           event.preventDefault()
@@ -806,7 +807,7 @@ export function MemoryRecordsTab({ onAction, onCorrectionPlan, searchModeTabs }:
           }
         }}
       >
-        <DialogContent
+        <DialogContent data-orchis-workspace-dialog="resource"
           side="right"
           hideOverlay
           className="[--dialog-width:36rem]"
@@ -1129,7 +1130,7 @@ export function MemoryRecordsTab({ onAction, onCorrectionPlan, searchModeTabs }:
           if (!previewBatchMutation.isPending) setBatchEditorOpen(open)
         }}
       >
-        <DialogContent>
+        <DialogContent data-orchis-workspace-dialog="resource">
           <DialogHeader>
             <DialogTitle>修正所选记忆</DialogTitle>
             <DialogDescription>

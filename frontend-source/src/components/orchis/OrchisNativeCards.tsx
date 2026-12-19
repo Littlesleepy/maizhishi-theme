@@ -7,10 +7,8 @@ import { ZoomableChart } from '@/components/ui/zoomable-chart'
 import type { QuickShortcutDefinition } from '@/routes/home/types'
 import type { HomeCardDefinition } from '@/routes/home/HomeCardManager'
 import { selectChartTimeSeries, formatChartTimeAxis } from '@/routes/home/statistics-chart-utils'
-import { useNews } from '@/routes/home/hooks/useNews'
-import { useNewsReadState } from '@/routes/home/hooks/useNewsReadState'
+import type { useNews } from '@/routes/home/hooks/useNews'
 import type { NewsItem } from '@/lib/news-api'
-import { MarkdownRenderer } from '@/components/markdown-renderer'
 import {
   Dialog,
   DialogContent,
@@ -21,6 +19,7 @@ import {
 } from '@/components/ui/dialog'
 import { OrchisNativeChart, OrchisNativeMetrics, useNativeDashboard } from './OrchisNativeCharts'
 import { OrchisPanel, OrchisFrame, NativePeriods, compactNative } from './OrchisPrimitives'
+import { OrchisGameIcon } from './OrchisGameIcon'
 import { nativeDailyRows } from './native-daily'
 
 export interface NativeHomeBusiness {
@@ -42,6 +41,9 @@ export interface NativeHomeBusiness {
   }
   hitokoto: { hitokoto: string; from?: string | null } | null
   hitokotoLoading: boolean
+  newsState: ReturnType<typeof useNews>
+  isNewsUnread: (item: NewsItem) => boolean
+  openNews: (item: NewsItem) => void
 }
 export const NativeHomeContext = createContext<NativeHomeBusiness | null>(null)
 function useNativeBusiness() {
@@ -60,7 +62,7 @@ function NativeShortcuts({ card }: { card: HomeCardDefinition }) {
   const b = useNativeBusiness()
   const content = (s: QuickShortcutDefinition) => (
     <>
-      <s.icon size={19} />
+      <OrchisGameIcon name={s.id} href={s.href} fallback={s.icon} className="orchis-classic-shortcut-icon" />
       {s.label}
       {s.badge && <small className="shortcut-badge">{s.badge}</small>}
     </>
@@ -149,7 +151,11 @@ function NativeStorage() {
             aria-label="切换存储信息显示方式"
             onClick={() => setMode(mode === 'size' ? 'count' : 'size')}
           >
-            {mode === 'size' ? '已用空间 · 数量 ↔' : `记录 ${s.records} · 表 ${s.tables} · 大小 ↔`}
+            {mode === 'size'
+              ? '已用空间 · 数量 ↔'
+              : s.available
+                ? `记录 ${s.records} · 表 ${s.tables} · 大小 ↔`
+                : '数量 · 大小 ↔'}
           </button>
         </small>
       </div>
@@ -457,94 +463,60 @@ function NativeDaily() {
   )
 }
 function NativeNews() {
-  const { news, isNewsLoading, newsError, fetchNews } = useNews(),
-    { isUnread, markRead } = useNewsReadState(),
-    [selected, setSelected] = useState<NewsItem | null>(null)
-  const open = (item: NewsItem) => {
-    markRead(item)
-    setSelected(item)
-  }
-  const pluginId = selected?.url.startsWith('/plugins?')
-    ? new URLSearchParams(selected.url.split('?')[1]).get('pluginId')
-    : null
+  const {
+    newsState: { news, isNewsLoading, newsError, fetchNews },
+    isNewsUnread,
+    openNews,
+  } = useNativeBusiness()
   return (
-    <>
-      <OrchisPanel
-        family="story"
-        title="资讯"
-        icon="news"
-        className="news-card"
-        actions={
-          <button
-            type="button"
-            className="text-button"
-            disabled={isNewsLoading}
-            onClick={() => void fetchNews(true)}
-          >
-            刷新 ↻
+    <OrchisPanel
+      family="story"
+      title="资讯"
+      icon="news"
+      className="news-card"
+      actions={
+        <button
+          type="button"
+          className="text-button"
+          disabled={isNewsLoading}
+          onClick={() => void fetchNews(true)}
+        >
+          刷新 ↻
+        </button>
+      }
+    >
+      {news?.[0] ? (
+        <button className="news-item" type="button" onClick={() => openNews(news[0])}>
+          <span>MAIBOT</span>
+          <div>
+            <h3>
+              {news[0].pinned ? '置顶 · ' : ''}
+              {news[0].title}
+              {isNewsUnread(news[0]) ? ' · 未读' : ''}
+            </h3>
+            <p>{news[0].summary}</p>
+          </div>
+          <b>↗</b>
+        </button>
+      ) : (
+        <p className="detail-note">{isNewsLoading ? '正在读取资讯…' : newsError || '暂无资讯'}</p>
+      )}
+      <div className="news-list">
+        {news?.slice(1).map((n) => (
+          <button key={n.id} type="button" onClick={() => openNews(n)}>
+            {n.pinned ? '置顶 · ' : ''}
+            {n.title}
+            {isNewsUnread(n) ? ' · 未读' : ''}
+            <span>
+              {new Date(n.published_at).toLocaleDateString('zh-CN', {
+                month: '2-digit',
+                day: '2-digit',
+              })}
+            </span>
           </button>
-        }
-      >
-        {news?.[0] ? (
-          <button className="news-item" type="button" onClick={() => open(news[0])}>
-            <span>MAIBOT</span>
-            <div>
-              <h3>
-                {news[0].pinned ? '置顶 · ' : ''}
-                {news[0].title}
-                {isUnread(news[0]) ? ' · 未读' : ''}
-              </h3>
-              <p>{news[0].summary}</p>
-            </div>
-            <b>↗</b>
-          </button>
-        ) : (
-          <p className="detail-note">{isNewsLoading ? '正在读取资讯…' : newsError || '暂无资讯'}</p>
-        )}
-        <div className="news-list">
-          {news?.slice(1).map((n) => (
-            <button key={n.id} type="button" onClick={() => open(n)}>
-              {n.pinned ? '置顶 · ' : ''}
-              {n.title}
-              {isUnread(n) ? ' · 未读' : ''}
-              <span>
-                {new Date(n.published_at).toLocaleDateString('zh-CN', {
-                  month: '2-digit',
-                  day: '2-digit',
-                })}
-              </span>
-            </button>
-          ))}
-        </div>
-      </OrchisPanel>
-      <Dialog open={selected !== null} onOpenChange={(v) => !v && setSelected(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{selected?.title}</DialogTitle>
-            <DialogDescription>
-              {selected?.source} · {selected?.published_at}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody>
-            {selected && (
-              <>
-                <MarkdownRenderer content={selected.content || selected.summary} />
-                {selected.url &&
-                  (pluginId ? (
-                    <Link to="/plugins" search={{ pluginId }}>
-                      打开插件 ↗
-                    </Link>
-                  ) : (
-                    <a href={selected.url} target="_blank" rel="noopener noreferrer">
-                      打开链接 ↗
-                    </a>
-                  ))}
-              </>
-            )}
-          </DialogBody>
-        </DialogContent>
-      </Dialog>
-    </>
+        ))}
+      </div>
+    </OrchisPanel>
   )
 }
 function NativeQuote({ card }: { card: HomeCardDefinition }) {

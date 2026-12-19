@@ -6,7 +6,7 @@
 
 - 插件根目录 `icon.png`：用户指定 `15169e9a-0557-4461-8929-d22da502fba3.png` 作为插件图标，并要求四角透明；保留米白色底板与角色，仅移除外侧四角黑色区域，再等比缩小为 256×256 PNG。原始与输出文件指纹见 [plugin-icon-source.json](plugin-icon-source.json)。用户指定用途不被扩写为额外第三方许可声明。
 
-- `orchis-day.jpg`、`orchis-original.jpg` 及 native 中的 `orchis-day.jpg` / `orchis-night.jpg`：来自用户提供的奥契丝进化前、进化后官方卡牌原画。原上传文件为 `151761610_p3_master1200.jpg`、`151761610_p4_master1200.jpg`，画面带 Cygames 署名；不据此推定再分发授权。
+- `orchis-day.jpg`、`orchis-night.jpg`：来自用户提供的奥契丝进化前、进化后官方卡牌原画。原上传文件为 `151761610_p3_master1200.jpg`、`151761610_p4_master1200.jpg`，画面带 Cygames 署名；不据此推定再分发授权。
 - `native/assets/orchis-chibi.png`：用户上传的 `9a593fda446f6fb6192ec1d7d0dff961.png`。作者及公开分发许可尚未核实，清单单独标记。
 
 ## 游戏资源
@@ -31,6 +31,8 @@
 ## 字体与依赖
 
 原版前端的字体与 JS 库独立列于 THIRD_PARTY_NOTICES.md、dependency-licenses.json 和 licenses/。字体上游声明分别为 [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono/blob/master/OFL.txt)、[Jersey 20](https://github.com/google/fonts/blob/main/ofl/jersey20/OFL.txt)、[Departure Mono](https://github.com/rektdeckard/departure-mono/blob/main/public/assets/LICENSE)、[Ark Pixel](https://github.com/TakWolf/ark-pixel-font/blob/master/LICENSE-OFL)。补充上游声明不等于已验证继承字体文件的所有具体版本和修改情况。
+
+本版逐项比对了 108 份主题、字体及声明文件与前端源码副本。主题衬线字体的声明位于 `payload/themes/orchis/fonts/OFL.txt`。来源清单仅确认文件对应关系。
 
 ## 公开分发待办
 

@@ -145,7 +145,7 @@ export function NodeDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[85vh] grid grid-rows-[auto_1fr_auto] overflow-hidden">
+      <DialogContent data-orchis-workspace-dialog="resource" className="max-w-4xl max-h-[85vh] grid grid-rows-[auto_1fr_auto] overflow-hidden">
         <DialogHeader>
           <DialogTitle>实体详情</DialogTitle>
         </DialogHeader>
@@ -252,7 +252,7 @@ export function EdgeDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden grid grid-rows-[auto_1fr_auto]">
+      <DialogContent data-orchis-workspace-dialog="resource" className="max-w-4xl max-h-[85vh] overflow-hidden grid grid-rows-[auto_1fr_auto]">
         <DialogHeader>
           <DialogTitle>关系详情</DialogTitle>
         </DialogHeader>
@@ -357,7 +357,7 @@ export function RelationDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[80vh] grid grid-rows-[auto_1fr_auto] overflow-hidden">
+      <DialogContent data-orchis-workspace-dialog="resource" className="max-w-2xl max-h-[80vh] grid grid-rows-[auto_1fr_auto] overflow-hidden">
         <DialogHeader>
           <DialogTitle>关系明细</DialogTitle>
         </DialogHeader>
@@ -415,7 +415,7 @@ export function ParagraphDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[80vh] grid grid-rows-[auto_1fr_auto] overflow-hidden">
+      <DialogContent data-orchis-workspace-dialog="resource" className="max-w-2xl max-h-[80vh] grid grid-rows-[auto_1fr_auto] overflow-hidden">
         <DialogHeader>
           <DialogTitle>段落明细</DialogTitle>
         </DialogHeader>

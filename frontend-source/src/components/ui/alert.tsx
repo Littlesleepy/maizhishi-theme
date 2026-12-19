@@ -29,6 +29,7 @@ function Alert({
       data-slot="alert"
       role="alert"
       data-dashboard-alert="true"
+      data-alert-variant={variant ?? 'default'}
       className={cn(alertVariants({ variant }), className)}
       {...props}
     />

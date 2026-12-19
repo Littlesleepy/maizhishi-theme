@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useHostRuntime } from '@/host/state'
 
 import { ThemeProviderContext } from '@/lib/theme-context'
-import { getBotConfig, updateBotConfigSection } from '@/lib/config-api'
-import { buildFutureRetroTexture } from '@/lib/theme/future-retro'
-import { DEFAULT_DASHBOARD_STYLE, DEFAULT_FUTURE_RETRO_STYLE_CONFIG } from '@/lib/theme/tokens'
+import { getCommonSettings, saveWebUIStyle } from '@/host/api'
+import { applyDashboardAppearance } from '@/lib/theme/appearance'
 import type { DashboardStyle, UserThemeConfig } from '@/lib/theme/tokens'
 import {
   THEME_STORAGE_KEYS,
@@ -12,14 +12,8 @@ import {
   resetThemeToDefault,
   saveThemePartial,
 } from '@/lib/theme/storage'
-import { applyThemePipeline, removeCustomCSS } from '@/lib/theme/pipeline'
+import { removeCustomCSS } from '@/lib/theme/pipeline'
 import {
-  configValueToDashboardStyle,
-  dashboardStyleToConfigValue,
-  type WebUIStyleConfigValue,
-} from '@/lib/theme/style-config'
-import {
-  applyMillenniumFonts,
   loadMillenniumCjkFont,
   loadMillenniumFont,
 } from '@/lib/theme/millennium-font'
@@ -32,6 +26,26 @@ type ThemeProviderProps = {
   storageKey?: string
 }
 
+type WebUIStyleConfigValue = 0 | 1 | 2
+type BuiltInDashboardStyle = Exclude<DashboardStyle, 'orchis'>
+
+// 宿主公共配置的 webui.webui_style 用整数保存界面风格：0 原版、1 未来复古、2 千禧。
+const DASHBOARD_STYLE_CONFIG_VALUES: Record<BuiltInDashboardStyle, WebUIStyleConfigValue> = {
+  modern: 0,
+  'future-retro': 1,
+  millennium: 2,
+}
+
+function dashboardStyleToConfigValue(style: BuiltInDashboardStyle): WebUIStyleConfigValue {
+  return DASHBOARD_STYLE_CONFIG_VALUES[style]
+}
+
+function configValueToDashboardStyle(value: unknown): DashboardStyle {
+  const configValue = Number(value)
+  if (configValue === 2) return 'millennium'
+  return configValue === 1 ? 'future-retro' : 'modern'
+}
+
 function shouldSyncRemoteWebUIStyle(): boolean {
   return !window.location.pathname.startsWith('/auth')
 }
@@ -40,6 +54,9 @@ export function ThemeProvider({
   children,
   defaultTheme = 'system',
 }: ThemeProviderProps) {
+  const { host, authenticated } = useHostRuntime()
+  const settingsAvailable = host && authenticated
+  const styleSaveChainRef = useRef<Promise<unknown>>(Promise.resolve())
   const [themeMode, setThemeMode] = useState<Theme>(() => {
     const saved = localStorage.getItem(THEME_STORAGE_KEYS.MODE) as Theme | null
     return saved || defaultTheme
@@ -52,7 +69,7 @@ export function ThemeProvider({
     void systemThemeTick
     if (themeMode !== 'system') return themeMode
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-  }, [themeMode, systemThemeTick, themeConfig.dashboardStyle])
+  }, [themeMode, systemThemeTick])
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
@@ -66,79 +83,40 @@ export function ThemeProvider({
   }, [themeMode])
 
   useEffect(() => {
-    const root = document.documentElement
-    root.classList.remove('light', 'dark')
-    root.classList.add(resolvedTheme)
-
-    const isDark = resolvedTheme === 'dark'
-    const dashboardStyle = themeConfig.dashboardStyle ?? DEFAULT_DASHBOARD_STYLE
-    const futureRetroConfig = {
-      ...DEFAULT_FUTURE_RETRO_STYLE_CONFIG,
-      ...themeConfig.styleConfig?.futureRetro,
-    }
-
-    root.dataset.dashboardStyle = dashboardStyle
-    applyMillenniumFonts(loadMillenniumFont(), loadMillenniumCjkFont())
-    root.dataset.retroTextureStyle = futureRetroConfig.textureStyle
-    root.style.setProperty('--retro-paper-warmth', `${futureRetroConfig.paperWarmth}%`)
-    root.style.setProperty('--retro-panel-depth', String(futureRetroConfig.panelDepth / 100))
-    root.style.setProperty(
-      '--retro-configured-paper-texture',
-      buildFutureRetroTexture(
-        futureRetroConfig.textureStyle,
-        futureRetroConfig.textureIntensity,
-        isDark
-      )
-    )
-    const textureSize = {
-      fine: '220px 220px',
-      coarse: '260px 260px',
-      'dot-grid': '24px 24px',
-      ruled: '40px 28px',
-      none: 'auto',
-    }[futureRetroConfig.textureStyle]
-    root.style.setProperty('--retro-paper-texture-size', textureSize)
-
-    applyThemePipeline(themeConfig, isDark)
+    applyDashboardAppearance(themeConfig, resolvedTheme, loadMillenniumFont(), loadMillenniumCjkFont())
   }, [resolvedTheme, themeConfig])
 
   const applyRemoteWebUIStyle = useCallback((styleValue: unknown) => {
-    const nextDashboardStyle = configValueToDashboardStyle(styleValue)
-
     setThemeConfig((prev) => {
-      // The plugin theme belongs to this browser; old hosts only know styles 0–2.
-      if (prev.dashboardStyle === 'orchis') return prev
+      const nextDashboardStyle = localStorage.getItem(THEME_STORAGE_KEYS.DASHBOARD_STYLE) === 'orchis'
+        ? 'orchis'
+        : configValueToDashboardStyle(styleValue)
       if (prev.dashboardStyle === nextDashboardStyle) {
         return prev
       }
 
-      saveThemePartial({ dashboardStyle: nextDashboardStyle })
+      if (nextDashboardStyle !== 'orchis') {
+        saveThemePartial({ dashboardStyle: nextDashboardStyle })
+      }
       return { ...prev, dashboardStyle: nextDashboardStyle }
     })
   }, [])
 
   const loadRemoteWebUIStyle = useCallback(async () => {
-    if (!shouldSyncRemoteWebUIStyle() || pendingWebUIStyleRef.current !== null) {
+    if (!settingsAvailable || !shouldSyncRemoteWebUIStyle() || pendingWebUIStyleRef.current !== null) {
       return
     }
 
     try {
-      const result = await getBotConfig()
-      const webuiConfig = result.webui as Record<string, unknown> | undefined
-      if (!webuiConfig || !('webui_style' in webuiConfig)) {
-        return
-      }
-
-      applyRemoteWebUIStyle(webuiConfig.webui_style)
+      const result = await getCommonSettings()
+      if (pendingWebUIStyleRef.current === null) applyRemoteWebUIStyle(result.webui.webui_style)
     } catch (error) {
       console.debug('同步 WebUI 风格配置失败:', error)
     }
-  }, [applyRemoteWebUIStyle])
+  }, [applyRemoteWebUIStyle, settingsAvailable])
 
   const persistRemoteWebUIStyle = useCallback(async (style: DashboardStyle) => {
-    if (style === 'orchis') return
-
-    if (!shouldSyncRemoteWebUIStyle()) {
+    if (style === 'orchis' || !settingsAvailable || !shouldSyncRemoteWebUIStyle()) {
       return
     }
 
@@ -146,13 +124,15 @@ export function ThemeProvider({
     pendingWebUIStyleRef.current = webuiStyle
 
     try {
-      await updateBotConfigSection('webui', { webui_style: webuiStyle })
+      const request = styleSaveChainRef.current.catch(() => undefined).then(() => saveWebUIStyle(webuiStyle))
+      styleSaveChainRef.current = request
+      await request
     } catch (error) {
       console.warn('保存 WebUI 风格配置失败:', error)
     } finally {
-      pendingWebUIStyleRef.current = null
+      if (pendingWebUIStyleRef.current === webuiStyle) pendingWebUIStyleRef.current = null
     }
-  }, [])
+  }, [settingsAvailable])
 
   useEffect(() => {
     void loadRemoteWebUIStyle()

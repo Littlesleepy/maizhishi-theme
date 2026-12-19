@@ -20,6 +20,7 @@ import { ImageGalleryProvider, type GalleryImage } from '@/components/image-gall
 import { useVirtualizerUnmountGuard } from '@/lib/use-virtualizer-unmount-guard'
 import { cn } from '@/lib/utils'
 
+import { useLocalBotAvatarUrl } from './local-bot-avatar'
 import { ChatScrollContext, type ChatScrollContextValue } from './ChatScrollContext'
 import { RenderMessageContent } from './MessageRenderer'
 import type { ChatMessage, ChatRuntimeStatus } from './types'
@@ -30,6 +31,7 @@ interface MessageListProps {
   botDisplayName: string
   /** 机器人 QQ 号；存在时通过 WebUI 头像缓存接口加载 bot 头像。 */
   botQq?: string
+  localBotAvatar?: boolean
   userName: string
   userAvatarPlatform?: string
   userAvatarId?: string
@@ -119,6 +121,7 @@ function RuntimeStatusIndicator({
     <div className="mt-3 flex w-full items-end gap-2 sm:gap-3">
       <BubbleAvatar type="bot" visible={false} />
       <div
+        data-conversation-error={status.kind === 'error' || undefined}
         className={cn(
           'flex max-w-[80%] items-center gap-2 rounded-2xl rounded-bl-md px-3.5 py-2 text-xs sm:max-w-[70%]',
           status.kind === 'error'
@@ -128,7 +131,7 @@ function RuntimeStatusIndicator({
         role="status"
         aria-live="polite"
       >
-        <span className="flex h-4 items-center gap-1" aria-hidden="true">
+        <span data-conversation-status-dots="true" className="flex h-4 items-center gap-1" aria-hidden="true">
           <span
             className={cn(
               'h-1.5 w-1.5 animate-pulse rounded-full',
@@ -164,6 +167,7 @@ export function MessageList({
   isLoadingHistory,
   botDisplayName,
   botQq,
+  localBotAvatar = false,
   userName,
   userAvatarPlatform,
   userAvatarId,
@@ -396,7 +400,7 @@ export function MessageList({
   )
   const formatTime = (timestamp: number) => timeFormatter.format(new Date(timestamp * 1000))
 
-  const botAvatarUrl = useResolvedAvatarUrl('qq', botQq)
+  const botAvatarUrl = useLocalBotAvatarUrl(botQq, localBotAvatar)
   const userAvatarUrl = useResolvedAvatarUrl(
     userAvatarPlatform,
     userAvatarId,
@@ -462,7 +466,7 @@ export function MessageList({
                   // 错误消息
                   rowContent = (
                     <div className="flex justify-center">
-                      <div className="bg-destructive/10 text-destructive border-destructive/30 rounded-full border px-3 py-1 text-xs">
+                      <div data-conversation-error="true" className="bg-destructive/10 text-destructive border-destructive/30 rounded-full border px-3 py-1 text-xs">
                         {message.content}
                       </div>
                     </div>

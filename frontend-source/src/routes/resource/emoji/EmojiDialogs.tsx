@@ -60,17 +60,22 @@ function getEmojiStatusVariant(status: EmojiStatus) {
 // ============================
 export function EmojiDetailDialog({
   emoji,
+  emotionTags,
+  contentTags,
   open,
   onOpenChange,
   actions,
 }: {
   emoji: Emoji | null
+  emotionTags?: string[] | null
+  contentTags?: string[] | null
   open: boolean
   onOpenChange: (open: boolean) => void
   /** 详情底部的操作按钮；手机上表情包卡片不再带操作栏，由这里提供 */
   actions?: ReactNode
 }) {
   if (!emoji) return null
+  const displayedEmotion = emotionTags?.join('、') ?? emoji.emotion
 
   const formatTime = (timestamp: number | null) => {
     if (!timestamp) return '-'
@@ -79,7 +84,7 @@ export function EmojiDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh]">
+      <DialogContent data-orchis-workspace-dialog="resource" className="max-w-2xl max-h-[90vh]">
         <DialogHeader>
           <DialogTitle>表情包详情</DialogTitle>
         </DialogHeader>
@@ -146,13 +151,20 @@ export function EmojiDetailDialog({
             <div>
               <Label className="text-muted-foreground">情绪</Label>
               <div className="mt-1">
-                {emoji.emotion ? (
-                  <span className="text-sm">{emoji.emotion}</span>
+                {displayedEmotion ? (
+                  <span className="text-sm">{displayedEmotion}</span>
                 ) : (
                   <span className="text-sm text-muted-foreground">-</span>
                 )}
               </div>
             </div>
+
+            {contentTags?.length ? (
+              <div>
+                <Label className="text-muted-foreground">内容标签</Label>
+                <div className="mt-1 text-sm">{contentTags.join('、')}</div>
+              </div>
+            ) : null}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -268,7 +280,7 @@ export function EmojiEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl" confirmOnEnter>
+      <DialogContent data-orchis-workspace-dialog="resource" className="max-w-2xl" confirmOnEnter>
         <DialogHeader>
           <DialogTitle>编辑表情包</DialogTitle>
           <DialogDescription>修改表情包的情绪和状态信息</DialogDescription>
@@ -891,7 +903,7 @@ export function EmojiUploadDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden" confirmOnEnter>
+      <DialogContent data-orchis-workspace-dialog="resource" className="max-w-3xl max-h-[90vh] overflow-hidden" confirmOnEnter>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5" />

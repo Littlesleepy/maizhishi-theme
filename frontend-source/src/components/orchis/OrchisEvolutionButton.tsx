@@ -1,11 +1,18 @@
 import { useContext, useEffect, useRef } from 'react'
+import type { RefObject } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { ThemeProviderContext } from '@/lib/theme-context'
 import { createOrchisEvolution, createOrchisEvolutionAudio } from './native-evolution'
 import type { EvolutionController } from './native-evolution'
 
 /** The existing theme provider stays authoritative; this gesture supplies the visual transition. */
-export function OrchisEvolutionButton({ className = '' }: { className?: string }) {
+export function OrchisEvolutionButton({
+  className = '',
+  displayContainer,
+}: {
+  className?: string
+  displayContainer?: RefObject<HTMLElement | null>
+}) {
   const { resolvedTheme, setTheme } = useContext(ThemeProviderContext)
   const pathname = useRouterState({ select: state => state.location.pathname })
   const button = useRef<HTMLButtonElement>(null)
@@ -40,7 +47,8 @@ export function OrchisEvolutionButton({ className = '' }: { className?: string }
       sound.current = createOrchisEvolutionAudio(audio)
     }
     void sound.current.play()
-    const display = document.querySelector<HTMLElement>('[data-orchis-character-display]')
+    const display = (displayContainer ? displayContainer.current : document)
+      ?.querySelector<HTMLElement>('[data-orchis-character-display]')
     if (active.current?.display !== display) {
       active.current?.controller.dispose()
       active.current = display ? { display, controller:createOrchisEvolution(display,button.current) } : null

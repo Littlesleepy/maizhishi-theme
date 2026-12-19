@@ -1,0 +1,112 @@
+/* One framed surface for the observation overview. The values are information
+   slots, not a BoardScreen with another opaque inset over the card material. */
+:root[data-maizhishi='true'] :is([data-orchis-home-shell], [data-orchis-compact-metrics]) {
+  --orchis-metric-surface: #21415355;
+  --orchis-metric-glow: #4c83911a;
+  --orchis-metric-icon: #c4b284;
+
+  .orchis-observation-grid [data-board-module][data-orchis-card='usage'] {
+    border: 1px solid transparent;
+    border-image: var(--orchis-workspace-frame);
+    gap: 12px;
+    background: linear-gradient(125deg, var(--orchis-panel-sheen), transparent 65%), var(--orchis-obs-panel);
+
+    &::before { display: none; }
+
+    [data-board-module-head] {
+      min-height: 34px;
+      gap: 8px;
+      padding-block: 0 8px;
+      background: none;
+      border-bottom: 1px solid var(--orchis-layout-line);
+      border-image: none;
+    }
+  }
+
+  .orchis-observation-overview {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    gap: 8px;
+  }
+  .orchis-observation-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    flex: 1;
+    gap: 10px;
+    margin: 0;
+  }
+  .orchis-observation-metric {
+    position: relative;
+    min-width: 0;
+    padding: 10px 14px 12px;
+    background: linear-gradient(120deg, var(--orchis-metric-glow), transparent), var(--orchis-metric-surface);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 1px solid transparent;
+      border-image: url('/themes/orchis/native/assets/hd/panel-frame.png') 41 / 7px stretch;
+      opacity: 0.5;
+      pointer-events: none;
+    }
+    dt {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--orchis-panel-muted);
+      font: 400 12px/1.5 var(--orchis-font-ui);
+    }
+    :is(svg, img) { width: 15px; height: 15px; flex: none; object-fit: contain; }
+    svg { fill: none; stroke: var(--orchis-metric-icon); stroke-width: 1.5; }
+    dd {
+      margin: 6px 0 0;
+      color: var(--orchis-panel-ink);
+      font: 400 clamp(23px, 4cqi, 30px)/1.15 var(--orchis-font-number);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    small {
+      margin-inline-start: 4px;
+      color: var(--orchis-panel-muted);
+      font: 400 13px/1 var(--orchis-font-ui);
+    }
+  }
+  .orchis-observation-overview footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 2px;
+    [data-board-link] {
+      min-height: 24px;
+      padding: 2px 0 2px 8px;
+      font-size: 12px;
+    }
+  }
+}
+
+:root.light[data-maizhishi='true'] :is([data-orchis-home-shell], [data-orchis-compact-metrics]) {
+  --orchis-metric-surface: #f6f8ef99;
+  --orchis-metric-glow: #bdded83d;
+  --orchis-metric-icon: #978051;
+}
+
+@container orchis-card (width < 460px) {
+  :root[data-maizhishi='true'] :is([data-orchis-home-shell], [data-orchis-compact-metrics]) .orchis-observation-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+@container orchis-card (width < 228px) {
+  :root[data-maizhishi='true'] :is([data-orchis-home-shell], [data-orchis-compact-metrics]) .orchis-observation-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+:root[data-maizhishi='true'] [data-orchis-compact-metrics] {
+  container: orchis-card / inline-size;
+  --orchis-panel-ink: var(--ink);
+  --orchis-panel-muted: var(--muted);
+}

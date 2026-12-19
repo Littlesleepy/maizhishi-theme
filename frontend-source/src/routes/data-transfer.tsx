@@ -1,7 +1,9 @@
+import { useHostRuntime } from '@/host/state'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { OrchisResourceHeading, OrchisResourceIcon } from '@/components/orchis/OrchisResourceHeading'
 import { Separator } from '@/components/ui/separator'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useFeatureFlags } from '@/hooks/use-feature-flags'
@@ -11,6 +13,11 @@ import { FilesPage } from '@/routes/files'
 import { LocalCacheTab } from '@/routes/settings/LocalCacheTab'
 
 export function DataTransferPage() {
+  const runtime = useHostRuntime()
+  return <BotDataTransferPage key={runtime.selected_bot_id} />
+}
+
+function BotDataTransferPage() {
   const { t } = useTranslation()
   const { tab = 'transfer' } = useSearch({ from: '/protected/data-transfer' })
   const navigate = useNavigate()
@@ -18,9 +25,9 @@ export function DataTransferPage() {
   const viewModel = useDataTransfer()
   const pageTabs = (
     <TabsList aria-label={t('sidebar.menu.dataTransfer')} className="shrink-0">
-      <TabsTrigger value="transfer">{t('dataManagement.transfer')}</TabsTrigger>
+      <TabsTrigger value="transfer"><OrchisResourceIcon name="/data-transfer" />{t('dataManagement.transfer')}</TabsTrigger>
       {(flags?.files || tab === 'files') && (
-        <TabsTrigger value="files">{t('files.title')}</TabsTrigger>
+        <TabsTrigger value="files"><OrchisResourceIcon name="route:resources" />{t('files.title')}</TabsTrigger>
       )}
     </TabsList>
   )
@@ -31,7 +38,8 @@ export function DataTransferPage() {
       viewportClassName="max-lg:h-auto max-lg:!overflow-visible max-lg:overscroll-auto"
       scrollbars="vertical"
     >
-      <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
+      <div data-orchis-workspace="data" data-orchis-resource="data" className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
+        <OrchisResourceHeading title={t('sidebar.menu.dataTransfer')} icon="/data-transfer" />
         <Tabs
           value={tab}
           onValueChange={(value) => {

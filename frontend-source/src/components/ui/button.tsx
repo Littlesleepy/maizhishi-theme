@@ -46,6 +46,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <Comp
         className={cn(buttonVariants({ variant, size, className }))}
         data-dashboard-button="true"
+        data-button-size={size ?? 'default'}
         ref={ref}
         {...props}
       />

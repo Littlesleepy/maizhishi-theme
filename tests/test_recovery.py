@@ -12,6 +12,40 @@ from maizhishi_patch.installer import PatchError, PatchInstaller
 class RecoveryTests(unittest.TestCase):
     setUp = fixtures.InstallerTests.setUp
     save_manifest = fixtures.InstallerTests.save_manifest
+    def next_dashboard(self):
+        other = self.root / 'new-static'
+        for name, content in self.original.items():
+            (other / name).parent.mkdir(parents=True, exist_ok=True)
+            (other / name).write_bytes(content)
+        return PatchInstaller(other, self.data, self.payload)
+
+    def test_reuse_restored_receipt_after_changing_python_environment(self):
+        self.installer.install()
+        self.installer.uninstall()
+        other = self.next_dashboard()
+        self.assertEqual(other.install(), 'installed')
+        self.assertEqual(other.uninstall(), 'restored')
+        self.assertEqual(tree(other.static), self.original)
+        self.assertEqual(tree(self.static), self.original)
+
+    def test_different_environment_never_reuses_unfinished_receipts(self):
+        self.installer.install()
+        other = self.next_dashboard()
+        saved = self.installer.state_path.read_bytes()
+        for action in (other.install, other.uninstall, other.recover):
+            with self.assertRaises(PatchError):
+                action()
+        self.assertEqual(tree(other.static), self.original)
+        self.assertEqual(self.installer.state_path.read_bytes(), saved)
+        self.assertEqual(self.installer.uninstall(), 'restored')
+
+    def test_unknown_phase_cannot_replace_backup(self):
+        self.installer.install()
+        state = self.installer._state()
+        state['phase'] = 'unexpected'
+        self.installer._write_state(state)
+        self.assertRaisesRegex(PatchError, 'Unknown transaction phase', self.installer.install)
+
     def interrupt_install(self):
         write = self.installer.atomic_write
 

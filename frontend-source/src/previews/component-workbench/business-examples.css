@@ -1,0 +1,25 @@
+[data-business-preview] .learning-review-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 32rem;
+  height: calc(100vh - 4rem);
+}
+
+[data-business-preview] .management-review-screen {
+  max-width: 75rem;
+  margin-inline: auto;
+}
+
+[data-business-preview]
+  .conversation-review-screen[data-chat-workspace='true'] {
+  min-height: 30rem;
+  height: calc(100vh - 5rem);
+}
+
+@media (max-width: 1023px) {
+  [data-business-preview] .learning-review-screen {
+    min-height: 0;
+    height: auto;
+  }
+}

@@ -1,5 +1,5 @@
 /* Bridges the reference presentation to the existing shell, editor and portals. */
-:root[data-dashboard-style='orchis'] .orchis-ui {
+:root[data-maizhishi='true'] .orchis-ui {
   .native-main-column {
     min-width: 0;
   }
@@ -386,8 +386,9 @@
     letter-spacing: 0.5px;
   }
   [data-home-command-strip] button span {
-    font-size: 10px;
-    font-weight: 400;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: inherit;
   }
   [data-home-version-stripes] {
     display: none;
@@ -405,9 +406,7 @@
     position: static;
     display: block;
     margin-top: 8px;
-    font:
-      9px / 1.5 Georgia,
-      serif;
+    font: 9px / 1.5 var(--orchis-font-number);
     letter-spacing: 3px;
   }
   [data-maibot-status-flip-card]:hover .frame-utility,
@@ -447,9 +446,7 @@
   .orchis-footer-signature {
     flex-shrink: 0;
     color: var(--muted);
-    font:
-      9px / 1.5 Georgia,
-      serif;
+    font: 9px / 1.5 var(--orchis-font-number);
     letter-spacing: 1px;
   }
   .orchis-status-actions {
@@ -488,11 +485,10 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background:
-      url('/themes/orchis/native/assets/hd/button-left.png') left / var(--cap) 100% no-repeat,
-      url('/themes/orchis/native/assets/hd/button-right.png') right / var(--cap) 100% no-repeat,
-      url('/themes/orchis/native/assets/hd/button-middle.png') center /
-        calc(100% - var(--control-h)) 100% no-repeat;
+    box-sizing: border-box;
+    border: 1px solid transparent;
+    border-image: url('/themes/orchis/native/assets/hd/button-frame.png') 20 / calc(var(--control-h) * .3125) stretch;
+    background: none;
   }
   .orchis-status-actions button::after {
     content: '';

@@ -83,7 +83,7 @@ export function MemoryFactEditorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent data-orchis-workspace-dialog="resource" className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{record ? '编辑结构化事实' : '新增结构化事实'}</DialogTitle>
           <DialogDescription>

@@ -8,8 +8,7 @@ import {
   Network,
   Timer,
 } from 'lucide-react'
-import { useContext, useEffect, useState } from 'react'
-import { OrchisDailyData } from '@/components/orchis/OrchisDailyData'
+import { useContext, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   Bar,
@@ -184,7 +183,7 @@ function StatisticsCardFrame({
   )
 }
 
-function formatNumber(value: number, locale: string): string {
+export function formatNumber(value: number, locale: string): string {
   const absoluteValue = Math.abs(value)
   if (absoluteValue >= 1_000_000) {
     return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value / 1_000_000)}M`
@@ -204,7 +203,7 @@ function formatDateTime(value: string, locale: string): string {
   })
 }
 
-function formatCacheRate(value: number | null): string {
+export function formatCacheRate(value: number | null): string {
   return value === null ? 'N/A' : `${(value * 100).toFixed(2)}%`
 }
 
@@ -390,6 +389,7 @@ function StatisticsChartLegend({ config }: { config: ChartConfig }) {
   return (
     <div
       data-home-chart-guide="true"
+      data-chart-legend="true"
       className="flex h-7 shrink-0 items-center gap-4 px-2 text-[11px]"
     >
       {Object.entries(config).map(([key, item]) => (
@@ -562,15 +562,13 @@ export function TokenTrendCard() {
 export function ModelDistributionCard() {
   const { t } = useTranslation()
   const state = useStatisticsCardData()
-  const isOrchis = useContext(ThemeProviderContext).themeConfig.dashboardStyle === 'orchis'
-  const [distributionBasis, setDistributionBasis] = useState<'cost'|'requests'>('cost')
 
   return (
     <StatisticsCardFrame title={t('home.charts.modelDistribution')} icon={Network} state={state}>
       {({ model_stats: modelStats }) => {
         const data = modelStats.map((item, index) => ({
           name: item.model_name,
-          value: isOrchis && distributionBasis === 'requests' ? item.request_count : item.total_cost,
+          value: item.total_cost,
           fill: PIE_COLORS[index % PIE_COLORS.length],
         }))
         const config = Object.fromEntries(
@@ -583,11 +581,6 @@ export function ModelDistributionCard() {
           ])
         ) as ChartConfig
         return (
-          <div className="flex min-h-0 flex-1 flex-col">
-          {isOrchis && <div className="orchis-distribution-basis" aria-label="模型分布口径">
-            <button type="button" aria-pressed={distributionBasis==='cost'} onClick={()=>setDistributionBasis('cost')}>花费占比</button>
-            <button type="button" aria-pressed={distributionBasis==='requests'} onClick={()=>setDistributionBasis('requests')}>请求占比</button>
-          </div>}
           <ChartContainer config={config} className="aspect-auto h-full min-h-[240px] w-full">
             <PieChart>
               <ChartTooltip content={<ChartTooltipContent />} />
@@ -609,7 +602,7 @@ export function ModelDistributionCard() {
                 ))}
               </Pie>
             </PieChart>
-          </ChartContainer></div>
+          </ChartContainer>
         )
       }}
     </StatisticsCardFrame>
@@ -667,7 +660,6 @@ export function DailyStatisticsCard() {
   const { t, i18n } = useTranslation()
   const state = useStatisticsCardData()
   const locale = i18n.resolvedLanguage || i18n.language
-  const isOrchis = useContext(ThemeProviderContext).themeConfig.dashboardStyle === 'orchis'
 
   return (
     <StatisticsCardFrame title={t('home.charts.dailyStats')} icon={BarChart3} state={state}>
@@ -712,7 +704,6 @@ export function DailyStatisticsCard() {
               </ChartContainer>
             </ZoomableChart>
             <StatisticsChartLegend config={dailyChartConfig} />
-            {isOrchis && <OrchisDailyData rows={chartData} />}
           </div>
         )
       }}

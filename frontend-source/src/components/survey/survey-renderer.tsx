@@ -317,6 +317,8 @@ export function SurveyRenderer({
           {questionsToShow.map((question, index) => (
             <div 
               key={question.id}
+              data-survey-question="true"
+              data-invalid={Boolean(errors[question.id])}
               className={cn(
                 "p-4 rounded-lg border bg-card",
                 errors[question.id] ? "border-destructive bg-destructive/5" : "border-border"

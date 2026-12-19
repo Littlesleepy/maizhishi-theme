@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { LearningBrowserTabs } from '../learning'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowUpDown, Plus, Search, SlidersHorizontal, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -43,6 +44,7 @@ import {
   banEmoji,
   batchDeleteEmojis,
   deleteEmoji,
+  getEmojiDetail,
   getEmojiList,
   getEmojiStats,
   registerEmoji,
@@ -69,9 +71,14 @@ function alignEmojiPageSize(preferredSize: number, columns: number): number {
   return rows * columns
 }
 
-export function EmojiManagementPage({ browserHeader }: { browserHeader?: ReactNode }) {
+export function EmojiManagementPage({ browserTabs }: { browserTabs?: LearningBrowserTabs }) {
   const [selectedEmoji, setSelectedEmoji] = useState<Emoji | null>(null)
   const [detailDialogOpen, setDetailDialogOpen] = useState(false)
+  const detailEmojiId = selectedEmoji?.id
+  const detailQuery = useQuery({
+    queryKey: ['emoji', 'detail', detailEmojiId],
+    queryFn: detailDialogOpen && detailEmojiId !== undefined ? () => getEmojiDetail(detailEmojiId) : skipToken,
+  })
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [batchDeleteDialogOpen, setBatchDeleteDialogOpen] = useState(false)
@@ -297,7 +304,7 @@ export function EmojiManagementPage({ browserHeader }: { browserHeader?: ReactNo
     <div className="flex h-full min-h-0 min-w-0 flex-col p-3 pb-4 max-lg:h-auto sm:p-4">
       {!isMobile && (
         <EmojiBrowser
-          browserHeader={browserHeader}
+          browserTabs={browserTabs}
           stats={stats}
           filters={list.filters}
           onFilterChange={list.setFilter}
@@ -430,7 +437,7 @@ export function EmojiManagementPage({ browserHeader }: { browserHeader?: ReactNo
         )}
       </div>
       <Dialog open={cacheOpen} onOpenChange={setCacheOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
+        <DialogContent data-orchis-workspace-dialog="resource" className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
           <DialogHeader>
             <DialogTitle>缓存维护</DialogTitle>
             <DialogDescription>管理缩略图和本地图片缓存</DialogDescription>
@@ -441,6 +448,8 @@ export function EmojiManagementPage({ browserHeader }: { browserHeader?: ReactNo
       {/* 详情对话框 */}
       <EmojiDetailDialog
         emoji={selectedEmoji}
+        emotionTags={detailQuery.data?.emotion_tags}
+        contentTags={detailQuery.data?.content_tags}
         open={detailDialogOpen}
         onOpenChange={setDetailDialogOpen}
         actions={
@@ -602,7 +611,7 @@ export function EmojiManagementPage({ browserHeader }: { browserHeader?: ReactNo
 
       {/* 手机筛选弹层：排序、格式与每页数量 */}
       <Dialog open={mobileFilterOpen} onOpenChange={setMobileFilterOpen}>
-        <DialogContent>
+        <DialogContent data-orchis-workspace-dialog="resource">
           <DialogHeader>
             <DialogTitle>筛选与排序</DialogTitle>
             <DialogDescription className="sr-only">
@@ -686,7 +695,7 @@ export function EmojiManagementPage({ browserHeader }: { browserHeader?: ReactNo
 
       {/* 批量删除确认对话框 */}
       <AlertDialog open={batchDeleteDialogOpen} onOpenChange={setBatchDeleteDialogOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent data-orchis-workspace-dialog="resource">
           <AlertDialogHeader>
             <AlertDialogTitle>确认批量删除</AlertDialogTitle>
             <AlertDialogDescription>
@@ -702,7 +711,7 @@ export function EmojiManagementPage({ browserHeader }: { browserHeader?: ReactNo
 
       {/* 删除确认对话框 */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
+        <DialogContent data-orchis-workspace-dialog="resource">
           <DialogHeader>
             <DialogTitle>确认删除</DialogTitle>
             <DialogDescription>确定要删除这个表情包吗?此操作无法撤销。</DialogDescription>

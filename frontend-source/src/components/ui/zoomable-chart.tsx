@@ -16,7 +16,7 @@
  * - Must NOT: 不在 handler 内使用 useState
  */
 
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { animated, useSpring } from '@react-spring/web'
 
 const AnimatedDiv = animated('div')
@@ -30,7 +30,6 @@ interface ZoomableChartProps {
   'aria-label': string
   minScale?: number
   maxScale?: number
-  resetKey?: number
 }
 
 export function ZoomableChart({
@@ -39,7 +38,6 @@ export function ZoomableChart({
   'aria-label': ariaLabel,
   minScale = 0.5,
   maxScale = 4,
-  resetKey,
 }: ZoomableChartProps) {
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -47,20 +45,16 @@ export function ZoomableChart({
     scale: 1,
     config: { tension: 300, friction: 40 },
   }))
-  useEffect(() => {
-    if (resetKey !== undefined) void api.start({ scale: 1 })
-  }, [resetKey, api])
 
   usePinch(
     ({ offset: [scale], first, last }) => {
       // Rubberband: 超出范围时有弹性阻力
       const clamped = Math.min(Math.max(scale, minScale * 0.85), maxScale * 1.15)
-      const rubberband =
-        clamped < minScale
-          ? minScale + (clamped - minScale) * 0.3
-          : clamped > maxScale
-            ? maxScale + (clamped - maxScale) * 0.3
-            : clamped
+      const rubberband = clamped < minScale
+        ? minScale + (clamped - minScale) * 0.3
+        : clamped > maxScale
+          ? maxScale + (clamped - maxScale) * 0.3
+          : clamped
 
       api.start({ scale: rubberband, immediate: first })
 
@@ -75,7 +69,6 @@ export function ZoomableChart({
     {
       target: containerRef,
       scaleBounds: { min: minScale * 0.85, max: maxScale * 1.15 },
-      from: () => [style.scale.get(), 0],
       rubberband: true,
       // 阻止浏览器默认的页面缩放
       preventDefault: true,
@@ -88,10 +81,10 @@ export function ZoomableChart({
       ref={containerRef}
       role="img"
       aria-label={ariaLabel}
-      className={cn('touch-none overflow-hidden select-none', className)}
+      className={cn('overflow-hidden touch-none select-none', className)}
       style={{ touchAction: 'none' }}
     >
-      <AnimatedDiv style={style} className="h-full w-full origin-center">
+      <AnimatedDiv style={style} className="w-full h-full origin-center">
         {children}
       </AnimatedDiv>
     </div>

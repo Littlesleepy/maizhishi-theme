@@ -21,6 +21,8 @@ REQUIRED_SOURCE_FILES = {'package.json', 'package-lock.json', 'index.html', 'vit
 
 
 def source_file_allowed(relative):
+    if relative.parts[:2] == ('public', 'previews'):
+        return False
     if any(part in EXCLUDED or part.startswith('.') for part in relative.parts):
         return False
     if relative.suffix.lower() in {'.pem', '.key', '.pfx', '.p12', '.env'}:
@@ -44,6 +46,8 @@ def build_archive(output: Path, frontend_source: Path | None = None) -> dict:
         for path in sorted((REPO / directory).rglob('*')):
             relative = path.relative_to(REPO)
             suffixes = {'.md', '.json', '.txt'} if directory == 'docs' else {'.py'}
+            if directory == 'docs' and relative.parts[1] == 'superpowers':
+                continue
             if path.suffix.lower() not in suffixes:
                 continue
             if path.is_file() and not any(part in EXCLUDED for part in relative.parts):

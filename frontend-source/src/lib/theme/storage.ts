@@ -96,9 +96,6 @@ function normalizeStyleCustomCSS(value: unknown): StyleCustomCSS {
   if (typeof value.modern === 'string') {
     nextCustomCSS.modern = value.modern
   }
-  if (typeof value.orchis === 'string') {
-    nextCustomCSS.orchis = value.orchis
-  }
 
   return nextCustomCSS
 }
@@ -132,6 +129,9 @@ function normalizeStyleConfig(value: unknown): DashboardStyleConfig {
       : DEFAULT_FUTURE_RETRO_STYLE_CONFIG.textureStyle
 
   return {
+    ...(typeof config.orchisAccentColor === 'string'
+      ? { orchisAccentColor: normalizeAccentColor(config.orchisAccentColor) }
+      : {}),
     futureRetro: {
       paperWarmth: clampPercent(
         futureRetro.paperWarmth,
